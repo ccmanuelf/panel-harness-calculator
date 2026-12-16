@@ -1,0 +1,65 @@
+# The check command from CLAUDE.md › Commands, and the step that fails while an owner decision is open.
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Owner decisions closed
+        if: github.event_name == 'pull_request'
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          grep -q '^## Decisions for the owner' <<< "$BODY" || { echo "no Decisions for the owner section"; exit 1; }
+          open=$(printf '%s\n' "$BODY" | awk '/^[[:space:]]*(```|~~~)/{c=!c;next} c{next}
+            /^## Decisions for the owner/{f=1;next} /^##? /{f=0}
+            f && /^[[:space:]]*(>[[:space:]]*)*([-*+]|[0-9]+[.)])[[:space:]]+\[ \]/' | wc -l)
+          test "$open" -eq 0 || { echo "$open owner decision(s) open"; exit 1; }
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.5"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Backend install
+        working-directory: backend
+        run: |
+          uv venv .venv
+          uv pip install --python .venv/bin/python -r requirements-dev.txt
+
+      - name: Backend tests
+        working-directory: backend
+        run: .venv/bin/python -m pytest
+
+      - name: Frontend install
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run test:browser-install
+
+      - name: Frontend typecheck and unit tests
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:e2e

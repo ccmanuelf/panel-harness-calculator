@@ -1,0 +1,409 @@
+{
+  "format_version": 1,
+  "conventions_version": "1.1",
+  "calculator": "panel-harness-calculator",
+  "app_version": "1.0.0",
+  "purpose": "crp",
+  "created_at": "2026-12-16T22:57:17.565720+00:00",
+  "settings_version": 2,
+  "order": {
+    "name": "Example order 1",
+    "quantity": 4.0,
+    "unit": "panels per week"
+  },
+  "work_lines": [
+    {
+      "area": "Engineering",
+      "step": "Terminal strip IDs",
+      "resource": "Engineering",
+      "driver": "bundles",
+      "count": 2.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 1.035,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Bundle and sub-bundle IDs",
+      "resource": "Engineering",
+      "driver": "bundles",
+      "count": 2.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 1.035,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Count point-to-point wires",
+      "resource": "Engineering",
+      "driver": "sub_bundles",
+      "count": 4.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 2.07,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Jumpers (engineering)",
+      "resource": "Engineering",
+      "driver": "jumpers",
+      "count": 1.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 0.5175,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Elevations (engineering)",
+      "resource": "Engineering",
+      "driver": "elevations",
+      "count": 2.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 1.035,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Grounds (engineering)",
+      "resource": "Engineering",
+      "driver": "grounds",
+      "count": 1.0,
+      "minutes_per_unit": 0.5175,
+      "minutes": 0.5175,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Cable consumption",
+      "resource": "Engineering",
+      "driver": "cable_ft",
+      "count": 23.5,
+      "minutes_per_unit": 0.11499999999999999,
+      "minutes": 2.7024999999999997,
+      "source": "default"
+    },
+    {
+      "area": "Engineering",
+      "step": "Terminations (engineering)",
+      "resource": "Engineering",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 0.115,
+      "minutes": 0.6900000000000001,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Tie wraps (engineering)",
+      "resource": "Engineering",
+      "driver": "ties",
+      "count": 62.0,
+      "minutes_per_unit": 0.115,
+      "minutes": 7.13,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "Formboard tooling",
+      "resource": "Engineering",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 0.4024999999999999,
+      "minutes": 2.4149999999999996,
+      "source": "table"
+    },
+    {
+      "area": "Engineering",
+      "step": "1:1 plot and board setup",
+      "resource": "Engineering",
+      "driver": "job",
+      "count": 1.0,
+      "minutes_per_unit": 69.48299999999999,
+      "minutes": 69.48299999999999,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Kitting and cut to length",
+      "resource": "Formboard area",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 1.012,
+      "minutes": 6.072,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Wire marking",
+      "resource": "Formboard area",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 0.034499999999999996,
+      "minutes": 0.207,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Main bundle forming",
+      "resource": "Formboard area",
+      "driver": "bundles",
+      "count": 2.0,
+      "minutes_per_unit": 3.6224999999999996,
+      "minutes": 7.244999999999999,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Sub-bundle forming",
+      "resource": "Formboard area",
+      "driver": "sub_bundles",
+      "count": 4.0,
+      "minutes_per_unit": 0.9199999999999999,
+      "minutes": 3.6799999999999997,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Tie wrapping",
+      "resource": "Formboard area",
+      "driver": "ties",
+      "count": 62.0,
+      "minutes_per_unit": 0.40249999999999997,
+      "minutes": 24.955,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Hold bundles to board",
+      "resource": "Formboard area",
+      "driver": "sub_bundles",
+      "count": 4.0,
+      "minutes_per_unit": 0.40249999999999997,
+      "minutes": 1.6099999999999999,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Add jumpers",
+      "resource": "Formboard area",
+      "driver": "jumpers",
+      "count": 1.0,
+      "minutes_per_unit": 3.4499999999999997,
+      "minutes": 3.4499999999999997,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Lacing",
+      "resource": "Formboard area",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 0.2875,
+      "minutes": 1.7249999999999999,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Trim excess",
+      "resource": "Formboard area",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 0.506,
+      "minutes": 3.036,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Fit and crimp",
+      "resource": "Formboard area",
+      "driver": "terminations",
+      "count": 12.0,
+      "minutes_per_unit": 1.1384999999999998,
+      "minutes": 13.661999999999997,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Buzz test",
+      "resource": "Formboard area",
+      "driver": "wires",
+      "count": 6.0,
+      "minutes_per_unit": 1.5525000000000002,
+      "minutes": 9.315000000000001,
+      "source": "table"
+    },
+    {
+      "area": "Formboard area",
+      "step": "Visual inspection",
+      "resource": "Formboard area",
+      "driver": "minutes of assembly",
+      "count": 65.18,
+      "minutes_per_unit": 0.057499999999999996,
+      "minutes": 3.74785,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Unit weighed",
+      "resource": "Panel area",
+      "driver": "minutes of assembly",
+      "count": 68.43900000000001,
+      "minutes_per_unit": 0.0115,
+      "minutes": 0.7870485,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Fit against elevations",
+      "resource": "Panel area",
+      "driver": "elevations",
+      "count": 2.0,
+      "minutes_per_unit": 6.8999999999999995,
+      "minutes": 13.799999999999999,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Tie to clamps",
+      "resource": "Panel area",
+      "driver": "bundles",
+      "count": 2.0,
+      "minutes_per_unit": 4.6,
+      "minutes": 9.2,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Tie to anchors",
+      "resource": "Panel area",
+      "driver": "sub_bundles",
+      "count": 4.0,
+      "minutes_per_unit": 2.3,
+      "minutes": 9.2,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Connect and torque",
+      "resource": "Panel area",
+      "driver": "terminations",
+      "count": 12.0,
+      "minutes_per_unit": 1.5179999999999998,
+      "minutes": 18.215999999999998,
+      "source": "table"
+    },
+    {
+      "area": "Panel area",
+      "step": "Visual inspection, mounting",
+      "resource": "Panel area",
+      "driver": "minutes of assembly + mounting",
+      "count": 112.27900000000001,
+      "minutes_per_unit": 0.0575,
+      "minutes": 6.456042500000001,
+      "source": "table"
+    }
+  ],
+  "material_lines": [
+    {
+      "item": "Wire, 10 AWG",
+      "unit": "ft",
+      "quantity": 3.3000000000000003,
+      "waste_percent": 10.0,
+      "source": "derived"
+    },
+    {
+      "item": "Wire, 14 AWG",
+      "unit": "ft",
+      "quantity": 9.350000000000001,
+      "waste_percent": 10.0,
+      "source": "derived"
+    },
+    {
+      "item": "Wire, 18 AWG",
+      "unit": "ft",
+      "quantity": 13.200000000000001,
+      "waste_percent": 10.0,
+      "source": "derived"
+    },
+    {
+      "item": "Ferrule, 14 AWG",
+      "unit": "pc",
+      "quantity": 3.0,
+      "waste_percent": 0,
+      "source": "derived"
+    },
+    {
+      "item": "Ferrule, 18 AWG",
+      "unit": "pc",
+      "quantity": 6.0,
+      "waste_percent": 0,
+      "source": "derived"
+    },
+    {
+      "item": "Ring terminal, 12-10 AWG, #10 stud",
+      "unit": "pc",
+      "quantity": 2.0,
+      "waste_percent": 0,
+      "source": "derived"
+    },
+    {
+      "item": "Ring terminal, 16-14 AWG, #8 stud",
+      "unit": "pc",
+      "quantity": 3.0,
+      "waste_percent": 0,
+      "source": "derived"
+    },
+    {
+      "item": "Tie wrap, medium",
+      "unit": "pc",
+      "quantity": 41,
+      "waste_percent": 10,
+      "source": "derived"
+    },
+    {
+      "item": "Tie wrap, small",
+      "unit": "pc",
+      "quantity": 24,
+      "waste_percent": 10,
+      "source": "derived"
+    },
+    {
+      "item": "Tie wrap, long",
+      "unit": "pc",
+      "quantity": 4,
+      "waste_percent": 10,
+      "source": "derived"
+    },
+    {
+      "item": "Tape",
+      "unit": "roll",
+      "quantity": 1,
+      "waste_percent": 0,
+      "source": "default"
+    },
+    {
+      "item": "ID tag",
+      "unit": "pc",
+      "quantity": 1,
+      "waste_percent": 0,
+      "source": "default"
+    },
+    {
+      "item": "Carton",
+      "unit": "pc",
+      "quantity": 1,
+      "waste_percent": 0,
+      "source": "default"
+    },
+    {
+      "item": "Pallet",
+      "unit": "pc",
+      "quantity": 1,
+      "waste_percent": 0,
+      "source": "default"
+    }
+  ],
+  "flags": [
+    "Elevations is an estimate (estimated count)."
+  ]
+}
