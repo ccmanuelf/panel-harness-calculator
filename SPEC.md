@@ -178,10 +178,11 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 
 - [ ] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
   small one-off app) · recommended: A · waits on it: the LICENSE file.
-- [ ] D13 — The word-for-word copy of the conventions note as `docs/CONVENTIONS.md` · options: A) a copy with the
+- [x] D13 — The word-for-word copy of the conventions note as `docs/CONVENTIONS.md` · options: A) a copy with the
   owner's name, the private folder's location and the private repository's name taken out B) no copy; this SPEC
-  names the version it follows · recommended: A · waits on it: `docs/CONVENTIONS.md`. The copy as written would
-  publish those three, so it is left out until the owner answers.
+  names the version it follows · recommended: A · waits on it: `docs/CONVENTIONS.md`. Answered A, with the owner's
+  name kept (2026-12-17): "Reword" (no client or employer named anywhere public) and "Keep my name, I am the author."
+  `docs/CONVENTIONS.md` is that public copy: every rule as in v1.1, with where the owner keeps private files left out.
 
 ## Approval
 

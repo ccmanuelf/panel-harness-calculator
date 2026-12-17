@@ -9,7 +9,8 @@ It runs on your own machine: a FastAPI backend with one SQLite file, and a page 
 machine, as far as the backend's code paths and dependencies show (`SPEC.md` › *Where data goes*).
 
 What it does, the rules behind each number and the acceptance criteria are in [`SPEC.md`](SPEC.md). It follows the
-calculator conventions note v1.1, which sets the rules it shares with three sibling calculators.
+calculator conventions note v1.1 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), which sets the rules it shares with
+three sibling calculators.
 
 ## How it works
 
