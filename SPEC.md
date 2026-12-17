@@ -142,7 +142,7 @@ the formboard method; live links to other apps (version 1 links are files); one 
 
 Follows Calculator conventions note v1.1.
 Delivery rung: 1 user space, no admin.
-Licence: open (see *Open questions*).
+Licence: MIT (D8).
 Interface language: English and Spanish, switchable on screen. Backend messages and step names are in English.
 Platforms: Linux (tried); macOS (the owner's machine, not tried here).
 Web interface: follows the visual standard, from the web starter.
@@ -176,8 +176,9 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 
 ## Open questions
 
-- [ ] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
-  small one-off app) · recommended: A · waits on it: the LICENSE file.
+- [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
+  small one-off app) · recommended: A · waits on it: the LICENSE file. Answered B (2026-12-17): "Yes, MIT for all
+  four". `LICENSE` is MIT, copyright Manuel Campos.
 - [x] D13 — The word-for-word copy of the conventions note as `docs/CONVENTIONS.md` · options: A) a copy with the
   owner's name, the private folder's location and the private repository's name taken out B) no copy; this SPEC
   names the version it follows · recommended: A · waits on it: `docs/CONVENTIONS.md`. Answered A, with the owner's

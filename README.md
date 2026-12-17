@@ -171,3 +171,7 @@ CUTOFF="$(date -u -v-14d +%Y-%m-%dT%H:%M:%SZ)"
 uv pip compile requirements.in --python-version 3.13 --exclude-newer "$CUTOFF" -o requirements.txt
 uv pip compile requirements-dev.in --python-version 3.13 --exclude-newer "$CUTOFF" -o requirements-dev.txt
 ```
+
+## Licence
+
+MIT, copyright Manuel Campos. See [`LICENSE`](LICENSE).
