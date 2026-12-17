@@ -1,0 +1,88 @@
+"""The calculator's backend: the API under /api, and the built frontend served as static files."""
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .api import build_router
+from .store import Store
+
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+MAX_BODY_BYTES = 12_000_000  # a 5 MB wire-list file arrives as about 6.7 MB of base64
+HEADERS = [
+    (b"x-content-type-options", b"nosniff"),
+    (b"x-frame-options", b"DENY"),
+    (b"referrer-policy", b"no-referrer"),
+    (b"content-security-policy", b"frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"),
+]
+
+
+class GuardMiddleware:
+    """Refuses a request body over MAX_BODY_BYTES and adds the security headers to every response."""
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        declared = dict(scope["headers"]).get(b"content-length")
+        if declared is not None and (not declared.isdigit() or int(declared) > MAX_BODY_BYTES):
+            return await _too_large(send)
+        received = 0
+        started = False
+
+        async def counted_receive():
+            nonlocal received
+            message = await receive()
+            if message["type"] == "http.request":
+                received += len(message.get("body", b""))
+                if received > MAX_BODY_BYTES:
+                    raise _BodyTooLarge
+            return message
+
+        async def with_headers(message):
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+                message["headers"] = list(message.get("headers", [])) + HEADERS
+            await send(message)
+
+        try:
+            await self.app(scope, counted_receive, with_headers)
+        except _BodyTooLarge:
+            if not started:
+                await _too_large(send)
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+async def _too_large(send) -> None:
+    body = b'{"detail":"The request is over 12 MB."}'
+    await send({"type": "http.response.start", "status": 413,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]
+                + HEADERS})
+    await send({"type": "http.response.body", "body": body})
+
+
+def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = None) -> FastAPI:
+    # No /docs, /redoc or /openapi.json: nothing in the page calls them (no orphans).
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    app.include_router(build_router(Store(database_url)))
+
+    # Mounted last, so it can't shadow a route. A missing folder stops the server at startup: build the frontend first.
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
+    # Only this machine's own names: a web page that points another name at 127.0.0.1 is refused.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS))
+    app.add_middleware(GuardMiddleware)
+    return app

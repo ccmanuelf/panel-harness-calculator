@@ -1,0 +1,13 @@
+# This machine's settings stay out of git; .env.example shows the names. See the README's Ports section.
+.env
+.env.*
+!.env.example
+
+# The app's own store: settings, accounts and saved results. Never committed.
+backend/data/
+
+# A database placed elsewhere with CALCULATOR_DATABASE_URL, and this machine's own Claude Code settings.
+*.db
+*.db-journal
+*.db-wal
+.claude/settings.local.json

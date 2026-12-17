@@ -1,1 +1,177 @@
-# panel-harness-calculator
+# Panel harness calculator
+
+Turns a control panel's wire list into work minutes, capacity per area and material per panel, in minutes instead of a
+day of counting rows. It serves two uses: BOM usage (wire per gauge, terminals, tie wraps and consumables per panel)
+and capacity planning (how many panels per week and per hour each area can build, and the headcount a weekly demand
+needs through the ramp-up). It is a realistic estimate with configurable defaults, not an exact quote.
+
+It runs on your own machine: a FastAPI backend with one SQLite file, and a page in your browser. Nothing leaves the
+machine, as far as the backend's code paths and dependencies show (`SPEC.md` › *Where data goes*).
+
+What it does, the rules behind each number and the acceptance criteria are in [`SPEC.md`](SPEC.md). It follows the
+calculator conventions note v1.1 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), which sets the rules it shares with
+three sibling calculators.
+
+## How it works
+
+- **Two ways of building.** Point-to-point wiring on racks, panels and doors, or a laced harness built on a formboard
+  and then mounted. A PowerUser or Admin sets the method per product type; a run stops until it is set.
+- **Every work line** is driver count × minutes per occurrence × (1 + allowance), counted from the wire list: wires,
+  bundles, sub-bundles, jumpers, grounds, elevations, terminations, route length and tie wraps.
+- **Capacity by area** (Engineering, Formboard area, Panel area): hours per panel = minutes ÷ 60 ÷ target efficiency on
+  the shop floor; panels per week = headcount × hours per person-week ÷ hours per panel. The area with the fewest
+  panels per week is named as the limit. The hours behind each figure show as working detail.
+- **Hours per person-week** default to Mexico's legal maximum for the plan year: 48 in 2026, 46 in 2027, 44 in 2028,
+  42 in 2029 and 40 in 2030 ([Pérez-Llorca, *Nota jurídica: reforma laboral 2026*](https://www.perezllorca.com/wp-content/uploads/2026/04/Nota-Juridica-Reforma-Laboral-2026.pdf),
+  retrieved 2026-12-16; the decree was published in the DOF and took effect on 1 May 2026,
+  [Deloitte](https://www.deloitte.com/latam/es/services/legal/perspectives/se-publica-en-el-dof-la-reforma-a-la-ley-federal-del-trabajo-sobre-la-reduccion-de-la-jornada-laboral.html),
+  retrieved 2026-12-16). A configurator can set a lower figure per area.
+- **Ramp-up** by week, on four curves (linear, slow, quick capped at the target, none), on the shop floor only.
+- **Two tiers.** Creator and Reader accounts enter jobs and read capacity and material; they never see a rate or a
+  cost, on screen or in an export. PowerUser and Admin set everything else. Solo mode needs no sign-in (you are
+  Admin); team mode signs in with the four roles.
+- **Saved results** are add-only, each with the settings version it used and every value that differs from the
+  default. Every settings change makes a new version.
+- **Exports:** CSV, XLSX and PDF for people, and a JSON hand-off file for another app (below).
+
+Rates ship as a flat placeholder ($12/h) for a configurator to replace. Time standards are averages, in minutes per
+occurrence; the User Guide inside the app shows the formula and a worked example.
+
+## Install
+
+You need Node.js, at a version `frontend/package.json` allows, and uv 0.13.5.
+
+```sh
+cd backend
+uv venv .venv
+uv pip install --python .venv/bin/python -r requirements-dev.txt
+
+cd ../frontend
+npm ci
+npm run test:browser-install
+```
+
+`uv venv` uses the Python version in `backend/.python-version`, and downloads it if needed. The browser for the tests
+goes inside `frontend/node_modules`. To run the app without its tests, `backend/requirements.txt` is enough, and
+`npm run test:browser-install` can be skipped.
+
+## Run
+
+```sh
+cd frontend
+npm run build
+npm run backend
+```
+
+Then open http://127.0.0.1:8714. The backend serves the built page and the API together, and keeps its settings,
+accounts and saved results in `backend/data/calculator.db` (not committed). Set `CALCULATOR_DATABASE_URL` to use
+another SQLite file, for example `sqlite:////tmp/try.db`.
+
+While working on the page, keep that backend running and start the page in a second terminal; it opens on
+http://127.0.0.1:5714 and sends `/api` to the backend:
+
+```sh
+cd frontend
+npm run dev
+```
+
+### First run
+
+1. Open **Settings** and edit **Method per product type**: pick `point_to_point` or `formboard` for each product
+   type, say what changed and why, and save. That makes settings version 2.
+2. Open **Calculate**, fill in the job and paste `examples/example-wire-list.csv` (or choose the file).
+3. **Calculate and save.** With the inputs in the User Guide's worked example, the answer is 224.994441 minutes per
+   panel, and the Formboard area is the limit.
+
+## Ports
+
+The backend uses 8714 and the page 5714 (`BACKEND_PORT` and `FRONTEND_PORT`, defaults in `.env.example`). To change
+them, copy `.env.example` to `.env` at the repository's top and edit it. A variable set in your shell wins over
+`.env`. `npm run dev` stops if its port is taken, instead of moving to another one.
+
+## Security
+
+The server listens on 127.0.0.1 only and answers only to the names `127.0.0.1` and `localhost`, so a web page that
+points another name at your machine is refused. In solo mode there is no sign-in, so run solo mode only on a machine
+you alone use. In team mode, five failed sign-ins for one username in 15 minutes make that username wait, and a
+sign-in lasts 12 hours. Requests over 12 MB, wire lists over 20,000 lines and XLSX files that expand past 50 MB are
+refused. Change notes on settings versions are shown only to PowerUser and Admin, since a note may name a rate.
+
+## Wire list
+
+One row per wire or wire group; CSV, XLSX or pasted text. Columns: From device, From point, From terminal type, To
+device, To point, To terminal type, Gauge (required), Color, Qty (default 1), Route inside, Route outside (feet, or
+meters with the run's length switch), Group, Sub-bundle, Level. To device `JUMPER` marks a jumper, `GND` a ground;
+terminal type `BARE` draws no terminal. In corrected mode, blank rows and rows with no gauge, no devices or a Qty of 0 are
+listed as ignored, not counted; a blank Qty counts as 1. The legacy switch counts them as the old workbooks did.
+
+## The JSON hand-off file
+
+Shape set by the calculator conventions note v1.1, format version 1. It carries minutes and quantities only, never a rate or a
+cost, whoever exports it.
+
+- `format_version`, `conventions_version`, `calculator`, `app_version`, `purpose`, `created_at`, `settings_version`
+- `order`: the run's name, the demand and its unit
+- `work_lines`: one per work line, with `area`, `step`, `resource`, `driver`, `count`, `minutes_per_unit`, `minutes`
+  and `source`
+- `material_lines`: one per item, with `item`, `unit`, `quantity`, `waste_percent` and `source`
+- `flags`: the run's warnings by row, the values that are estimates, the legacy switch when on, and any one-run setting changes
+
+[`examples/example-handoff.json`](examples/example-handoff.json) is the file for the worked example.
+
+## Test
+
+```sh
+cd backend
+.venv/bin/python -m pytest
+
+cd ../frontend
+npm run typecheck
+npm test
+npm run test:e2e
+```
+
+`npm run test:e2e` builds the page, starts the real backend on a fresh SQLite file and drives the page in a browser.
+It needs the backend's port free: stop your own backend first.
+
+## The private check
+
+The owner keeps four known-answer cases from his own workbooks and a time study outside this repository. The same
+engine runs on them:
+
+```sh
+cd backend
+PRIVATE_CHECK_DIR=/path/to/private/folder .venv/bin/python scripts/private_check.py
+```
+
+It reports each case as pass or fail and never prints the private figures. Before a push, the pre-push scan looks for
+the owner's private word list (kept in that folder) in every file the push would publish, the branch name, the commit
+messages and the pull request text, and names only the line of each hit:
+
+```sh
+PRIVATE_CHECK_DIR=/path/to/private/folder backend/.venv/bin/python backend/scripts/prepush_scan.py \
+  --commits origin/main..HEAD --text /path/to/pr-text.md
+```
+
+## Adding or changing a dependency
+
+`DOCS-SOURCES.md` lists every direct dependency with the version it was checked at and its official docs. A change
+that adds, removes or moves a dependency to a new major version updates its row in the same change: `npm test` fails
+until it does.
+
+## Updating the Python pins
+
+`backend/requirements.txt` and `backend/requirements-dev.txt` are generated from the two `.in` files with uv 0.13.5,
+with a two-week cutoff:
+
+```sh
+cd backend
+# On Linux: CUTOFF="$(date -u -d '14 days ago' +%Y-%m-%dT%H:%M:%SZ)"
+CUTOFF="$(date -u -v-14d +%Y-%m-%dT%H:%M:%SZ)"
+uv pip compile requirements.in --python-version 3.13 --exclude-newer "$CUTOFF" -o requirements.txt
+uv pip compile requirements-dev.in --python-version 3.13 --exclude-newer "$CUTOFF" -o requirements-dev.txt
+```
+
+## Licence
+
+MIT, copyright Manuel Campos. See [`LICENSE`](LICENSE).

@@ -1,0 +1,191 @@
+# SPEC — Panel harness calculator
+
+**Status:** approved (2026-12-16, the owner's spec, revision 22, and the calculator conventions note v1.1, both
+approved by the owner on 2026-12-16; this file restates them for the public repository, with every value in generic
+names)
+
+Provenance: 【M】 the owner said it · 【C】 an agent's inference, removable while a draft. The marks stay when the SPEC
+is published.
+
+## Problem
+
+Estimating what one control panel's wiring takes (engineering, building and mounting the harness, and the wire,
+terminals and tie wraps it uses) means a day of counting rows in a wire list by hand. 【M】 The calculator turns a
+wire list into labor and material, by area, in minutes. It is a realistic estimate with configurable defaults, not an
+exact quote: in the owner's words, "not intended to be perfect, exact neither the whole truth but a very good approach
+for realistic estimates as long as these are flexible to be configurable, starting by good default values."
+
+## Who it is for (enterprise)
+
+【M】 Two uses, and every output belongs to one: BOM usage (wire, terminals, tie wraps and consumables per panel) and
+capacity planning (units per week and per hour each area can build, and the headcount demand needs through the
+ramp-up). Cost (hours × rates) is a by-product for the people who own rates.
+
+【M】 Two tiers of users, on the layout builder's account roles:
+
+| | Everyday user | Configurator |
+|---|---|---|
+| Account roles | Creator (enters jobs), Reader (views them) | PowerUser, Admin (Admin also manages accounts) |
+| Enters | Wire list, product type, demand, plan year, headcount, estimated elevations and jumpers, labeling and cutting method | Every setting, the master data, the method per product type and the legacy switch |
+| Sees | Units per week and per hour by area, headcount, the hours behind them, ramp-up, material, warnings, settings read-only | Everything, including rates and cost per line |
+
+Two ways to run: solo (no sign-in; the one person is Admin) and team (sign-in; the four roles).
+
+## Scenarios
+
+### S1 — A run before the method is set
+Given a fresh install, when anyone runs a job, then the run stops with "Method per product type for <type> is not
+set." and nothing is saved. 【M】 There is no single default method.
+
+### S2 — A configurator sets the method
+Given a PowerUser or Admin, when they save a setting, then a new settings version is recorded with who and when, and
+later runs record that version.
+
+### S3 — A job run
+Given a wire list (CSV, XLSX or pasted), a product type, demand in units per week, a plan year and the run choices,
+when the user calculates, then the result is saved add-only and shows units per week and per hour by area, the limiting
+area, headcount needed, every work line with its driver and source, the material list, the ramp-up and warnings by row.
+
+### S4 — Everyday users and cost
+Given a Creator or Reader, then no rate or cost shows on screen or in any export, and the only settings they can change
+for a run are the labeling and cutting method.
+
+### S5 — Exports
+Given any saved result, when exported, then CSV, XLSX and PDF are for people, and the JSON hand-off file carries
+minutes and quantities only, never a rate or cost, whoever exports it.
+
+### S6 — Errors
+A missing required input stops the run and names it; it is never read as 0. A wire list with no usable rows stops the
+run. Unknown terminal codes and gauges, rows with no route length, blank groups, no elevation source and automatic
+cutting on the formboard method are warnings listed by row.
+
+## Expectations
+
+- Every labor line is driver count × minutes per occurrence × (1 + allowance), applied once per line; a percent line
+  takes its base before allowance.
+- Areas: Engineering, Formboard area and Panel area, mapped per line by a configurator.
+- Capacity per area: hours per unit = minutes ÷ 60 ÷ target efficiency (shop areas; Engineering has none); units per
+  week = headcount × hours per headcount week ÷ hours per unit; headcount needed = demand × hours per unit ÷ hours per
+  headcount week, shown to one decimal and rounded up. The lowest units per week among staffed areas is the limit.
+- 【M】 Hours per headcount week default to Mexico's legal maximum for the plan year (48 h in 2026, 46 in 2027, 44 in
+  2028, 42 in 2029, 40 in 2030), configurable per area.
+- Ramp-up: a period is a week; four curves from target T over N weeks (linear, slow, quick capped at T, none); shop
+  hours in week n = standard hours ÷ that week's efficiency.
+- Wire in feet, with a metric switch for input and display (× 0.3048).
+- The legacy switch reproduces the owner's workbook rules for the private check; corrected mode lists each difference
+  against the rule that caused it.
+- No rounding inside a chain of calculations; only for display.
+
+## Goals
+
+Minutes instead of a day per wire list, every number traceable to its driver and source, and the same answer every
+time for the same inputs and settings version.
+
+## Approaches considered
+
+1. **Local web app on the template and web starter (chosen).** FastAPI, one SQLite file, Vue page. Right when the
+   user wants saved results, roles and exports on one machine with nothing hosted.
+2. **A spreadsheet with formulas.** Right for one-off estimates by one person; it cannot hide rates from everyday
+   users or keep settings versions.
+3. **A command-line tool.** Right for batch runs inside another pipeline; it has no two-tier view.
+
+## Acceptance criteria
+
+| ID | Criterion (observable) | Verified by |
+|---|---|---|
+| AC1 | A run stops and names the missing method per product type | `test_a_run_stops_until_the_method_is_set`; e2e `calculator.spec.ts` |
+| AC2 | A setting change makes a new version with who and when; results record the version | `test_a_configurator_saves_a_new_settings_version` |
+| AC3 | The example list gives its known answer through the API and the page | `test_engine.py`, `test_api.py`, e2e `calculator.spec.ts` |
+| AC4 | Creator and Reader see no rate or cost, on screen or in any export, and change only labeling and cutting | `test_api.py` team-mode tests |
+| AC5 | The hand-off file carries no rate or cost for any role | `test_api.py`; e2e export check |
+| AC6 | Saved results are add-only; a rerun makes a new one | `test_api.py` |
+| AC7 | Warnings name their row; blank template rows are listed as ignored | `test_engine.py`, `test_api.py` |
+| AC8 | A list in meters gives the same answer as the same list in feet; the metric switch shows wire in meters | `test_engine.py` (meters read as feet × 0.3048), `test_metric_switch_shows_wire_in_meters`; e2e |
+| AC9 | The last inputs come back on the next visit | e2e `calculator.spec.ts` |
+| AC10 | The minutes per panel on screen and in every export come from one calculation, the saved result; the hand-off file's work minutes add up to it | `test_configurators_see_costs_but_the_hand_off_file_never_does` |
+| AC11 | The guide's worked example is what the code gives, in both languages | `test_guide.py` |
+| AC12 | The private check passes all four of the owner's cases | `backend/scripts/private_check.py`, run outside the repo |
+
+## Known-answer checks
+
+All on the made-up `examples/example-wire-list.csv`, Standard panel on formboard, demand 4 per week, plan year 2027,
+one person per area, 2 estimated elevations, customer file labeling, manual cutting, the seed settings. Source: hand
+calculation from the counting rules and time standards above (the owner's spec, 2026-12-16), shown beside each
+assertion in `backend/tests/test_engine.py`.
+
+| Input | Expected | Tolerance | Source |
+|---|---|---|---|
+| Minutes per panel | 224.994441 | ± 0.000001 min | hand calculation, `test_engine.py` |
+| Formboard area minutes | 78.70485 | ± 0.00001 min | hand calculation |
+| Formboard area, units per week | 46 ÷ (78.70485 ÷ 60 ÷ 0.85) | exact | hand calculation |
+| Limiting area | Formboard area | exact | hand calculation |
+| Wire, 14 AWG, per panel | 9.35 ft | exact | (2 × 4 + 0.5) × 1.10 |
+| Hours per headcount week, plan years 2025 to 2031 | 48, 48, 46, 44, 42, 40, 40 | exact | the 2026 labor reform (README) |
+| Quick ramp, week 4 of 5, target 85 % | 85 % (capped; the legacy switch gives 89.76 %) | exact | the spec's correction rule |
+| A product type with no method set | no rule applies: the run stops | exact | S1 |
+
+The owner's four private cases (two panel calculators, an older reference panel and a time study) are checked to
+± 0.01 h and ± $0.01 by the private check; their figures are not published.
+
+## Where data goes
+
+Nothing leaves the machine, as far as the backend's code paths and dependencies show: the backend serves the page and
+the API on 127.0.0.1 and writes one SQLite file under `backend/data/`; the page calls only that API. Exports are files
+the user downloads.
+
+## Out of scope
+
+Devices, ducts, DIN rail and enclosure cost; machine-crimp and ferrule-only times; a split of kitting from cutting on
+the formboard method; live links to other apps (version 1 links are files); one panel design per run.
+
+## Stack and deployment
+
+Follows Calculator conventions note v1.1.
+Delivery rung: 1 user space, no admin.
+Licence: MIT (D8).
+Interface language: English and Spanish, switchable on screen. Backend messages and step names are in English.
+Platforms: Linux (tried); macOS (the owner's machine, not tried here).
+Web interface: follows the visual standard, from the web starter.
+Ports: 8714 for the backend, 5714 for the page (the conventions note's fourth pair).
+
+## Decisions made while building
+
+Each restates a spec rule in code terms, or settles a gap the spec left; none changes a spec known answer.
+
+- D1 Job engineering on the point-to-point method counts once per unit.
+- D2 A blank Qty is 1, as the wire list rule says.
+- D3 Mounting devices counts distinct From and To devices other than JUMPER and GND.
+- D4 The legacy switch reproduces the workbooks' wire basis for material; their other material rules are the
+  corrections listed, so legacy material differs from corrected material only in wire.
+- D5 The length unit of the wire list is a run choice (feet or meters), so a list in meters is read correctly.
+- D6 The limit is the lowest units per week among areas with headcount entered; with no headcount, no limit is named.
+- D7 With the legacy switch on, blank template rows count as the workbooks counted them; in corrected mode they are
+  ignored, and a run of them is listed as one range.
+- D9 Security limits, set after the security audit before the first push: the server answers only to `127.0.0.1`
+  and `localhost`; a sign-in lasts 12 hours; five failed sign-ins for one username in 15 minutes make it wait;
+  request bodies over 12 MB, wire lists over 20,000 filled lines and XLSX files that expand past 50 MB are refused.
+- D10 Change notes (on a settings version or on one setting) reach PowerUser and Admin only, since a note may name a
+  rate; Creator and Reader see each setting's shipped note.
+- D11 History lists the latest 500 saved results; older ones stay saved and open by their id.
+- D12 The ramp-up table and chart show the limiting area's units per week; the CSV and XLSX exports carry every
+  area.
+- D14 Settings shipped as estimates are named in one warning on every result that uses them, so the hand-off file
+  carries it too; a value a configurator enters is no longer an estimate.
+- D15 A setting of the right kind that the rules can't use (a zero divisor, a missing entry) stops the run with a
+  plain message instead of an error page.
+
+## Open questions
+
+- [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
+  small one-off app) · recommended: A · waits on it: the LICENSE file. Answered B (2026-12-17): "Yes, MIT for all
+  four". `LICENSE` is MIT, copyright Manuel Campos.
+- [x] D13 — The word-for-word copy of the conventions note as `docs/CONVENTIONS.md` · options: A) a copy with the
+  owner's name, the private folder's location and the private repository's name taken out B) no copy; this SPEC
+  names the version it follows · recommended: A · waits on it: `docs/CONVENTIONS.md`. Answered A, with the owner's
+  name kept (2026-12-17): "Reword" (no client or employer named anywhere public) and "Keep my name, I am the author."
+  `docs/CONVENTIONS.md` is that public copy: every rule as in v1.1, with where the owner keeps private files left out.
+
+## Approval
+
+Approved on 2026-12-16 by the owner's recorded approval of the spec (revision 22) and the conventions note v1.1.
+Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building.
