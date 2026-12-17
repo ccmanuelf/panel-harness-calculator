@@ -97,7 +97,9 @@ def shape_problem(old, new) -> str | None:
     """Why ``new`` can't replace ``old``, or None. A blank (None) is always allowed; the run names a blank it needs.
 
     A dict whose values all share one kind (rates per area, a method per product type) takes new keys of that kind;
-    any other dict keeps the kind of each key it already has. A list's items keep the kind of its first item.
+    any other dict keeps the kind of each key it already has. A list's item keeps the shape of the old item with its
+    id, or else of an old item with the same keys, or else of the first item; method steps differ row by row (minutes
+    as a number, per product type or a setting's name, or a percent line), so each row is checked against its own.
     """
     if old is None or new is None:
         return None
@@ -116,10 +118,23 @@ def shape_problem(old, new) -> str | None:
                 return f"{key}: {problem}"
     if isinstance(old, list) and old:
         for item in new:
-            problem = shape_problem(old[0], item)
+            problem = shape_problem(_list_template(old, item), item)
             if problem:
                 return problem
     return None
+
+
+def _list_template(old: list, item):
+    """The old item a new list item is checked against: the one with its id, or with its keys, or the first."""
+    if isinstance(item, dict):
+        if "id" in item:
+            for o in old:
+                if isinstance(o, dict) and o.get("id") == item["id"]:
+                    return o
+        for o in old:
+            if isinstance(o, dict) and o.keys() == item.keys():
+                return o
+    return old[0]
 
 
 def differs_from_default(settings: dict, overrides: dict) -> list[dict]:

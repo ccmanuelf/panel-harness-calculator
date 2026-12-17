@@ -2,6 +2,16 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-17 — Let a configurator save the method tables, and kept the PDF from failing on them** (the build
+  pull request)
+  - Produced: a settings check that compared every row of a table with its first row, and a PDF export that put
+    each changed setting's whole value in one table cell.
+  - Wrong: the method steps differ row by row, so the Method tables setting was refused on every save and every
+    one-run change, even unchanged; once it could change, the PDF export of that result failed, since the whole
+    table is taller than a page.
+  - Caught by: a user test with a published study's figures, run at the owner's request.
+  - Decision: settled by the agent: each row is checked against its own old row, an over-long PDF cell is cut and
+    says the CSV and XLSX carry the whole value, both with a test.
 - **2026-12-16 — Hardened the first build before its first push** (the build pull request)
   - Produced: a working calculator whose server trusted any Host header, wrote CSV cells as given, accepted "inf",
     "nan" and unbounded inputs, let anyone retry a password without limit, and showed configurators' change notes to

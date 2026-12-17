@@ -140,6 +140,16 @@ def _text(v) -> str:
     return text.encode("latin-1", "replace").decode("latin-1")
 
 
+PDF_CELL_LIMIT = 500  # characters; a whole table setting (method steps, terminal lookup) is taller than a page
+
+
+def _pdf_cell(v) -> str:
+    text = _text(v)
+    if len(text) > PDF_CELL_LIMIT:
+        return text[:PDF_CELL_LIMIT] + " ... (cut here; the CSV and XLSX exports carry the whole value)"
+    return text
+
+
 def _pdf(view: dict, units: str) -> bytes:
     pdf = FPDF(orientation="landscape", format="Letter")
     pdf.set_auto_page_break(auto=True, margin=12)
@@ -156,7 +166,7 @@ def _pdf(view: dict, units: str) -> bytes:
             for row in rows:
                 cells = table.row()
                 for v in row:
-                    cells.cell(_text(v))
+                    cells.cell(_pdf_cell(v))
         pdf.ln(2)
     return bytes(pdf.output())
 

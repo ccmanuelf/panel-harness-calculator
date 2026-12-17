@@ -189,6 +189,28 @@ def test_a_setting_of_the_wrong_shape_is_refused(server):
     assert status == 422 and "Panel area" in body["detail"]
 
 
+def test_a_configurator_edits_the_method_tables(server):
+    status, s = call(server, "GET", "/api/settings")
+    methods = s["settings"]["methods"]["value"]
+    status, body = call(server, "PUT", "/api/settings", {"changes": {"methods": {"value": methods}},
+                                                         "note": "Method tables saved as they are"})
+    assert status == 200
+    edited = json.loads(json.dumps(methods))
+    step = next(x for x in edited["formboard"]["steps"] if x["id"] == "buzz_test")
+    step["minutes"] = 2.0
+    status, view = call(server, "POST", "/api/runs", run_body(overrides={"methods": edited}))
+    assert status == 201
+    line = next(x for x in view["result"]["lines"] if x["step_id"] == "buzz_test")
+    assert line["minutes_per_occurrence"] == 2.0
+    status, pdf = call(server, "GET", f"/api/results/{view['id']}/export/pdf")  # a whole table taller than a page
+    assert status == 200 and "carry the whole value" in _export_text("pdf", pdf)
+    status, csv_body = call(server, "GET", f"/api/results/{view['id']}/export/csv")
+    assert status == 200 and "Hold bundles to board" in csv_body.decode()
+    step["minutes"] = [2.0]
+    status, body = call(server, "PUT", "/api/settings", {"changes": {"methods": {"value": edited}}})
+    assert status == 422 and "Method tables" in body["detail"]
+
+
 def test_a_setting_the_rules_cannot_use_is_refused_with_a_reason(server):
     status, body = call(server, "POST", "/api/runs", run_body(overrides={"target_efficiency_percent": 0}))
     assert status == 422 and "can't use" in body["detail"]
