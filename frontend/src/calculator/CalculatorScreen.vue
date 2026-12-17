@@ -81,7 +81,8 @@ async function open(id: number) {
     </div>
     <!-- Hidden tabs stay mounted, so typed input survives a look at another tab; one result view shows at a time. -->
     <Tabs v-model="tab" :unmount-on-hide="false" class="flex flex-col gap-4">
-      <TabsList>
+      <!-- At phone width the five labels are wider than the screen, so they wrap onto a second row. -->
+      <TabsList class="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
         <TabsTrigger v-if="canRun" value="run">
           {{ t('tabs.run') }}
         </TabsTrigger>
