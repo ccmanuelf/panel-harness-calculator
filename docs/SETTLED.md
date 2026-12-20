@@ -1,0 +1,76 @@
+# Panel harness calculator: settled decisions
+
+The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
+finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
+exact words. No private values live here. Follows the calculator conventions note v1.3 (docs/CONVENTIONS.md). Updated
+Dec 19, 2026.
+
+## Method and values
+
+1. Method has no single default: a configurator sets it per product type, and capacity is reported per area (Dec 16).
+   Why: plants run both formboard and direct wiring on racks, panels and doors, in large shares.
+2. A sub-bundle is a branch to one device, any gauge; an optional column overrides; a legacy per-row option stays
+   (Dec 16). Why: custom jobs mix gauges in one bundle.
+3. Elevations are depth levels of the mounting area, from three sources labeled "mounting layout", "estimated count"
+   and "level column" (Dec 16). Why: device positions arrive before the devices, so counts are mostly estimated.
+4. Jumpers are counted from marked rows, otherwise from an estimated count the user types (Dec 16).
+5. Tie wraps come from bundle length and a spacing set per method; tie waste applies to the material count only, labor
+   counts applied ties (Dec 16). Why: ties are consumables that get wasted.
+6. Engineering is 0.10 min per cable foot (Dec 16). Why: the time goes to reading diagrams, and the standard is set for
+   people not yet fully proficient.
+7. A ramp period is a week; it divides standard hours by that week's efficiency, on assembly only, not engineering
+   (Dec 16). Why: the engineering standard already allows for learning.
+8. Wire waste 10%, set per product type (Dec 16).
+9. Labeling and wire cutting methods are picked per job by everyday users; automatic cutting is 0.06 min per wire,
+   configurable and flagged as an estimate (Dec 16).
+10. Demand and capacity are in units per week, with hours visible as the working detail (Dec 16).
+11. Hours per week default to the legal maximum for the plan year, set per area (Dec 16).
+12. Wire stays in feet, the unit wire is issued in; the metric switch shows meters (Dec 16).
+13. Capacity is reported separately for the formboard area and the panel area; elevation sources in the order level
+    column, estimated count, mounting layout; tie spacing 3 in on formboard and 6 in on direct wiring, plus 10% tie
+    waste; a warning when automatic cutting is picked on formboard (Dec 18).
+
+## Shared by the four calculators
+
+1. The calculators serve BOM usage and capacity planning with realistic estimates from good, configurable defaults,
+   not the exact truth (Dec 14). It is not a switch: every result and every export shows every section (Dec 19).
+2. Only PowerUser and Admin see or change rates and costs; other settings are read-only to Creator and Reader (Dec 14
+   and 15).
+3. Public means logic, minutes and generic names; rates and prices are flat round placeholders; examples are made up or
+   come from published studies; real values are never in a repository (Dec 16).
+4. Public wording is generic: no company or client names. Data that implies a process is fine. The author's name
+   stays (Dec 16).
+5. MIT licence (Dec 16).
+6. Capacity is stated in output units; hours stay visible as the working detail; each reduction is one named setting,
+   applied once (Dec 16).
+7. Estimates carry a flag and a source tag; the visual standard's range rule is for repeated-run results, so it does
+   not apply (Dec 16).
+8. The guide carries one general note: built on published methods, checked against published studies, defaults are
+   starting points. Not a source list, not a source per value (Dec 17).
+9. Change notes are kept with each settings version and readable in the saved history; they are not shown on the main
+   screens (Dec 17).
+10. Results show their logic as named formulas with parentheses around every group (redundant ones too), bracketed
+    numerators and denominators, and long formulas split into named steps. On screen: plain-word names plus a line
+    with the run's numbers. XLSX: code-style names with live formulas (Dec 19).
+11. Accessibility, focus, contrast and wrong numbers are always faults; nothing here settles them.
+
+## Settled in the Dec 19 rebuild
+
+1. The page opens on a sample: a 500-wire control cabinet shaped like the average cabinet in a published study of
+   control cabinet manufacturing, labeled generically. Its note shows while the sample is untouched; after any change
+   it reads "The system is configurable to be adapted to your custom requirements and shop conditions".
+2. Only the wire list is required. A blank field takes the "Defaults for a run" setting (one unit a week, one person
+   per area, the first product type and the first labeling and cutting methods; the plan year is the current year),
+   and the result lists every value that came from there.
+3. When a run stops because its product type has no method, a PowerUser or Admin can pick the method right there; the
+   pick saves a settings version, as any settings change does. Everyday users see who can set it. Decision 1 stands:
+   there is still no default method.
+4. The guide has a part for PowerUser and Admin, shown only to them, with its own worked examples, checked by a test.
+5. The PDF and XLSX follow the shared report layout: a cover with one line per answer, sections that stand alone
+   (capacity, labor per unit, material per unit, and cost per unit for PowerUser and Admin), then the full tables.
+6. Cost per unit is labor cost plus material cost; the hand-off file never carries either.
+
+## Open, not faults yet
+
+- The default minutes per wire run about 3 times what the published study measured (the sample shows a little under
+  17): noted for a later look, not decided.

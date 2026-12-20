@@ -1,0 +1,102 @@
+import type { RunInputs, Setting } from '@/api'
+
+type Settings = Record<string, Setting>
+
+// The Run screen's fields as typed (text, so a half-typed number is never lost) and the inputs the API takes. A blank
+// field is sent as null and takes its default on the server; the result lists every default it used.
+export interface RunFields {
+  name: string
+  productType: string
+  demand: string
+  planYear: string
+  headcount: Record<string, string>
+  elevations: string
+  jumpers: string
+  labeling: string
+  cutting: string
+  listUnit: 'ft' | 'm'
+  pasted: string
+  file: { name: string, format: 'text' | 'xlsx', content: string } | null
+}
+
+export function blankFields(listUnit: 'ft' | 'm'): RunFields {
+  return { name: '', productType: '', demand: '', planYear: '', headcount: {}, elevations: '', jumpers: '', labeling: '', cutting: '', listUnit, pasted: '', file: null }
+}
+
+/**
+ * A typed number, read with a point or a comma as the decimal mark; NaN when it is not a number. "1,200" could be
+ * thousands or a decimal comma, so it is never guessed: it reads as not a number until it is typed with a point.
+ */
+export function numberOf(text: string): number {
+  const cleaned = text.trim().replace(/\s/g, '')
+  if (!cleaned || /^-?\d{1,3},\d{3}$/.test(cleaned))
+    return Number.NaN
+  const normal = /^-?\d+,\d+$/.test(cleaned) ? cleaned.replace(',', '.') : cleaned.replace(/,(?=\d{3}(\D|$))/g, '')
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(normal) ? Number(normal) : Number.NaN
+}
+
+/** The fields that hold text that is not a number. */
+export function unreadable(f: RunFields): string[] {
+  const out: string[] = []
+  const check = (key: string, text: string) => {
+    if (text.trim() && Number.isNaN(numberOf(text)))
+      out.push(key)
+  }
+  check('demand', f.demand)
+  check('planYear', f.planYear)
+  check('elevations', f.elevations)
+  check('jumpers', f.jumpers)
+  for (const [area, text] of Object.entries(f.headcount))
+    check(`headcount:${area}`, text)
+  return out
+}
+
+export const hasList = (f: RunFields) => !!(f.file?.content || f.pasted.trim())
+
+const num = (text: string) => (text.trim() ? numberOf(text) : null)
+
+export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunInputs {
+  return {
+    name: f.name.trim(),
+    product_type: f.productType || null,
+    demand: num(f.demand),
+    plan_year: num(f.planYear),
+    headcount: Object.fromEntries(Object.entries(f.headcount).filter(([, v]) => v.trim()).map(([k, v]) => [k, numberOf(v)])),
+    estimated_elevations: num(f.elevations),
+    estimated_jumpers: num(f.jumpers),
+    labeling: f.labeling || null,
+    cutting: f.cutting || null,
+    length_unit: f.listUnit,
+    wire_list: f.file
+      ? { format: f.file.format, content: f.file.content, filename: f.file.name }
+      : { format: 'text', content: f.pasted, filename: '' },
+    overrides,
+  }
+}
+
+/** Last time's inputs, back into the fields. */
+export function fromInputs(last: Partial<RunInputs>, listUnit: 'ft' | 'm'): RunFields {
+  const text = (v: unknown) => (v === null || v === undefined ? '' : String(v))
+  const list = last.wire_list
+  return {
+    name: text(last.name),
+    productType: text(last.product_type),
+    demand: text(last.demand),
+    planYear: text(last.plan_year),
+    headcount: Object.fromEntries(Object.entries(last.headcount ?? {}).map(([k, v]) => [k, text(v)])),
+    elevations: text(last.estimated_elevations),
+    jumpers: text(last.estimated_jumpers),
+    labeling: text(last.labeling),
+    cutting: text(last.cutting),
+    listUnit: last.length_unit === 'm' ? 'm' : last.length_unit === 'ft' ? 'ft' : listUnit,
+    pasted: list && !list.filename ? list.content : '',
+    file: list?.filename ? { name: list.filename, format: list.format, content: list.content } : null,
+  }
+}
+
+/** The areas a product type's method builds in, in their order: the people fields. */
+export function areasFor(settings: Settings, productType: string): string[] {
+  const method = settings.method_by_product?.value?.[productType]
+  const map = method ? settings.area_map?.value?.[method] : null
+  return map ? [...new Set(Object.values(map) as string[])] : []
+}

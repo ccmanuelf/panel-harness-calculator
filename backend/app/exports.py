@@ -1,0 +1,1182 @@
+"""Exports of a saved result: the PDF report, the workbook, CSV and the JSON hand-off file (conventions note 1.3,
+section 6).
+
+An export is a copy of a saved result, never a new calculation, already cut to what the asking role may see. Every
+export shows every section: capacity, labor per unit, material per unit and, for PowerUser and Admin, the cost. The
+hand-off file carries minutes and quantities only, never a rate or cost, whoever exports it.
+
+The PDF uses report_kit (a cover with one line per answer, sections that each stand alone, then the full tables). The
+workbook follows the same order, and its math is live: every formula is the page's math view as a spreadsheet formula
+on named cells, so a changed value on its Inputs sheet recalculates every section, its sentences and its tables.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import re
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from . import APP_VERSION, mathview, report_kit
+from .access import SOLO, strip_costs
+from .settings_store import seed_settings
+
+EXPORTS = ("csv", "xlsx", "pdf", "json")
+M_PER_FT = 0.3048
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+
+WORDS: dict[str, dict[str, Any]] = {
+    "en": {
+        "app": "Panel harness calculator", "report": "Report", "summary": "Summary",
+        "answers": "What this report answers", "section_of": "Section {n} of {total}", "go_to": "Section {n}, page {page}",
+        "conditions": "Conditions", "condition": "Condition", "value": "Value", "marks": "Marks", "answer": "Answer",
+        "math": "The math behind it",
+        "math_lead": "Each formula names every value and brackets every group, then repeats with this run's numbers.",
+        "math_xlsx_lead": "Live formulas on named cells: change a value on the Inputs sheet and every section follows.",
+        "appendix": "Appendix: full tables", "appendix_lead": "Every number the sections used, in one place.",
+        "defaults": "Filled with defaults", "defaults_lead": "Left blank, so the calculation used these values.",
+        "no_defaults": "Every value was typed; no default was used.",
+        "standalone": "Each section stands alone: its question, the conditions it used, its answer and its own math.",
+        "standalone_xlsx": "Each sheet stands alone: its question, conditions, answer, chart and live math.",
+        "footer": "Panel harness calculator · By Manuel Campos · Page {n}",
+        "meta": "{result} · Saved by {by}, {at} · Settings version {version} · {units}",
+        "meta_solo": "{result} · Run on this computer, {at} · Settings version {version} · {units}",
+        "solo_by": "Run on this computer",
+        "units_us": "Wire in feet", "units_metric": "Wire in meters",
+        "default": "default", "estimate": "estimate", "legacy": "legacy rules",
+        "unit_one": "unit", "unit_many": "units", "a_week": "a week",
+        # capacity
+        "capacity": "Capacity",
+        "q_capacity": "How many units a week can each area build with the people entered, which area limits the "
+                      "output, and how many people does a demand of {demand} a week need?",
+        "capacity_label": "Units a week, at the limiting area", "capacity_unit": "units a week",
+        "capacity_line": "Limited by {area}: {needed} people needed there for {demand} a week.",
+        "area_line": "{area}: {units} a week, {hours} h per unit, {needed} people needed",
+        "no_limit_label": "People needed for the demand, most of any area", "people_unit": "people",
+        "tile_area": "units a week · {hours} h per unit · {needed} people needed",
+        "chart_areas": "Units a week, by area", "chart_areas_caption":
+            "With the people entered. The limiting area, the one with the fewest units a week, is in blue.",
+        "area_axis": "Area", "units_axis": "Units a week",
+        "chart_ramp": "Ramp-up, {area}", "chart_ramp_caption":
+            "Units a week while the area climbs to its target efficiency, week by week, on the {curve} curve. Shown for "
+            "the area that limited the run as saved; with other inputs another area may limit.",
+        "week_axis": "Week", "week": "Week {n}",
+        "c_product": "Product type", "c_method": "Method", "c_demand": "Demand", "c_year": "Plan year",
+        "c_people": "People, {area}", "c_hours": "Hours per person-week, {area}", "c_target": "Target efficiency",
+        "c_ramp": "Ramp-up", "ramp_value": "{weeks} weeks, {curve}",
+        "demand_value": "{v} units a week", "demand_one": "{v} unit a week",
+        "people_value": "{v}", "hours_value": "{v} h",
+        "curves": {"linear": "linear", "slow": "slow", "quick": "quick", "none": "none"},
+        "methods": {"point_to_point": "Point-to-point wiring", "formboard": "Formboard harness"},
+        # labor
+        "labor": "Labor per unit",
+        "q_labor": "How many minutes does one unit take, area by area and stage by stage?",
+        "labor_label": "Minutes per unit, all areas", "labor_unit": "min per unit",
+        "labor_line": "That is {hours} h per unit.", "labor_area_line": "{area}: {minutes} min",
+        "chart_split": "Minutes per unit, by area", "chart_split_caption": "Each area's share of one unit's minutes.",
+        "chart_stages": "Minutes per unit, by stage", "chart_stages_caption": "Allowance included.",
+        "stage_axis": "Stage", "minutes_axis": "Minutes",
+        "c_allowance": "Allowance", "c_labeling": "Labeling method", "c_cutting": "Cutting method",
+        "c_count": "{driver}", "c_mode": "Rules",
+        "labeling": {"customer_file": "Customer file", "hand_file": "Hand file", "masking_tape": "Masking tape"},
+        "cutting": {"manual": "Manual", "automatic": "Automatic"},
+        "mode_corrected": "Corrected", "mode_legacy": "Legacy (the old sheets' rules)",
+        # material
+        "material": "Material per unit",
+        "q_material": "What wire, terminals and tie wraps does one unit use, and how much wire does a demand of "
+                      "{demand} a week need?",
+        "material_label": "Wire per unit, all gauges", "material_unit_ft": "ft per unit", "material_unit_m": "m per unit",
+        "gauge_line": "{gauge} AWG: {length} {u} per unit, {week} {u} a week",
+        "parts_line": "Terminals: {terminals} pc; tie wraps: {ties} pc.",
+        "tile_gauge": "{week} {u} a week", "tile_terminals": "Terminals", "tile_ties": "Tie wraps",
+        "tile_terminals_detail": "{types} types, spares included", "tile_ties_detail": "Waste included",
+        "chart_wire": "Wire per unit, by gauge", "chart_wire_caption": "Route length plus wire waste and service loop.",
+        "gauge_axis": "Gauge", "wire_axis": "Wire ({u})",
+        "c_wire_waste": "Wire waste and service loop", "c_tie_spacing": "Tie spacing", "c_tie_waste": "Tie waste",
+        "c_spare": "Spare terminals per type", "percent_value": "{v} %", "inches_value": "{v} in", "pc_value": "{v} pc",
+        # cost
+        "cost": "Cost per unit",
+        "q_cost": "What does one unit cost in labor and material, at the rates and prices in the settings?",
+        "cost_label": "Cost per unit", "cost_line": "Labor {labor}; material {material}.",
+        "chart_cost": "Cost per unit, labor and material", "chart_cost_caption": "Rates and prices from the settings.",
+        "labor_part": "Labor", "material_part": "Material", "c_rate": "Labor rate, {area}", "rate_value": "{v} per h",
+        "cover_capacity": "Limited by {area}; {needed} people needed there",
+        "cover_capacity_none": "No headcount entered, so no area is named as the limit",
+        "cover_labor": "{hours} h per unit", "cover_material": "Terminals {terminals} pc; tie wraps {ties} pc",
+        "cover_cost": "Labor {labor}; material {material}",
+        # tables
+        "areas_table": "Areas", "lines_table": "Labor lines", "material_table": "Material", "counts_table":
+            "Counts from the wire list", "ramp_table": "Ramp-up", "warnings_table": "Warnings",
+        "settings_table": "Settings that differ from the defaults", "legacy_table": "Differences from the legacy rules",
+        "settings_sheet": "Settings changed", "legacy_sheet": "Legacy differences",
+        "area": "Area", "minutes_unit": "Minutes per unit", "hours_unit": "Hours per unit",
+        "hours_week": "Hours per person-week", "people": "People", "units_week": "Units a week",
+        "units_hour": "Units an hour", "needed": "People needed", "cost_unit": "Cost per unit",
+        "stage": "Stage", "step": "Step", "driver": "Driver", "count": "Count", "minutes_per": "Minutes per occurrence",
+        "minutes": "Minutes", "source": "Source", "rate": "Rate per h", "cost_col": "Cost",
+        "kind": "Kind", "item": "Item", "per_unit": "Per unit", "per_week": "Per week", "unit": "Unit",
+        "waste": "Waste %", "price": "Price per unit", "note": "Note", "efficiency": "Efficiency %",
+        "row": "Row", "message": "Message", "none": "None", "setting": "Setting", "default_value": "Default",
+        "used": "Used", "one_run": "this run only", "legacy_value": "Legacy", "corrected_value": "Corrected",
+        "rule": "Rule", "percent_of": "% of {base}",
+        "kinds": {"wire": "Wire", "terminal": "Terminal", "tie": "Tie wrap", "consumable": "Consumable"},
+        # workbook
+        "inputs_sheet": "Inputs", "inputs_lead": "The named cells every formula starts from.",
+        "name": "Name", "code": "Code", "from": "From", "formula": "Formula", "numbers": "With this run's numbers",
+        "detail": "Detail", "go_to_sheet": "Go to",
+        "source_input": "Typed on the Run screen", "source_default": "Left blank: Defaults for a run", "source_setting": "Setting", "source_list": "Counted from the wire list",
+        "source_other": "Calculation",
+        "result": "Saved result", "by": "Saved by", "at": "Saved at", "settings": "Settings version",
+        "changes": "One-run changes", "differences": "Settings that differ from the defaults",
+    },
+    "es": {
+        "app": "Calculadora de arneses de tablero", "report": "Reporte", "summary": "Resumen",
+        "answers": "Lo que responde este reporte", "section_of": "Sección {n} de {total}",
+        "go_to": "Sección {n}, página {page}", "conditions": "Condiciones", "condition": "Condición", "value": "Valor",
+        "marks": "Marcas", "answer": "Respuesta", "math": "El cálculo detrás",
+        "math_lead": "Cada fórmula nombra cada valor y encierra cada grupo, y luego se repite con los números de esta "
+                     "corrida.",
+        "math_xlsx_lead": "Fórmulas vivas sobre celdas con nombre: cambie un valor en la hoja Entradas y cada sección "
+                          "lo sigue.",
+        "appendix": "Apéndice: tablas completas", "appendix_lead": "Cada número que usaron las secciones, en un solo lugar.",
+        "defaults": "Llenado con valores por defecto",
+        "defaults_lead": "Quedaron en blanco, así que el cálculo usó estos valores.",
+        "no_defaults": "Cada valor se escribió; no se usó ningún valor por defecto.",
+        "standalone": "Cada sección se sostiene sola: su pregunta, las condiciones que usó, su respuesta y su propio "
+                      "cálculo.",
+        "standalone_xlsx": "Cada hoja se sostiene sola: su pregunta, condiciones, respuesta, gráfica y cálculo vivo.",
+        "footer": "Calculadora de arneses de tablero · Por Manuel Campos · Página {n}",
+        "meta": "{result} · Guardado por {by}, {at} · Versión de ajustes {version} · {units}",
+        "meta_solo": "{result} · calculado en esta computadora, {at} · Versión de ajustes {version} · {units}",
+        "solo_by": "calculado en esta computadora",
+        "units_us": "Cable en pies", "units_metric": "Cable en metros",
+        "default": "por defecto", "estimate": "estimado", "legacy": "reglas anteriores",
+        "unit_one": "unidad", "unit_many": "unidades", "a_week": "a la semana",
+        "capacity": "Capacidad",
+        "q_capacity": "¿Cuántas unidades a la semana puede hacer cada área con las personas indicadas, qué área limita "
+                      "la producción y cuántas personas necesita una demanda de {demand} a la semana?",
+        "capacity_label": "Unidades a la semana, en el área que limita", "capacity_unit": "unidades a la semana",
+        "capacity_line": "Área que limita: {area}; ahí se necesitan {needed} personas para {demand} a la semana.",
+        "area_line": "{area}: {units} a la semana, {hours} h por unidad, {needed} personas necesarias",
+        "no_limit_label": "Personas necesarias para la demanda, lo más de cualquier área", "people_unit": "personas",
+        "tile_area": "unidades a la semana · {hours} h por unidad · {needed} personas necesarias",
+        "chart_areas": "Unidades a la semana, por área", "chart_areas_caption":
+            "Con las personas indicadas. El área que limita, la de menos unidades a la semana, va en azul.",
+        "area_axis": "Área", "units_axis": "Unidades a la semana",
+        "chart_ramp": "Arranque, {area}", "chart_ramp_caption":
+            "Unidades a la semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
+            "muestra para el área que limitaba la corrida al guardarla; con otras entradas puede limitar otra área.",
+        "week_axis": "Semana", "week": "Semana {n}",
+        "c_product": "Tipo de producto", "c_method": "Método", "c_demand": "Demanda", "c_year": "Año del plan",
+        "c_people": "Personas, {area}", "c_hours": "Horas por persona a la semana, {area}",
+        "c_target": "Eficiencia meta", "c_ramp": "Arranque", "ramp_value": "{weeks} semanas, {curve}",
+        "demand_value": "{v} unidades a la semana", "demand_one": "{v} unidad a la semana",
+        "people_value": "{v}", "hours_value": "{v} h",
+        "curves": {"linear": "lineal", "slow": "lenta", "quick": "rápida", "none": "ninguna"},
+        "methods": {"point_to_point": "Cableado punto a punto", "formboard": "Arnés en formboard"},
+        "labor": "Mano de obra por unidad",
+        "q_labor": "¿Cuántos minutos lleva una unidad, área por área y etapa por etapa?",
+        "labor_label": "Minutos por unidad, todas las áreas", "labor_unit": "min por unidad",
+        "labor_line": "Son {hours} h por unidad.", "labor_area_line": "{area}: {minutes} min",
+        "chart_split": "Minutos por unidad, por área", "chart_split_caption": "La parte de cada área en los minutos de "
+                                                                              "una unidad.",
+        "chart_stages": "Minutos por unidad, por etapa", "chart_stages_caption": "Con la tolerancia incluida.",
+        "stage_axis": "Etapa", "minutes_axis": "Minutos",
+        "c_allowance": "Tolerancia", "c_labeling": "Método de etiquetado", "c_cutting": "Método de corte",
+        "c_count": "{driver}", "c_mode": "Reglas",
+        "labeling": {"customer_file": "Archivo del cliente", "hand_file": "Archivo a mano", "masking_tape": "Cinta masking"},
+        "cutting": {"manual": "Manual", "automatic": "Automático"},
+        "mode_corrected": "Corregidas", "mode_legacy": "Anteriores (las reglas de las hojas)",
+        "material": "Material por unidad",
+        "q_material": "¿Qué cable, terminales y cinchos usa una unidad, y cuánto cable necesita una demanda de "
+                      "{demand} a la semana?",
+        "material_label": "Cable por unidad, todos los calibres", "material_unit_ft": "ft por unidad",
+        "material_unit_m": "m por unidad",
+        "gauge_line": "{gauge} AWG: {length} {u} por unidad, {week} {u} a la semana",
+        "parts_line": "Terminales: {terminals} pz; cinchos: {ties} pz.",
+        "tile_gauge": "{week} {u} a la semana", "tile_terminals": "Terminales", "tile_ties": "Cinchos",
+        "tile_terminals_detail": "{types} tipos, con repuestos", "tile_ties_detail": "Con desperdicio",
+        "chart_wire": "Cable por unidad, por calibre", "chart_wire_caption": "Largo de ruta más el desperdicio y la "
+                                                                            "reserva de cable.",
+        "gauge_axis": "Calibre", "wire_axis": "Cable ({u})",
+        "c_wire_waste": "Desperdicio y reserva de cable", "c_tie_spacing": "Separación de cinchos",
+        "c_tie_waste": "Desperdicio de cinchos", "c_spare": "Terminales de repuesto por tipo",
+        "percent_value": "{v} %", "inches_value": "{v} in", "pc_value": "{v} pz",
+        "cost": "Costo por unidad",
+        "q_cost": "¿Cuánto cuesta una unidad en mano de obra y material, con las tarifas y precios de los ajustes?",
+        "cost_label": "Costo por unidad", "cost_line": "Mano de obra {labor}; material {material}.",
+        "chart_cost": "Costo por unidad, mano de obra y material", "chart_cost_caption": "Tarifas y precios de los "
+                                                                                          "ajustes.",
+        "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
+        "rate_value": "{v} por h",
+        "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
+        "cover_capacity_none": "No se indicaron personas, así que ningún área se nombra como límite",
+        "cover_labor": "{hours} h por unidad", "cover_material": "Terminales {terminals} pz; cinchos {ties} pz",
+        "cover_cost": "Mano de obra {labor}; material {material}",
+        "areas_table": "Áreas", "lines_table": "Líneas de mano de obra", "material_table": "Material",
+        "counts_table": "Conteos de la lista de cables", "ramp_table": "Arranque", "warnings_table": "Advertencias",
+        "settings_table": "Ajustes distintos de los valores por defecto",
+        "settings_sheet": "Ajustes cambiados", "legacy_sheet": "Diferencias anteriores",
+        "legacy_table": "Diferencias con las reglas anteriores",
+        "area": "Área", "minutes_unit": "Minutos por unidad", "hours_unit": "Horas por unidad",
+        "hours_week": "Horas por persona a la semana", "people": "Personas", "units_week": "Unidades a la semana",
+        "units_hour": "Unidades por hora", "needed": "Personas necesarias", "cost_unit": "Costo por unidad",
+        "stage": "Etapa", "step": "Paso", "driver": "Base de conteo", "count": "Conteo",
+        "minutes_per": "Minutos por ocurrencia", "minutes": "Minutos", "source": "Fuente", "rate": "Tarifa por h",
+        "cost_col": "Costo", "kind": "Tipo", "item": "Artículo", "per_unit": "Por unidad", "per_week": "Por semana",
+        "unit": "Unidad", "waste": "Desperdicio %", "price": "Precio por unidad", "note": "Nota",
+        "efficiency": "Eficiencia %", "row": "Fila", "message": "Mensaje", "none": "Ninguno", "setting": "Ajuste",
+        "default_value": "Por defecto", "used": "Usado", "one_run": "solo esta corrida", "legacy_value": "Anterior",
+        "corrected_value": "Corregido", "rule": "Regla", "percent_of": "% de {base}",
+        "kinds": {"wire": "Cable", "terminal": "Terminal", "tie": "Cincho", "consumable": "Consumible"},
+        "inputs_sheet": "Entradas", "inputs_lead": "Las celdas con nombre de las que parte cada fórmula.",
+        "name": "Nombre", "code": "Código", "from": "De", "formula": "Fórmula",
+        "numbers": "Con los números de esta corrida", "detail": "Detalle", "go_to_sheet": "Ir a",
+        "source_input": "Escrito en la pantalla de corrida",
+        "source_default": "En blanco: Valores por defecto para una corrida", "source_setting": "Ajuste",
+        "source_list": "Contado de la lista de cables", "source_other": "Cálculo",
+        "result": "Resultado guardado", "by": "Guardado por", "at": "Guardado el", "settings": "Versión de ajustes",
+        "changes": "Cambios de una corrida", "differences": "Ajustes distintos de los valores por defecto",
+    },
+}
+
+ANSWER_CODE = {"capacity": "limit_units", "labor": "total_min", "material": "wire_total", "cost": "unit_cost"}
+NUMBER_FORMAT = {"capacity": "#,##0.00", "labor": "#,##0.00", "material": "#,##0.00", "cost": "#,##0.00"}
+ESTIMATE_KEYS = {k for k, v in seed_settings().items() if v.get("estimate")}
+
+
+# ----------------------------------------------------------------------------------------------- shared helpers
+def _num(value: float | None, places: int) -> str:
+    if value is None:
+        return ""
+    return f"{mathview.rounded(value, places):,.{places}f}"
+
+
+def _g(value: Any) -> str:
+    """A number as people read it: at most six decimals, trailing zeros dropped."""
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, (int, float)):
+        text = f"{mathview.rounded(value, 6):,.6f}".rstrip("0").rstrip(".")
+        return text
+    return "" if value is None else str(value)
+
+
+def leaf_changes(name: str, before: Any, after: Any) -> list[tuple[str, Any, Any]]:
+    """One row per entry that changed inside a table setting, named by its path (e.g. "Method tables › formboard ›
+    buzz_test › minutes"), so a report lists what moved instead of the whole table twice. A list of rows is matched
+    by each row's "id" where it has one, else by position; an entry added or removed shows the other side as "-"."""
+    if isinstance(before, dict) and isinstance(after, dict):
+        out = []
+        for key in list(before) + [k for k in after if k not in before]:
+            out += leaf_changes(f"{name} › {key}", before.get(key, "-"), after.get(key, "-"))
+        return out
+    if isinstance(before, list) and isinstance(after, list):
+        def keyed(rows):
+            if rows and all(isinstance(r, dict) and "id" in r for r in rows):
+                return {str(r["id"]): r for r in rows}
+            return {str(i + 1): r for i, r in enumerate(rows)}
+        return leaf_changes(name, keyed(before), keyed(after))
+    if before == after:
+        return []
+    show = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v  # noqa: E731
+    return [(name, show(before), show(after))]
+
+
+def local_time(stamp: str, tz: str | None) -> str:
+    """A saved time as the reader's clock shows it, with its zone, e.g. 2026-12-19 17:03 CST. The page sends the
+    reader's time zone; without one (or with one this machine does not know) the machine's own zone is used."""
+    moment = datetime.fromisoformat(stamp)
+    try:
+        zone = ZoneInfo(tz) if tz else None
+    except (KeyError, ValueError, OSError):
+        zone = None
+    local = moment.astimezone(zone) if zone else moment.astimezone()
+    return local.strftime("%Y-%m-%d %H:%M %Z").strip()
+
+
+def _cell(value: Any) -> Any:
+    """Text a person typed (a run or item name) is never read as a formula: CSV and workbook text that starts like
+    one gets a leading apostrophe (the OWASP advice)."""
+    return ("'" + value) if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
+
+
+def _plural(x: dict, n: float) -> str:
+    return x["unit_one"] if n == 1 else x["unit_many"]
+
+
+def _area(area: str, lang: str) -> str:
+    return mathview.area_name(area, lang)
+
+
+def _step(step: str, lang: str) -> str:
+    return mathview.step_name(step, lang)
+
+
+def _length(feet: float, units: str) -> float:
+    return feet * M_PER_FT if units == "metric" else feet
+
+
+def _driver_label(key: str, lang: str) -> str:
+    pair = mathview.DRIVERS.get(key)
+    return pair[0 if lang == "en" else 1][0] if pair else key
+
+
+@dataclass
+class Num:
+    """A table number: its value, the decimals the page shows it with, and, in the workbook, the formula that
+    recalculates it from the named cells (when the workbook has them)."""
+    value: float | None
+    decimals: int
+    formula: str | None = None
+
+    def text(self) -> str:
+        return _num(self.value, self.decimals)
+
+
+@dataclass
+class Table:
+    title: str
+    columns: list[str]
+    rows: list[list[Any]]
+    widths: list[float]
+    sheet: str = ""  # a shorter name for its XLSX sheet, when the title is longer than a sheet name may be
+
+
+def _text(v: Any) -> str:
+    if isinstance(v, Num):
+        return v.text()
+    return _g(v)
+
+
+# ----------------------------------------------------------------------------------------------- the tables
+def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
+    """The full tables, the same for CSV, XLSX and PDF. A rate or cost column appears only for PowerUser and Admin."""
+    x = WORDS[lang]
+    r = view["result"]
+    lu = "m" if units == "metric" else "ft"
+    costs = with_costs and "total_cost" in r
+    out: list[Table] = []
+
+    area_rows = []
+    for k, a in enumerate(r["areas"], start=1):
+        row = [_area(a["area"], lang), Num(a["minutes"], 4, f"area_min_a{k}"), Num(a["hours_per_unit"], 4, f"h_unit_a{k}"),
+               Num(a["hours_per_week"], 1, f"hpw_a{k}"),
+               Num(a.get("headcount"), 1, f"people_a{k}" if a.get("headcount") is not None else None),
+               Num(a.get("units_per_week"), 2, f"units_week_a{k}" if a.get("units_per_week") is not None else None),
+               Num(a.get("units_per_hour"), 4, f"units_hour_a{k}" if a.get("units_per_hour") is not None else None),
+               Num(a.get("headcount_needed"), 1, f"people_needed_a{k}")]
+        if costs:
+            row.append(Num(a.get("cost"), 2, f"labor_cost_a_a{k}"))
+        area_rows.append(row)
+    out.append(Table(x["areas_table"], [x["area"], x["minutes_unit"], x["hours_unit"], x["hours_week"], x["people"],
+                                        x["units_week"], x["units_hour"], x["needed"]] + ([x["cost_unit"]] if costs else []),
+                     area_rows, [34, 18, 16, 18, 12, 16, 16, 16] + ([16] if costs else [])))
+
+    line_rows = []
+    for n, line in enumerate(r["lines"], start=1):
+        if line["kind"] == "percent":
+            driver = x["percent_of"].format(base=" + ".join(mathview.stage_name(b, lang) for b in line["base"]))
+        else:
+            driver = _driver_label(line["driver"], lang)
+        row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), _step(line["step"], lang), driver,
+               Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
+               Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
+               Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), line["source"]]
+        if costs:
+            row += [Num(line.get("rate"), 2), Num(line.get("cost"), 4)]
+        line_rows.append(row)
+    out.append(Table(x["lines_table"], [x["stage"], x["area"], x["step"], x["driver"], x["count"], x["minutes_per"],
+                                        x["minutes"], x["source"]] + ([x["rate"], x["cost_col"]] if costs else []),
+                     line_rows, [18, 22, 34, 20, 12, 14, 14, 14] + ([12, 12] if costs else [])))
+
+    mat_rows = []
+    counter = {"wire": 0, "terminal": 0, "tie": 0}
+    for n, m in enumerate(r["material"], start=1):
+        kind = m["kind"]
+        counter[kind] = counter.get(kind, 0) + 1
+        k = counter[kind]
+        if kind == "wire" and m["unit"] == "ft":
+            qty, unit = _length(m["length_ft"], units), lu
+            code = f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}"
+        elif kind == "wire":
+            qty, unit, code = m["quantity"], m["unit"], f"wire_m_w{k}"
+        elif kind == "terminal":
+            qty, unit, code = m["quantity"], m["unit"], f"term_qty_t{k}"
+        elif kind == "tie":
+            qty, unit, code = m["quantity"], m["unit"], f"ties_size_z{k}"
+        else:
+            qty, unit, code = m["quantity"], m["unit"], None
+        row = [x["kinds"].get(kind, kind), m["item"], Num(qty, 2 if kind == "wire" else 0, code), unit,
+               Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
+               Num(m.get("waste_percent", 0), 1), m["source"]]
+        if costs:
+            row += [Num(m.get("cost_per_unit"), 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
+        mat_rows.append(row)
+    out.append(Table(x["material_table"], [x["kind"], x["item"], x["per_unit"], x["unit"], x["per_week"], x["waste"],
+                                           x["source"]] + ([x["price"], x["cost_col"]] if costs else []),
+                     mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else [])))
+
+    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), d["source"], d.get("note", "")]
+              for key, d in r["drivers"].items()]
+    out.append(Table(x["counts_table"], [x["driver"], x["count"], x["source"], x["note"]], counts, [34, 14, 22, 60]))
+
+    if r["ramp"]:
+        names = list(r["ramp"][0]["areas"])
+        ramp_rows = []
+        for w in r["ramp"]:
+            ramp_rows.append([w["week"], Num(w["efficiency"] * 100, 2, f"ramp_eff_n{w['week']}")]
+                             + [Num(v["units_per_week"], 2, None) for v in w["areas"].values()])
+        out.append(Table(x["ramp_table"], [x["week_axis"], x["efficiency"]]
+                         + [f'{x["units_week"]}, {_area(a, lang)}' for a in names], ramp_rows,
+                         [10, 16] + [24] * len(names)))
+
+    warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
+    out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
+
+    differ = [[name, _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
+              for d in view.get("differs_from_default", [])
+              for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
+        or [[x["none"], "", "", ""]]
+    out.append(Table(x["settings_table"], [x["setting"], x["default_value"], x["used"], ""], differ, [40, 50, 50, 20],
+                     x["settings_sheet"]))
+
+    if r.get("legacy_differences"):
+        out.append(Table(x["legacy_table"], [x["item"], x["legacy_value"], x["corrected_value"], x["rule"]],
+                         [[d["item"], d["legacy"] if not isinstance(d["legacy"], float) else Num(d["legacy"], 4),
+                           d["corrected"] if not isinstance(d["corrected"], float) else Num(d["corrected"], 4),
+                           d["rule"]] for d in r["legacy_differences"]], [36, 18, 18, 90], x["legacy_sheet"]))
+    return out
+
+
+# ----------------------------------------------------------------------------------------------- CSV
+PRODUCTS_ES = {"Standard panel": "Tablero estándar", "Back panel": "Panel trasero", "Swing door": "Puerta abatible",
+               "Side panel": "Panel lateral", "Other": "Otro"}
+
+
+def product_name(r: dict, lang: str) -> str:
+    """The product type by its name, never its key; a shipped name in Spanish, a name a configurator wrote as is."""
+    name = r.get("product_type_name") or str(r["product_type"])
+    return PRODUCTS_ES.get(name, name) if lang == "es" else name
+
+
+def solo(view: dict) -> bool:
+    """Solo mode has no accounts: the run was made by whoever uses this computer, so the reports say that."""
+    return view.get("created_by") == SOLO.name
+
+
+def header(view: dict, lang: str, tz: str | None = None) -> list[tuple[str, str]]:
+    x = WORDS[lang]
+    changes = "; ".join(d["name"] for d in view.get("differs_from_default", []) if d.get("one_run")) or x["none"]
+    return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["settings"], str(view["settings_version"])),
+            (x["changes"], changes), (x["by"], x["solo_by"] if solo(view) else view["created_by"]),
+            (x["at"], local_time(view["created_at"], tz))]
+
+
+def to_csv(view: dict, units: str, lang: str, with_costs: bool, tz: str | None = None) -> bytes:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    for label, value in header(view, lang, tz):
+        writer.writerow([_cell(label), _cell(value)])
+    for t in tables(view, units, lang, with_costs):
+        writer.writerow([])
+        writer.writerow([_cell(t.title)])
+        writer.writerow([_cell(c) for c in t.columns])
+        for row in t.rows:
+            writer.writerow([_cell(_g(v.value) if isinstance(v, Num) else v) for v in row])  # full precision
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+# ----------------------------------------------------------------------------------------------- the report
+def _demand_text(x: dict, demand: float) -> str:
+    return (x["demand_one"] if demand == 1 else x["demand_value"]).format(v=_g(demand))
+
+
+def _defaults(r: dict, lang: str) -> list[tuple[str, str]]:
+    """Every run input that took a default, with the value it took (the same list the page shows)."""
+    x = WORDS[lang]
+    out = []
+    names = {"product_type": x["c_product"], "demand": x["c_demand"], "plan_year": x["c_year"],
+             "labeling": x["c_labeling"], "cutting": x["c_cutting"]}
+    for d in r.get("defaults_used", []):
+        key, value = d["key"], d["value"]
+        if key.startswith("headcount:"):
+            out.append((x["c_people"].format(area=_area(key.split(":", 1)[1], lang)), _g(value)))
+        elif key == "demand":
+            out.append((names[key], _demand_text(x, value)))
+        elif key == "labeling":
+            out.append((names[key], x["labeling"].get(value, value)))
+        elif key == "cutting":
+            out.append((names[key], x["cutting"].get(value, value)))
+        elif key == "product_type":
+            out.append((names[key], product_name({"product_type": value, "product_type_name":
+                                                   r.get("product_type_name") if value == r.get("product_type") else None}, lang)))
+        elif key == "plan_year":
+            out.append((names[key], str(int(value))))
+        elif key in names:
+            out.append((names[key], _g(value)))
+    return out
+
+
+def _defaulted(r: dict) -> set[str]:
+    return {d["key"] for d in r.get("defaults_used", [])}
+
+
+def _estimates(view: dict) -> set[str]:
+    """Settings shipped as estimates and still at their shipped value in this run."""
+    changed = {d["key"] for d in view.get("differs_from_default", [])}
+    return ESTIMATE_KEYS - changed
+
+
+def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | None = None) -> report_kit.Report:
+    """The report's content: a cover with one line per answer, then a section for each answer that stands alone
+    (capacity, labor per unit, material per unit, and the cost for PowerUser and Admin), then the full tables."""
+    K, x = report_kit, WORDS[lang]
+    L = K.live
+    r = view["result"]
+    lu = "m" if units == "metric" else "ft"
+    v = mathview.values(r, lang, units, with_costs)
+    defaulted = _defaulted(r)
+    estimates = _estimates(view)
+    tag_default = [x["default"]]
+    demand = r["demand"]
+    demand_text = _demand_text(x, demand)
+    demand_live = L(x["demand_one"] if demand == 1 else x["demand_value"], v=("demand", None))
+
+    def chip(key: str, estimate_key: str | None = None) -> tuple[list[str], bool]:
+        tags = list(tag_default) if key in defaulted else []
+        warn = bool(estimate_key and estimate_key in estimates)
+        if warn:
+            tags.append(x["estimate"])
+        return tags, warn
+
+    # ---- capacity
+    areas = r["areas"]
+    ks = {a["area"]: k for k, a in enumerate(areas, start=1)}
+    limit = r.get("limit_area")
+    cap_conditions = []
+    tags, warn = chip("product_type")
+    cap_conditions.append(K.Condition(x["c_product"], product_name(r, lang), tags, warn))
+    cap_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+    tags, warn = chip("demand")
+    cap_conditions.append(K.Condition(x["c_demand"], demand_text, tags, warn, live=demand_live))
+    tags, warn = chip("plan_year")
+    cap_conditions.append(K.Condition(x["c_year"], str(r["plan_year"]), tags, warn))
+    for a in areas:
+        k = ks[a["area"]]
+        if a.get("headcount") is not None:
+            tags, warn = chip(f"headcount:{a['area']}")
+            cap_conditions.append(K.Condition(x["c_people"].format(area=_area(a["area"], lang)), _g(a["headcount"]),
+                                              tags, warn, live=L("{v}", v=(f"people_a{k}", None))))
+        cap_conditions.append(K.Condition(x["c_hours"].format(area=_area(a["area"], lang)),
+                                          x["hours_value"].format(v=_g(a["hours_per_week"])),
+                                          live=L(x["hours_value"], v=(f"hpw_a{k}", None))))
+    ramp_settings = r.get("ramp_settings") or {}
+    if ramp_settings:
+        tags, warn = chip("", "target_efficiency_percent")
+        cap_conditions.append(K.Condition(x["c_target"], x["percent_value"].format(v=_g(ramp_settings["target_percent"])),
+                                          tags, warn, live=L(x["percent_value"], v=("target", None))))
+        tags, warn = chip("", "ramp_weeks")
+        curve = x["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
+        cap_conditions.append(K.Condition(x["c_ramp"], x["ramp_value"].format(weeks=ramp_settings["weeks"], curve=curve),
+                                          tags, warn))
+
+    def needed_of(area: dict) -> float:
+        return v.get(f"people_needed_a{ks[area['area']]}", area["headcount_needed"])
+
+    area_lines, area_live = [], []
+    for a in areas:
+        k = ks[a["area"]]
+        if a.get("units_per_week") is None:
+            continue
+        area_lines.append(x["area_line"].format(area=_area(a["area"], lang), units=_num(v.get(f"units_week_a{k}", a["units_per_week"]), 2),
+                                                hours=_num(v.get(f"h_unit_a{k}", a["hours_per_unit"]), 4),
+                                                needed=_num(needed_of(a), 1)))
+        area_live.append(L(x["area_line"], area=_area(a["area"], lang), units=(f"units_week_a{k}", 2),
+                           hours=(f"h_unit_a{k}", 4), needed=(f"people_needed_a{k}", 1)))
+    # In the XLSX the limiting area is a formula too: whichever staffed area has the fewest units a week, so a change
+    # on the Inputs sheet that moves the limit moves the sentence with it.
+    staffed_k = [(a["area"], ks[a["area"]]) for a in areas if a.get("units_per_week") is not None
+                 and f"units_week_a{ks[a['area']]}" in v]
+
+    def at_limit(pick) -> str:
+        expr = pick(*staffed_k[-1])
+        for area_name, k in reversed(staffed_k[:-1]):
+            expr = f"IF(units_week_a{k}=limit_units,{pick(area_name, k)},{expr})"
+        return expr
+
+    if limit is not None:
+        la = next(a for a in areas if a["area"] == limit)
+        lk = ks[limit]
+        if staffed_k and "limit_units" in v:
+            live_area = (at_limit(lambda name, k: '"' + _area(name, lang).replace('"', '""') + '"'), None)
+            live_needed = (at_limit(lambda name, k: f"people_needed_a{k}"), 1)
+        else:
+            live_area, live_needed = _area(limit, lang), (f"people_needed_a{lk}", 1)
+        cap_value = v.get("limit_units", la["units_per_week"])
+        cap_answer = K.Answer(x["capacity_label"], _num(cap_value, 2), x["capacity_unit"],
+                              [x["capacity_line"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1),
+                                                         demand=_g(demand))] + area_lines,
+                              ticks=(demand, cap_value) if cap_value else None,
+                              live_lines=[L(x["capacity_line"], area=live_area, needed=live_needed,
+                                            demand=("demand", None))] + area_live)
+        cap_cover = x["cover_capacity"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1))
+        cap_cover_live = L(x["cover_capacity"], area=live_area, needed=live_needed)
+        cap_cover_value, cap_cover_unit = _num(cap_value, 2), x["capacity_unit"]
+    else:
+        most = max(areas, key=needed_of)
+        cap_answer = K.Answer(x["no_limit_label"], _num(needed_of(most), 1), x["people_unit"],
+                              [x["cover_capacity_none"]])
+        cap_cover = x["cover_capacity_none"]
+        cap_cover_live = None
+        cap_cover_value, cap_cover_unit = _num(needed_of(most), 1), x["people_unit"]
+    cap_tiles = [K.Tile("users", _area(a["area"], lang),
+                        _num(v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]), 2)
+                        if a.get("units_per_week") is not None else _num(needed_of(a), 1),
+                        x["tile_area"].format(hours=_num(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"]), 4),
+                                              needed=_num(needed_of(a), 1)))
+                 for a in areas]
+    staffed = [a for a in areas if a.get("units_per_week") is not None]
+    cap_visuals: list = []
+    if staffed:
+        cap_visuals.append(K.BarChart(
+            x["chart_areas"], x["chart_areas_caption"], [_area(a["area"], lang) for a in staffed],
+            [v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]) for a in staffed],
+            [_num(v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]), 2) for a in staffed],
+            next((i for i, a in enumerate(staffed) if a["area"] == limit), None), x["area_axis"], x["units_axis"],
+            label_all=True))
+    ramp_area = limit or next((a["area"] for a in areas if a["efficiency"] != 1.0), None)
+    ramp_rows = [w for w in r.get("ramp", []) if w["areas"].get(ramp_area, {}).get("units_per_week") is not None]
+    if ramp_rows and ramp_settings:
+        curve = x["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
+        units_by_week = [v.get(f"ramp_units_n{w['week']}", w["areas"][ramp_area]["units_per_week"]) for w in ramp_rows]
+        cap_visuals.append(K.BarChart(
+            x["chart_ramp"].format(area=_area(ramp_area, lang)), x["chart_ramp_caption"].format(curve=curve),
+            [str(w["week"]) for w in ramp_rows], units_by_week, [_num(u, 2) for u in units_by_week], None,
+            x["week_axis"], x["units_axis"], label_all=len(ramp_rows) <= 12))
+
+    # ---- labor
+    lab_conditions = []
+    tags, warn = chip("", "allowance_percent")
+    lab_conditions.append(K.Condition(x["c_allowance"], x["percent_value"].format(v=_g(r["allowance_percent"])), tags,
+                                      warn, live=L(x["percent_value"], v=("allowance", None))))
+    lab_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+    tags, warn = chip("labeling")
+    lab_conditions.append(K.Condition(x["c_labeling"], x["labeling"].get(r["labeling"], r["labeling"]), tags, warn))
+    tags, warn = chip("cutting")
+    lab_conditions.append(K.Condition(x["c_cutting"], x["cutting"].get(r["cutting"], r["cutting"]), tags, warn))
+    if r["mode"] == "legacy":
+        lab_conditions.append(K.Condition(x["c_mode"], x["mode_legacy"], [x["legacy"]], True))
+    used_drivers = []
+    for line in r["lines"]:
+        if line["kind"] != "percent" and line["driver"] not in used_drivers:
+            used_drivers.append(line["driver"])
+    for key in used_drivers:
+        d = r["drivers"].get(key)
+        if d is None:
+            continue
+        est = d["source"] in ("estimated count", "mounting layout")
+        lab_conditions.append(K.Condition(_driver_label(key, lang), _g(d["value"]), [x["estimate"]] if est else [], est,
+                                          live=L("{v}", v=(f"drv_{mathview.safe(key)}", None))))
+    total_min = v.get("total_min", r["total_minutes"])
+    total_h = v.get("total_h", r["total_hours"])
+    lab_lines = [x["labor_line"].format(hours=_num(total_h, 4))]
+    lab_live = [L(x["labor_line"], hours=("total_h", 4))]
+    for a in areas:
+        k = ks[a["area"]]
+        lab_lines.append(x["labor_area_line"].format(area=_area(a["area"], lang),
+                                                     minutes=_num(v.get(f"area_min_a{k}", a["minutes"]), 4)))
+        lab_live.append(L(x["labor_area_line"], area=_area(a["area"], lang), minutes=(f"area_min_a{k}", 4)))
+    stages = [s for s in mathview.STAGES if r["minutes_by_stage"].get(s)]
+    split_colors = [K.CHART_1, K.CHART_2, K.TICK, K.BORDER_STRONG]
+    lab_visuals = [
+        K.Split(x["chart_split"], x["chart_split_caption"],
+                [(_area(a["area"], lang), a["minutes"], f'{_num(a["minutes"], 2)} min', split_colors[i % 4])
+                 for i, a in enumerate(areas)]),
+        K.BarChart(x["chart_stages"], x["chart_stages_caption"], [mathview.stage_name(s, lang) for s in stages],
+                   [v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]) for s in stages],
+                   [_num(v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]), 2) for s in stages],
+                   None, x["stage_axis"], x["minutes_axis"], label_all=True),
+    ]
+
+    # ---- material
+    wires = [m for m in r["material"] if m["kind"] == "wire"]
+    terminals = [m for m in r["material"] if m["kind"] == "terminal"]
+    ties = [m for m in r["material"] if m["kind"] == "tie"]
+    mat_conditions = []
+    if wires:
+        tags, warn = chip("", "wire_waste_percent")
+        mat_conditions.append(K.Condition(x["c_wire_waste"], x["percent_value"].format(v=_g(wires[0]["waste_percent"])),
+                                          tags, warn, live=L(x["percent_value"], v=("wire_waste", None))))
+    if ties:
+        tags, warn = chip("", "tie_waste_percent")
+        mat_conditions.append(K.Condition(x["c_tie_waste"], x["percent_value"].format(v=_g(ties[0]["waste_percent"])),
+                                          tags, warn, live=L(x["percent_value"], v=("tie_waste", None))))
+    if terminals:
+        mat_conditions.append(K.Condition(x["c_spare"], _g(terminals[0]["spare"]), live=L("{v}", v=("spare", None))))
+    tags, warn = chip("demand")
+    mat_conditions.append(K.Condition(x["c_demand"], demand_text, tags, warn, live=demand_live))
+
+    def wire_len(k: int, m: dict) -> float:
+        code = f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}"
+        return v.get(code, _length(m["length_ft"], units))
+
+    def wire_week(k: int, m: dict) -> float:
+        return v.get(f"wire_week_w{k}", wire_len(k, m) * demand)
+
+    wire_total = v.get("wire_total", sum(wire_len(k, m) for k, m in enumerate(wires, start=1)))
+    terminal_total = v.get("terms_total", sum(m["quantity"] for m in terminals))
+    tie_total = sum(v.get(f"ties_size_z{k}", m["quantity"]) for k, m in enumerate(ties, start=1))
+    tie_expr = "+".join(f"ties_size_z{k}" for k in range(1, len(ties) + 1)) or "0"
+    gauge_lines = [x["gauge_line"].format(gauge=m["gauge"], length=_num(wire_len(k, m), 2), u=lu,
+                                          week=_num(wire_week(k, m), 2)) for k, m in enumerate(wires, start=1)]
+    gauge_live = [L(x["gauge_line"], gauge=m["gauge"], u=lu,
+                    length=(f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}", 2), week=(f"wire_week_w{k}", 2))
+                  for k, m in enumerate(wires, start=1)]
+    parts_line = x["parts_line"].format(terminals=_g(terminal_total), ties=_g(tie_total))
+    parts_live = L(x["parts_line"], terminals=("terms_total", 0), ties=(tie_expr, 0))
+    mat_tiles = [K.Tile("plug", f'{m["gauge"]} AWG', f"{_num(wire_len(k, m), 2)} {lu}",
+                        x["tile_gauge"].format(week=_num(wire_week(k, m), 2), u=lu))
+                 for k, m in enumerate(wires, start=1)]
+    mat_tiles.append(K.Tile("package", x["tile_terminals"], f"{_g(terminal_total)} pc" if lang == "en" else
+                            f"{_g(terminal_total)} pz", x["tile_terminals_detail"].format(types=len(terminals))))
+    mat_tiles.append(K.Tile("package", x["tile_ties"], f"{_g(tie_total)} pc" if lang == "en" else f"{_g(tie_total)} pz",
+                            x["tile_ties_detail"]))
+    mat_visuals = [K.BarChart(x["chart_wire"], x["chart_wire_caption"], [f'{m["gauge"]} AWG' for m in wires],
+                              [wire_len(k, m) for k, m in enumerate(wires, start=1)],
+                              [_num(wire_len(k, m), 2) for k, m in enumerate(wires, start=1)], None,
+                              x["gauge_axis"], x["wire_axis"].format(u=lu), label_all=True)] if wires else []
+
+    demand_q = (x["unit_one"] if demand == 1 else x["unit_many"])
+    sections = [
+        K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=f"{_g(demand)} {demand_q}"),
+                  cap_conditions, answer=cap_answer, tiles=cap_tiles, visuals=cap_visuals),
+        K.Section("labor", "clock", x["labor"], x["q_labor"], lab_conditions,
+                  answer=K.Answer(x["labor_label"], _num(total_min, 2), x["labor_unit"], lab_lines, live_lines=lab_live),
+                  visuals=lab_visuals),
+        K.Section("material", "package", x["material"], x["q_material"].format(demand=f"{_g(demand)} {demand_q}"),
+                  mat_conditions,
+                  answer=K.Answer(x["material_label"], _num(wire_total, 2),
+                                  x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
+                                  gauge_lines + [parts_line], live_lines=gauge_live + [parts_live]),
+                  tiles=mat_tiles, visuals=mat_visuals),
+    ]
+    cover = [
+        K.CoverLine("gauge", x["capacity"], cap_cover_value, cap_cover_unit, cap_cover, "capacity",
+                    live_detail=cap_cover_live),
+        K.CoverLine("clock", x["labor"], _num(total_min, 2), x["labor_unit"],
+                    x["cover_labor"].format(hours=_num(total_h, 4)), "labor",
+                    live_detail=L(x["cover_labor"], hours=("total_h", 4))),
+        K.CoverLine("package", x["material"], _num(wire_total, 2),
+                    x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
+                    x["cover_material"].format(terminals=_g(terminal_total), ties=_g(tie_total)), "material",
+                    live_detail=L(x["cover_material"], terminals=("terms_total", 0), ties=(tie_expr, 0))),
+    ]
+
+    # ---- the cost, for PowerUser and Admin only, and only when a rate is set
+    if with_costs and "unit_cost" in v:
+        labor = v.get("labor_cost", r.get("total_cost", 0))
+        material = v.get("material_cost", 0.0)
+        unit_cost = v["unit_cost"]
+        cost_conditions = [K.Condition(x["c_rate"].format(area=_area(a["area"], lang)),
+                                       x["rate_value"].format(v=_num(a["rate"], 2)),
+                                       live=L(x["rate_value"], v=(f"rate_a{ks[a['area']]}", 2)))
+                           for a in areas if a.get("rate") is not None]
+        cost_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+        material_expr = "material_cost" if "material_cost" in v else "0"
+        sections.append(K.Section(
+            "cost", "coin", x["cost"], x["q_cost"], cost_conditions,
+            answer=K.Answer(x["cost_label"], _num(unit_cost, 2), "",
+                            [x["cost_line"].format(labor=_num(labor, 2), material=_num(material, 2))],
+                            live_lines=[L(x["cost_line"], labor=("labor_cost", 2), material=(material_expr, 2))]),
+            visuals=[K.Split(x["chart_cost"], x["chart_cost_caption"],
+                             [(x["labor_part"], labor, _num(labor, 2), K.CHART_1),
+                              (x["material_part"], material, _num(material, 2), K.CHART_2)])]))
+        cover.append(K.CoverLine("coin", x["cost"], _num(unit_cost, 2), "",
+                                 x["cover_cost"].format(labor=_num(labor, 2), material=_num(material, 2)), "cost",
+                                 live_detail=L(x["cover_cost"], labor=("labor_cost", 2), material=(material_expr, 2))))
+
+    # Each section carries its own math, from the same tree the page shows.
+    by_key = {s.key: s for s in sections}
+    for step in mathview.build(r, lang, units, with_costs).steps:
+        if step["key"] not in by_key:
+            continue
+        res = step["result"]
+        shown = f"{mathview.show_number(res.value, res.decimals)} {res.unit}".strip()
+        by_key[step["key"]].math.append(K.MathStep(step["title"], shown, [f.parts(lang) for f in step["formulas"]]))
+
+    at = local_time(view["created_at"], tz)
+    meta = x["meta_solo" if solo(view) else "meta"].format(result=view["name"], by=view["created_by"], at=at, version=view["settings_version"],
+                            units=x["units_metric"] if units == "metric" else x["units_us"])
+    words = K.Words(
+        report=x["report"], answers=x["answers"], section_of=x["section_of"], go_to=x["go_to"],
+        conditions=x["conditions"], answer=x["answer"], math=x["math"], math_lead=x["math_lead"],
+        appendix=x["appendix"], appendix_lead=x["appendix_lead"], defaults=x["defaults"],
+        defaults_lead=x["defaults_lead"], no_defaults=x["no_defaults"], standalone=x["standalone"], footer=x["footer"],
+    )
+    appendix = [K.Table(t.title, t.columns, [[_text(c) for c in row] for row in t.rows], t.widths,
+                        {i for i, c in enumerate(t.rows[0]) if isinstance(c, (Num, int, float))} if t.rows else set())
+                for t in tables(view, units, lang, with_costs)]
+    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix)
+
+
+def to_pdf(view: dict, units: str, lang: str, with_costs: bool, tz: str | None = None) -> bytes:
+    return report_kit.render(pdf_report(view, lang, units, with_costs, tz))
+
+
+# ----------------------------------------------------------------------------------------------- the workbook
+def default_codes(r: dict) -> set[str]:
+    """The math's input codes whose value came from "Defaults for a run" because the field was left blank."""
+    ks = {a["area"]: k for k, a in enumerate(r.get("areas") or [], start=1)}
+    out = set()
+    for d in r.get("defaults_used", []):
+        key = d["key"]
+        if key == "demand":
+            out.add("demand")
+        elif key.startswith("headcount:") and key.split(":", 1)[1] in ks:
+            out.add(f"people_a{ks[key.split(':', 1)[1]]}")
+    return out
+
+
+def _source(q: mathview.Q, lang: str) -> str:
+    x = WORDS[lang]
+    kind = q.src.split(":", 1)[0]
+    return {"input": x["source_input"], "setting": x["source_setting"], "list": x["source_list"]}.get(kind,
+                                                                                                    x["source_other"])
+
+
+def _fmt(decimals: int | None) -> str:
+    if decimals is None:
+        return "General"
+    return "#,##0" + ("." + "0" * decimals if decimals else "")
+
+
+NUMBER = re.compile(r"-?\d{1,3}(,\d{3})*(\.\d+)?|-?\d+(\.\d+)?")
+
+
+def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None = None) -> bytes:
+    from openpyxl.worksheet.hyperlink import Hyperlink
+    """The report as a workbook, in the PDF's order: a summary with one line per answer and a link to its sheet, a
+    sheet per section (question, conditions, answer, chart data, then its math as live formulas on named cells), the
+    inputs those formulas start from, then the full tables, live on the same named cells."""
+    from openpyxl import Workbook
+    from openpyxl.chart import BarChart, Reference
+    from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+    from openpyxl.workbook.defined_name import DefinedName
+
+    K, x = report_kit, WORDS[lang]
+    r = view["result"]
+    layout = pdf_report(view, lang, units, with_costs, tz)
+    math = mathview.build(r, lang, units, with_costs)
+    wb = Workbook()
+    sans, display, mono = "Source Sans 3", "Archivo", "Consolas"
+    band = PatternFill("solid", fgColor=K.BAND)
+    answer_fill = PatternFill("solid", fgColor=K.ANSWER)
+    warn_fill = PatternFill("solid", fgColor=K.WARN_SOFT)
+    line = Side(style="thin", color=K.BORDER)
+    boxed = Border(top=line, bottom=line, left=line, right=line)
+    head = Font(name=sans, bold=True, color=K.INK, size=11)
+    body = Font(name=sans, color=K.INK, size=11)
+    strong = Font(name=sans, bold=True, color=K.INK, size=11)
+    muted = Font(name=sans, color=K.MUTED, size=10)
+    heading = Font(name=display, bold=True, color=K.INK, size=13)
+    title_font = Font(name=display, bold=True, color=K.INK, size=18)
+    code_font = Font(name=mono, color=K.SUBTLE, size=10)
+    wrap = Alignment(wrap_text=True, vertical="top")
+    widths = {"A": 6, "B": 46, "C": 22, "D": 16, "E": 14, "F": 70, "G": 60}
+
+    def header_row(ws, row: int, values: list, start: int = 1):
+        for k, val in enumerate(values, start=start):
+            cell = ws.cell(row, k, val)
+            cell.font, cell.fill, cell.border = head, band, boxed
+
+    def typed(ws, row: int, col: int, value: Any):
+        """A cell holding text (a name, a label): stored as text even when it starts with "=", so a spreadsheet never
+        runs it as a formula."""
+        if isinstance(value, str) and NUMBER.fullmatch(value):  # a bare number is stored as a number
+            return ws.cell(row, col, float(value.replace(",", "")) if "." in value else int(value.replace(",", "")))
+        cell = ws.cell(row, col, value)
+        if isinstance(value, str) and value.startswith("="):
+            cell.data_type = "s"
+        return cell
+
+    names: dict[str, str] = {}
+
+    def define(code: str, ws, row: int):
+        if code in wb.defined_names:
+            return
+        names[code] = code
+        wb.defined_names[code] = DefinedName(code, attr_text=f"'{ws.title}'!$D${row}")
+
+    summary = wb.active
+    summary.title = x["summary"][:31]
+    sheets = {s.key: wb.create_sheet(s.title[:31]) for s in layout.sections}
+    inputs = wb.create_sheet(x["inputs_sheet"][:31])
+
+    inputs.cell(1, 1, x["inputs_sheet"]).font = title_font
+    inputs.cell(2, 1, x["inputs_lead"]).font = muted
+    header_row(inputs, 4, ["", x["name"], x["code"], x["value"], x["unit"], x["from"]])
+    row = 5
+    defaulted = default_codes(r)
+    for code, q in math.inputs.items():
+        typed(inputs, row, 2, q.label).font = body
+        inputs.cell(row, 3, code).font = code_font
+        cell = inputs.cell(row, 4, q.value)
+        cell.font = strong
+        cell.number_format = _fmt(q.decimals)
+        inputs.cell(row, 6, x["source_default"] if code in defaulted else _source(q, lang)).font = muted
+        define(code, inputs, row)
+        row += 1
+    for col, width in widths.items():
+        inputs.column_dimensions[col].width = width
+
+    codes = {f.code for step in math.steps for f in step["formulas"]}
+    names.update({code: code for code in codes})
+    known = set(names)
+
+    def sentence(ws, row: int, col: int, words: Any, fallback: str):
+        formula = K.live_formula(words, known)
+        return ws.cell(row, col, formula) if formula else typed(ws, row, col, fallback)
+
+    def live(code: str, fallback: Any) -> Any:
+        return f"={code}" if code in codes else fallback
+
+    total = len(layout.sections)
+    answer_at: dict[str, int] = {}
+    for n, section in enumerate(layout.sections, start=1):
+        ws = sheets[section.key]
+        for col, width in widths.items():
+            ws.column_dimensions[col].width = width
+        typed(ws, 1, 1, f'{x["section_of"].format(n=n, total=total)} · {x["app"]} · {layout.title}').font = muted
+        ws.cell(2, 1, section.title).font = title_font
+        q = typed(ws, 3, 1, section.question)
+        q.font, q.alignment = Font(name=sans, size=12, color=K.INK), wrap
+        ws.merge_cells(start_row=3, start_column=1, end_row=3, end_column=6)
+        ws.row_dimensions[3].height = 34
+        row = 5
+        ws.cell(row, 1, x["conditions"]).font = heading
+        row += 1
+        header_row(ws, row, [x["condition"], x["value"], "", x["marks"]], start=2)
+        for cond in section.conditions:
+            row += 1
+            typed(ws, row, 2, cond.label).font = body
+            sentence(ws, row, 3, cond.live, cond.value).font = strong
+            tag = ws.cell(row, 5, ", ".join(cond.tags))
+            tag.font = Font(name=sans, size=10, color=K.WARN if cond.warn else K.MUTED)
+            if cond.warn:
+                tag.fill = warn_fill
+        row += 2
+        ws.cell(row, 1, x["answer"]).font = heading
+        row += 1
+        answer_at[section.key] = row
+        a = section.answer
+        for cc in range(2, 7):
+            for rr in range(row, row + 2 + len(a.lines)):
+                ws.cell(rr, cc).fill = answer_fill
+        ws.cell(row, 2, a.label).font = Font(name=sans, bold=True, size=11, color=K.MUTED)
+        code = ANSWER_CODE[section.key]
+        big = ws.cell(row + 1, 2, f"={code}" if code in codes else a.value)
+        big.font = Font(name=display, bold=True, size=24, color=K.INK)
+        big.number_format = NUMBER_FORMAT[section.key]
+        big.alignment = Alignment(horizontal="left", vertical="center")
+        ws.cell(row + 1, 3, a.unit).font = Font(name=display, bold=True, size=12, color=K.MUTED)
+        ws.row_dimensions[row + 1].height = 30
+        for k, text in enumerate(a.lines):
+            words = a.live_lines[k] if k < len(a.live_lines) else None
+            sentence(ws, row + 2 + k, 2, words, text).font = Font(name=sans, bold=k == 0, size=10.5, color=K.MUTED)
+        row += 3 + len(a.lines)
+
+        # The chart's data, live on the named cells, then the chart.
+        chart_rows: list[tuple[str, str, Any, str]] = []  # (label, axis title, value or formula, number format)
+        axis = ("", "")
+        title = ""
+        if section.key == "capacity":
+            title, axis = x["chart_areas"], (x["area_axis"], x["units_axis"])
+            for k, ar in enumerate(r["areas"], start=1):
+                if ar.get("units_per_week") is not None:
+                    chart_rows.append((_area(ar["area"], lang), "", live(f"units_week_a{k}", ar["units_per_week"]),
+                                       "#,##0.00"))
+        elif section.key == "labor":
+            title, axis = x["chart_stages"], (x["stage_axis"], x["minutes_axis"])
+            for s in mathview.STAGES:
+                if r["minutes_by_stage"].get(s):
+                    chart_rows.append((mathview.stage_name(s, lang), "",
+                                       live(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]), "#,##0.00"))
+        elif section.key == "material":
+            lu = "m" if units == "metric" else "ft"
+            title, axis = x["chart_wire"], (x["gauge_axis"], x["wire_axis"].format(u=lu))
+            for k, m in enumerate([m for m in r["material"] if m["kind"] == "wire"], start=1):
+                code = f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}"
+                chart_rows.append((f'{m["gauge"]} AWG', "", live(code, _length(m["length_ft"], units)), "#,##0.00"))
+        elif section.key == "cost":
+            title, axis = x["chart_cost"], ("", "")
+            chart_rows.append((x["labor_part"], "", live("labor_cost", r.get("total_cost", 0)), "#,##0.00"))
+            chart_rows.append((x["material_part"], "", live("material_cost", 0), "#,##0.00"))
+        if chart_rows:
+            header_row(ws, row, [axis[0] or x["item"], "", axis[1] or x["value"]], start=2)
+            first = row + 1
+            for label, _unused, val, fmt in chart_rows:
+                row += 1
+                typed(ws, row, 2, label).font = body
+                c = ws.cell(row, 4, val)
+                c.font, c.number_format = strong, fmt
+            chart = BarChart()
+            chart.add_data(Reference(ws, min_col=4, min_row=first - 1, max_row=row), titles_from_data=True)
+            chart.set_categories(Reference(ws, min_col=2, min_row=first, max_row=row))
+            chart.title, chart.x_axis.title, chart.y_axis.title = title, axis[0], axis[1]
+            chart.legend = None
+            for s_ in chart.series:
+                s_.graphicalProperties.solidFill = K.CHART_1
+                s_.graphicalProperties.line.solidFill = K.CHART_1
+            chart.height, chart.width = 7.5, 16
+            ws.add_chart(chart, f"I{answer_at[section.key]}")
+            row += 2
+
+        ws.cell(row, 1, x["math"]).font = heading
+        row += 1
+        ws.cell(row, 1, x["math_xlsx_lead"]).font = muted
+        row += 1
+        for i, step in enumerate(math.steps, start=1):
+            if step["key"] != section.key:
+                continue
+            row += 1
+            typed(ws, row, 1, step["title"]).font = Font(name=display, bold=True, size=11.5, color=K.INK)
+            row += 1
+            header_row(ws, row, ["", x["name"], x["code"], x["value"], x["unit"], x["formula"], x["numbers"]])
+            row += 1
+            for f in step["formulas"]:
+                parts_ = f.parts(lang)
+                ws.cell(row, 1, i).font = muted
+                typed(ws, row, 2, f.label).font = body
+                ws.cell(row, 3, f.code).font = code_font
+                # Full precision in the cell, decimals only in its format: the chain carries every digit, as the
+                # page does, so the workbook lands on the same figures as the tables.
+                cell = ws.cell(row, 4, f"={mathview.excel(f.term, names)}")
+                cell.font = strong
+                cell.number_format = _fmt(f.decimals)
+                ws.cell(row, 5, f.unit).font = muted
+                typed(ws, row, 6, mathview.as_text(parts_["formula"])).font = body
+                numbers = ws.cell(row, 7, mathview.as_text(parts_["values"]))
+                numbers.data_type = "s"  # it starts with "=", and it is text to read, not a formula
+                numbers.font = muted
+                for col in (6, 7):
+                    ws.cell(row, col).alignment = wrap
+                define(f.code, ws, row)
+                row += 1
+
+    # Summary: one line per answer, each linking to its sheet, then the defaults the run used.
+    ws = summary
+    ws.cell(1, 1, x["app"]).font = Font(name=display, bold=True, size=20, color=K.INK)
+    typed(ws, 2, 1, layout.title).font = Font(name=display, bold=True, size=14, color=K.INK)
+    typed(ws, 3, 1, layout.meta).font = muted
+    ws.cell(5, 1, x["answers"]).font = heading
+    header_row(ws, 6, [x["answer"], x["value"], x["unit"], x["detail"], x["go_to_sheet"]])
+    row = 6
+    keys = [s.key for s in layout.sections]
+    for cover in layout.cover:
+        row += 1
+        for cc in range(1, 6):
+            ws.cell(row, cc).fill = answer_fill
+        ws.cell(row, 1, cover.label).font = Font(name=sans, bold=True, size=11, color=K.MUTED)
+        code = ANSWER_CODE[cover.section]
+        value = ws.cell(row, 2, f"={code}" if code in codes else cover.value)
+        value.font = Font(name=display, bold=True, size=16, color=K.INK)
+        value.number_format = NUMBER_FORMAT[cover.section]
+        ws.cell(row, 3, cover.unit).font = muted
+        sentence(ws, row, 4, cover.live_detail, cover.detail).font = muted
+        target = sheets[cover.section].title
+        link = ws.cell(row, 5, x["section_of"].format(n=keys.index(cover.section) + 1, total=len(keys)))
+        link.hyperlink = Hyperlink(ref=link.coordinate, location=f"'{target}'!A1")
+        link.font = Font(name=sans, bold=True, size=11, color=K.PRIMARY, underline="single")
+        ws.row_dimensions[row].height = 26
+    row += 2
+    ws.cell(row, 1, x["defaults"]).font = heading
+    row += 1
+    ws.cell(row, 1, x["defaults_lead"] if layout.defaults else x["no_defaults"]).font = muted
+    if layout.defaults:
+        row += 1
+        header_row(ws, row, [x["name"], x["value"]])
+        for d, (label, text) in zip(r.get("defaults_used", []), layout.defaults, strict=False):
+            row += 1
+            typed(ws, row, 1, label).font = body
+            # A number that took a default (demand, people, plan year) is stored as a number.
+            raw = d.get("value")
+            cell = ws.cell(row, 2, raw if isinstance(raw, (int, float)) and not isinstance(raw, bool) else text)
+            cell.font = strong
+    row += 2
+    ws.cell(row, 1, x["standalone_xlsx"]).font = muted
+    for col, width in zip("ABCDE", (34, 18, 22, 64, 22), strict=True):
+        ws.column_dimensions[col].width = width
+
+    # Appendix: the full tables, numbers stored as numbers, live on the named cells where the math has them.
+    for table in tables(view, units, lang, with_costs):
+        sheet = wb.create_sheet((table.sheet or table.title)[:31])
+        header_row(sheet, 1, table.columns)
+        for i_row, values_ in enumerate(table.rows, start=2):
+            for i_col, val in enumerate(values_, start=1):
+                if isinstance(val, Num):
+                    formula = val.formula
+                    if formula and all(name in known for name in K._names_in(formula)):
+                        cell = sheet.cell(i_row, i_col, f"={formula}")
+                    else:
+                        cell = sheet.cell(i_row, i_col, val.value)
+                    cell.number_format = _fmt(val.decimals)
+                else:
+                    cell = typed(sheet, i_row, i_col, val)
+                cell.font = body
+        for col in sheet.columns:
+            width = max(len(str(c.value or "")) for c in col)
+            sheet.column_dimensions[col[0].column_letter].width = min(max(10, width + 2), 70)
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+# ----------------------------------------------------------------------------------------------- the hand-off file
+def handoff(view: dict) -> dict:
+    """The JSON hand-off file, shape set by the conventions note v1.3, section 6. Minutes and quantities only."""
+    r = view["result"]
+    work = []
+    for line in r["lines"]:
+        count = line["count"]
+        work.append({"area": line["area"], "step": line["step"], "resource": line["area"],
+                     "driver": "minutes of " + " + ".join(line["base"]) if line["kind"] == "percent"
+                     else line["driver"],
+                     "count": count, "minutes_per_unit": (line["minutes"] / count) if count else 0.0,
+                     "minutes": line["minutes"], "source": line["source"]})
+    material = [{"item": m["item"], "unit": m["unit"], "quantity": m["quantity"],
+                 "waste_percent": m.get("waste_percent", 0), "source": m["source"]} for m in r["material"]]
+    flags = [f"Row {w['row']}: {w['message']}" if w["row"] is not None else w["message"] for w in r["warnings"]]
+    for key, d in r["drivers"].items():
+        if d["source"].startswith("estimated") or d["source"] == "mounting layout":
+            flags.append(f"{key.replace('_', ' ').capitalize()} is an estimate ({d['source']}).")
+    if r["mode"] == "legacy":
+        flags.append("Legacy switch on: the old sheets' rules, for the pass-bar check only.")
+    if view.get("one_run_changes"):
+        flags.append("One-run setting changes: " + ", ".join(sorted(view["one_run_changes"])))
+    for d in r.get("defaults_used", []):
+        flags.append(f"Default used: {d['key']} = {d['value']}")
+    out = {
+        "format_version": 1, "conventions_version": "1.3", "calculator": "panel-harness-calculator",
+        "app_version": view.get("app_version", APP_VERSION), "purpose": "crp", "created_at": view["created_at"],
+        "settings_version": view["settings_version"],
+        "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week"},
+        "work_lines": work, "material_lines": material, "flags": flags,
+    }
+    return strip_costs(out)
+
+
+def export(kind: str, view: dict, units: str = "us", lang: str = "en", with_costs: bool = False,
+           tz: str | None = None) -> tuple[bytes, str, str]:
+    if kind == "json":
+        return json.dumps(handoff(view), indent=2).encode(), "application/json", "json"
+    if kind == "csv":
+        return to_csv(view, units, lang, with_costs, tz), "text/csv; charset=utf-8", "csv"
+    if kind == "xlsx":
+        return (to_xlsx(view, units, lang, with_costs, tz),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx")
+    return to_pdf(view, units, lang, with_costs, tz), "application/pdf", "pdf"

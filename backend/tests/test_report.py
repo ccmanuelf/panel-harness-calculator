@@ -1,0 +1,228 @@
+"""The PDF and XLSX reports: a cover with one line per answer, sections that each stand alone with their own math,
+then the full tables; the XLSX math is live on named cells and lands on the same numbers as the page."""
+import copy
+import io
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+from openpyxl import load_workbook
+from pdftext import pdf_text
+
+from app import exports, mathview
+from app.access import strip_costs
+from app.engine.calc import calculate
+from app.engine.wirelist import parse_text
+from app.settings_store import seed_settings
+
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
+SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample-control-cabinet.csv"
+
+
+def saved_view(defaults_used: list | None = None, wire_list: Path = EXAMPLE) -> dict:
+    s = seed_settings()
+    s["method_by_product"]["value"]["standard"] = "formboard"
+    r = calculate(parse_text(wire_list.read_text()), s, product_type="standard", demand=4, plan_year=2027,
+                  labeling="customer_file", cutting="manual",
+                  headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1}, estimated_elevations=2)
+    r["defaults_used"] = defaults_used if defaults_used is not None else [
+        {"key": "plan_year", "value": 2027, "unit": ""}, {"key": "headcount:Panel area", "value": 1, "unit": "people"}]
+    return {"id": 1, "name": "Example order 1", "created_at": "2026-12-19T23:00:00+00:00", "created_by": "Solo user",
+            "settings_version": 2, "inputs": {}, "one_run_changes": {}, "differs_from_default": [], "result": r,
+            "app_version": "1.1.0"}
+
+
+def export(kind: str, lang: str = "en", units: str = "us", costs: bool = True, tz: str | None = None,
+           view: dict | None = None) -> bytes:
+    v = view or saved_view()
+    body, _, _ = exports.export(kind, v if costs else strip_costs(copy.deepcopy(v)), units=units, lang=lang,
+                                with_costs=costs, tz=tz)
+    return body
+
+
+def test_the_pdf_opens_on_a_cover_of_one_line_per_answer_each_linking_to_its_section() -> None:
+    lines = pdf_text(export("pdf")).splitlines()
+    cover = lines[:lines.index("Filled with defaults")]
+    for n, (label, value) in enumerate((("Capacity", "29.81"), ("Labor per unit", "224.99"),
+                                        ("Material per unit", "25.85"), ("Cost per unit", "67.98")), start=1):
+        assert cover[cover.index(label) + 1] == value, label
+        assert any(line.startswith(f"Section {n}, page ") for line in cover)
+    assert "Limited by Formboard area; 0.2 people needed there" in cover
+
+
+def test_the_defaults_are_named_on_the_cover() -> None:
+    lines = pdf_text(export("pdf")).splitlines()
+    at = lines.index("Filled with defaults")
+    assert lines[at + 2:at + 6] == ["Plan year: ", "2027", "People, Panel area: ", "1"]
+
+
+def test_every_section_stands_alone_with_its_question_conditions_answer_chart_and_math() -> None:
+    lines = pdf_text(export("pdf")).splitlines()
+    text = " ".join(lines)
+    for question in ("How many units a week can each area build", "How many minutes does one unit take",
+                     "What wire, terminals and tie wraps does one unit use", "What does one unit cost"):
+        assert question in text, question
+    assert lines.count("Conditions") == 4 and lines.count("The math behind it") == 4
+    assert "Units a week, by area" in lines and "Minutes per unit, by area" in lines
+    assert lines.index("Appendix: full tables") > lines.index("Units a week, by area")
+
+
+def test_an_everyday_user_gets_no_cost_section() -> None:
+    text = pdf_text(export("pdf", costs=False))
+    assert "Cost per unit" not in text and "cost" not in text.lower() and "rate" not in text.lower()
+    book = load_workbook(io.BytesIO(export("xlsx", costs=False)))
+    assert book.sheetnames[:5] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Inputs"]
+    assert not any("cost" in n or "rate" in n or "price" in n for n in book.defined_names)
+
+
+def test_the_pdf_speaks_spanish_in_usted() -> None:
+    lines = pdf_text(export("pdf", lang="es")).splitlines()
+    assert "Capacidad" in lines and "Mano de obra por unidad" in lines and "El cálculo detrás" in lines
+    text = " ".join(lines)
+    assert not re.search(r"\b(tu|tus|puedes|quieres|tienes)\b", text)
+
+
+def test_the_xlsx_has_a_sheet_per_section_with_live_formulas_on_named_cells() -> None:
+    book = load_workbook(io.BytesIO(export("xlsx")))
+    assert book.sheetnames[:6] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Cost per unit",
+                                   "Inputs"]
+    assert all(len(n) <= 31 for n in book.sheetnames) and "Settings changed" in book.sheetnames
+    summary = book["Summary"]
+    assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=total_min", "=wire_total",
+                                                               "=unit_cost"]
+    assert summary.cell(7, 5).hyperlink.location == "'Capacity'!A1"
+    for code in ("demand", "people_a1", "h_unit_a1", "units_week_a2", "limit_units", "total_min", "wire_total",
+                 "terms_total", "unit_cost"):
+        assert code in book.defined_names, code
+    formulas = {}
+    for ws in book.worksheets:
+        for row in ws.iter_rows(min_row=1):
+            if len(row) > 5 and isinstance(row[2].value, str) and row[1].value and isinstance(row[3].value, str):
+                formulas[row[2].value] = row[3].value
+    assert formulas["units_week_a1"] == "=(((people_a1)*(hpw_a1))/(h_unit_a1))"
+    assert formulas["people_needed_a1"].startswith("=(ROUNDUP(ROUND(")
+    assert book["Capacity"]._charts and book["Labor per unit"]._charts
+    areas = book["Areas"]
+    assert areas.cell(2, 3).value == "=h_unit_a1" and areas.cell(2, 6).value == "=units_week_a1"
+    assert book["Capacity"]["A3"].value.startswith("How many units a week")
+
+
+def test_no_number_in_the_workbook_is_stored_as_text() -> None:
+    book = load_workbook(io.BytesIO(export("xlsx")))
+    as_text = [(ws.title, c.coordinate) for ws in book.worksheets for row in ws.iter_rows() for c in row
+               if isinstance(c.value, str) and re.fullmatch(r"-?[\d,]+(\.\d+)?", c.value)]
+    assert as_text == []
+
+
+def test_the_reports_print_the_saved_time_on_the_readers_clock() -> None:
+    meta = next(line for line in pdf_text(export("pdf", tz="America/Matamoros")).splitlines() if "Run on this computer" in line)
+    assert "2026-12-19 17:00 CST" in meta and meta.rstrip().endswith("Wire in feet")
+    meta = next(line for line in pdf_text(export("pdf", tz="../../etc/passwd")).splitlines() if "Run on this computer" in line)
+    assert "UTC" in meta
+
+
+def test_a_changed_table_setting_lists_only_what_changed() -> None:
+    view = saved_view()
+    s = seed_settings()
+    before = s["methods"]["value"]
+    after = copy.deepcopy(before)
+    next(x for x in after["formboard"]["steps"] if x["id"] == "buzz_test")["minutes"] = 2.0
+    view["differs_from_default"] = [{"key": "methods", "name": "Method tables", "default": before, "value": after,
+                                     "one_run": True, "cost": False}]
+    text = export("csv", view=view).decode("utf-8-sig")
+    assert "Method tables › formboard › steps › buzz_test › minutes" in text
+    assert "One-run changes,Method tables" in text
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+@pytest.mark.parametrize("units", ["us", "metric"])
+@pytest.mark.parametrize("wire_list", [EXAMPLE, SAMPLE], ids=["example", "sample"])
+def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: Path, units: str, wire_list: Path) -> None:
+    """The sample's counts pass a thousand, so the sentences' thousands separators are checked too."""
+    view = saved_view(wire_list=wire_list)
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx", units=units, view=view))
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    book = load_workbook(out / "result.xlsx", data_only=True)
+    page = mathview.values(view["result"], "en", units, True)
+    checked = 0
+    for ws in book.worksheets:
+        for row in ws.iter_rows(min_row=1, values_only=True):
+            if len(row) > 6 and row[2] in page and isinstance(row[6], str) and row[6].startswith("= "):
+                # The spreadsheet's own arithmetic gives the page's full-precision figure.
+                assert row[3] == pytest.approx(page[row[2]], rel=1e-9, abs=1e-9), (ws.title, row[1])
+                checked += 1
+    assert checked > 60
+
+    # The sentences are formulas too, and recalculated they read word for word as the typed version.
+    layout = exports.pdf_report(view, "en", units, True)
+    typed = {c.value for s in layout.sections for c in s.conditions}
+    typed |= {line for s in layout.sections if s.answer for line in s.answer.lines}
+    typed |= {c.detail for c in layout.cover} | {s.question for s in layout.sections}
+    original = load_workbook(source)
+    sentences = 0
+    for ws in original.worksheets:
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and cell.value.startswith("=") and ('"' in cell.value
+                                                                                   or "FIXED(" in cell.value):
+                    assert book[ws.title][cell.coordinate].value in typed, (ws.title, cell.coordinate)
+                    sentences += 1
+    assert sentences > 10
+    summary = book["Summary"]
+    assert summary["B7"].value == pytest.approx(page["limit_units"], rel=1e-12)
+    assert summary["B10"].value == pytest.approx(page["unit_cost"], rel=1e-12)
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+def test_the_limiting_area_sentence_follows_the_inputs(tmp_path: Path) -> None:
+    """Three people in the Formboard area move the limit to Engineering; the sentences say so after a recalculation."""
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx"))
+    book = load_workbook(source)
+    inputs = book["Inputs"]
+    row = next(r for r in range(1, inputs.max_row + 1) if inputs.cell(r, 3).value == "people_a2")
+    inputs.cell(row, 4).value = 3
+    book.save(source)
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    done = load_workbook(out / "result.xlsx", data_only=True)
+    assert done["Summary"]["B7"].value == pytest.approx(31.140521603736868, rel=1e-12)
+    assert done["Summary"]["D7"].value == "Limited by Engineering; 0.2 people needed there"
+    assert done["Capacity"]["B23"].value == "Limited by Engineering: 0.2 people needed there for 4 a week."
+
+
+def test_the_inputs_sheet_marks_the_defaults_as_defaults() -> None:
+    book = load_workbook(io.BytesIO(export("xlsx")))
+    inputs = book["Inputs"]
+    source = {inputs.cell(r, 3).value: inputs.cell(r, 6).value for r in range(5, inputs.max_row + 1)}
+    assert source["people_a3"] == "Left blank: Defaults for a run"  # the Panel area took the default
+    assert source["people_a1"] == "Typed on the Run screen" and source["demand"] == "Typed on the Run screen"
+
+
+def test_the_pdf_math_breaks_lines_only_at_spaces(monkeypatch) -> None:
+    """Every formula line wraps between words: no name or number is cut across two lines, and no closing bracket
+    starts a line on its own."""
+    from app import report_kit
+    lines: list[tuple[float, str]] = []
+    real = report_kit._Pdf.write
+
+    def write(self, h, text, *args, **kwargs):
+        before_y = self.get_y()
+        out = real(self, h, text, *args, **kwargs)
+        assert self.get_y() == before_y, f"a piece wrapped inside itself: {text!r}"
+        lines.append((before_y, text))
+        return out
+
+    monkeypatch.setattr(report_kit._Pdf, "write", write)
+    for lang in ("en", "es"):
+        export("pdf", lang=lang, view=saved_view(wire_list=SAMPLE))
+    starts = {}
+    for y, text in lines:
+        starts.setdefault(y, text)
+    assert not [t for t in starts.values() if t.lstrip().startswith(")")]

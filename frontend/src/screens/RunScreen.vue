@@ -1,0 +1,561 @@
+<script setup lang="ts">
+import type { Lang, RunInputs, SavedView, SettingsAnswer } from '@/api'
+import type { RunFields } from '@/lib/run'
+import {
+  IconClipboardList,
+  IconClipboardText,
+  IconDeviceFloppy,
+  IconEraser,
+  IconFileUpload,
+  IconPlus,
+  IconSettings,
+  IconX,
+} from '@tabler/icons-vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { toast } from 'vue-sonner'
+import CalcLayout from '@/components/calc/CalcLayout.vue'
+import GuideHint from '@/components/calc/GuideHint.vue'
+import GuideSwitch from '@/components/calc/GuideSwitch.vue'
+import SampleNote from '@/components/calc/SampleNote.vue'
+import AreasPanel from '@/components/harness/AreasPanel.vue'
+import ExportsPanel from '@/components/harness/ExportsPanel.vue'
+import HarnessAnswer from '@/components/harness/HarnessAnswer.vue'
+import ResultDetails from '@/components/harness/ResultDetails.vue'
+import { api, ApiError, readAsBase64 } from '@/api'
+import { useGuide } from '@/composables/useGuide'
+import { useUndoNote } from '@/composables/useUndoNote'
+import { units } from '@/composables/useUnits'
+import { language } from '@/i18n'
+import { areaName, productNames } from '@/lib/names'
+import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
+import { lengthUnit } from '@/lib/units'
+import { words } from '@/lib/words'
+import sampleList from '@/sample/sample-control-cabinet.csv?raw'
+
+// The Run screen in the calculator look: the answer leads and updates while the person types (nothing is saved until
+// they press Save). Only the wire list is needed; every other field falls back to a default that the result names. A
+// new person meets the sample cabinet, shaped like the average cabinet of a published study, with the guide on.
+const props = defineProps<{ settings: SettingsAnswer, configurator: boolean }>()
+const emit = defineEmits<{ saved: [], settingsChanged: [] }>()
+
+const { t, te, locale } = useI18n()
+const guide = useGuide('panel-harness-calculator')
+const undoNote = useUndoNote()
+
+const s = computed(() => props.settings.settings)
+const runDefaults = computed(() => (s.value.run_defaults?.value ?? {}) as Record<string, any>)
+const productTypes = computed(() => productNames(s.value.product_types?.value as Record<string, string> | undefined, locale.value))
+const methodWord = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.${key}`) : words(key))
+const labelings = computed(() => Object.keys(s.value.labeling_methods?.value ?? {}))
+const cuttings = computed(() => Object.keys(s.value.cutting_methods?.value ?? {}))
+
+// ----------------------------------------------------------------- the inputs
+const fields = ref<RunFields>(blankFields(lengthUnit(units.value)))
+const sample = ref(false)
+const changes = ref<{ key: string, text: string }[]>([])
+
+const productInEffect = computed(() => fields.value.productType || String(runDefaults.value.product_type ?? ''))
+const areas = computed(() => areasFor(s.value, productInEffect.value))
+const defaultIs = (value: unknown) => t('run.defaultIs', { value })
+const listPlaceholder = computed(() => fields.value.listUnit === 'm' ? t('run.listExampleM') : t('run.listExampleFt'))
+
+function loadSampleInto() {
+  fields.value = { ...blankFields('ft'), name: t('sample.name'), pasted: sampleList }
+  changes.value = []
+  sample.value = true
+}
+
+onMounted(async () => {
+  const last: Partial<RunInputs> = await api.lastInputs().catch(() => ({}))
+  if (last && last.wire_list?.content)
+    fields.value = fromInputs(last, lengthUnit(units.value))
+  else
+    loadSampleInto()
+})
+
+// A new list follows the units switch; a list already typed keeps the unit it was typed in.
+watch(units, () => {
+  if (!hasList(fields.value))
+    fields.value.listUnit = lengthUnit(units.value)
+})
+
+// ----------------------------------------------------------------- one-run changes (PowerUser and Admin)
+const settingChoices = computed(() => Object.entries(s.value).filter(([key]) => key !== 'run_defaults')
+  .map(([value, entry]) => ({ value, label: entry.name })))
+function addChange() {
+  const first = settingChoices.value[0]
+  if (!first)
+    return
+  changes.value.push({ key: first.value, text: JSON.stringify(s.value[first.value]!.value, null, 2) })
+  edited()
+}
+function pickChange(index: number, key: string) {
+  changes.value[index] = { key, text: JSON.stringify(s.value[key]!.value, null, 2) }
+  edited()
+}
+function removeChange(index: number) {
+  changes.value.splice(index, 1)
+  edited()
+}
+function overrides(): Record<string, unknown> | string {
+  const out: Record<string, unknown> = {}
+  for (const c of changes.value) {
+    try {
+      out[c.key] = JSON.parse(c.text)
+    }
+    catch {
+      return t('run.badJson', { name: s.value[c.key]?.name ?? '' })
+    }
+  }
+  return out
+}
+
+// ----------------------------------------------------------------- the live answer
+const view = ref<SavedView | null>(null)
+const problems = ref<string[]>([])
+const stopped = ref<{ productType: string } | null>(null)
+const saving = ref(false)
+// The saved result's number while the inputs are unchanged since Save: Save then reads "Saved" and waits for a change,
+// and a new language or unit system reloads that saved result instead of working out an unsaved one.
+const savedId = ref<number | null>(null)
+
+function readProblems(): string[] {
+  const out = unreadable(fields.value).map((key) => {
+    const label = key.startsWith('headcount:') ? t('run.people', { area: areaName(key.slice(10), language.value) }) : t(`run.${key}`)
+    return t('run.notANumber', { field: label })
+  })
+  const o = overrides()
+  if (typeof o === 'string')
+    out.push(o)
+  return out
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined
+let asked = 0
+watch([fields, changes], () => {
+  savedId.value = null
+}, { deep: true, flush: 'sync' })
+watch([fields, changes, language, units], () => {
+  clearTimeout(timer)
+  const found = readProblems()
+  if (!hasList(fields.value) || found.length) {
+    asked++
+    view.value = null
+    stopped.value = null
+    problems.value = found
+    return
+  }
+  timer = setTimeout(refresh, 300)
+}, { deep: true })
+onBeforeUnmount(() => clearTimeout(timer))
+
+const METHOD_STOP = /^Method per product type for .+ is not set\.$/
+
+function failed(error: unknown) {
+  view.value = null
+  const list = error instanceof ApiError ? error.problems : [String(error)]
+  stopped.value = list.length === 1 && METHOD_STOP.test(list[0]!) ? { productType: productInEffect.value } : null
+  problems.value = list
+}
+
+async function refresh() {
+  const mine = ++asked
+  const o = overrides()
+  if (typeof o === 'string')
+    return
+  try {
+    const answer = savedId.value !== null
+      ? await api.result(savedId.value, language.value as Lang, units.value)
+      : await api.preview(toInputs(fields.value, o), language.value as Lang, units.value)
+    if (mine !== asked)
+      return
+    view.value = answer
+    problems.value = []
+    stopped.value = null
+  }
+  catch (error) {
+    if (mine === asked)
+      failed(error)
+  }
+}
+
+async function save() {
+  if (savedId.value !== null || saving.value || !hasList(fields.value))
+    return
+  const o = overrides()
+  if (typeof o === 'string' || readProblems().length) {
+    problems.value = readProblems()
+    return
+  }
+  saving.value = true
+  try {
+    const saved = await api.run(toInputs(fields.value, o), language.value as Lang, units.value)
+    asked++
+    view.value = saved
+    savedId.value = saved.id
+    problems.value = []
+    toast.success(t('run.saved', { id: saved.id }))
+    emit('saved')
+  }
+  catch (error) {
+    failed(error)
+  }
+  finally {
+    saving.value = false
+  }
+}
+
+// The method stop (spec S1): no product type has a default method. A PowerUser or Admin picks it here, which saves a
+// settings version; everyone else is told who sets it.
+const picking = ref(false)
+async function pickMethod(method: 'formboard' | 'point_to_point') {
+  if (!stopped.value)
+    return
+  picking.value = true
+  try {
+    const current = { ...(s.value.method_by_product?.value ?? {}) }
+    current[stopped.value.productType] = method
+    const answer = await api.saveSettings({ method_by_product: { value: current } },
+      t('run.methodNote', { product: productTypes.value[stopped.value.productType] ?? words(stopped.value.productType), method: methodWord(method) }))
+    toast.success(t('settings.saved', { id: answer.version }))
+    emit('settingsChanged')
+    stopped.value = null
+    await nextTick()
+    await refresh()
+  }
+  catch (error) {
+    toast.error(error instanceof ApiError ? error.problems.join(' ') : String(error))
+  }
+  finally {
+    picking.value = false
+  }
+}
+
+// ----------------------------------------------------------------- the guide (rule 13)
+const hint = computed(() => {
+  if (sample.value)
+    return t('guideHint.sample')
+  if (!hasList(fields.value))
+    return t('guideHint.list')
+  if (stopped.value)
+    return props.configurator ? t('guideHint.method') : t('guideHint.methodAsk')
+  if (problems.value.length)
+    return t('guideHint.fix')
+  return view.value?.id ? t('guideHint.saved') : t('guideHint.done')
+})
+const listIsNext = computed(() => guide.isOn.value && !sample.value && !hasList(fields.value))
+
+// ----------------------------------------------------------------- edits, the sample and clearing (rules 14, 15)
+// Any change, one value included, makes the inputs the person's own.
+function edited() {
+  sample.value = false
+  undoNote.edited()
+}
+const snapshot = () => ({ fields: JSON.parse(JSON.stringify(fields.value)) as RunFields, changes: changes.value.map(c => ({ ...c })), sample: sample.value })
+function restore(saved: ReturnType<typeof snapshot>) {
+  fields.value = saved.fields
+  changes.value = saved.changes
+  sample.value = saved.sample
+}
+const isEmpty = computed(() => {
+  const f = fields.value
+  return !hasList(f) && !f.name && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
+    && !f.labeling && !f.cutting && !Object.values(f.headcount).some(v => v.trim()) && !changes.value.length
+})
+
+function loadSample() {
+  const saved = snapshot()
+  const hadOwn = !sample.value && !isEmpty.value
+  loadSampleInto()
+  if (hadOwn)
+    undoNote.show({ text: t('run.sampleLoaded'), undoLabel: t('run.undoSample'), undo: () => restore(saved), dropOnEdit: true })
+}
+
+function startOwn() {
+  const saved = snapshot()
+  const wasSample = sample.value
+  fields.value = blankFields(lengthUnit(units.value))
+  changes.value = []
+  sample.value = false
+  if (!wasSample)
+    undoNote.show({ text: t('run.cleared'), undoLabel: t('run.undoClear'), undo: () => restore(saved), dropOnEdit: true })
+  nextTick(() => document.getElementById('run-list')?.focus())
+}
+
+// Clearing the person's own inputs asks first, in the bar itself; "Keep editing" takes the focus.
+const asking = ref(false)
+const clearButton = ref<HTMLButtonElement | null>(null)
+const keepButton = ref<HTMLButtonElement | null>(null)
+async function askClear() {
+  asking.value = true
+  await nextTick()
+  keepButton.value?.focus()
+}
+async function keepEditing() {
+  asking.value = false
+  await nextTick()
+  clearButton.value?.focus()
+}
+function confirmClear() {
+  asking.value = false
+  startOwn()
+}
+function questionLeft(event: FocusEvent) {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null))
+    asking.value = false
+}
+
+// ----------------------------------------------------------------- the wire list file
+async function onFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const chosen = input.files?.[0]
+  if (!chosen)
+    return
+  const xlsx = /\.xlsx$/i.test(chosen.name)
+  fields.value.file = { name: chosen.name, format: xlsx ? 'xlsx' : 'text', content: xlsx ? await readAsBase64(chosen) : await chosen.text() }
+  input.value = ''
+  edited()
+}
+function dropFile() {
+  fields.value.file = null
+  edited()
+}
+</script>
+
+<template>
+  <div class="@container">
+    <div class="shell-wrap gbar">
+      <GuideSwitch :on="guide.isOn.value" @toggle="guide.toggle" />
+      <button v-if="sample" type="button" class="obtn" data-testid="start-own" @click="startOwn">
+        <IconEraser class="ic" aria-hidden="true" />{{ t('run.startOwn') }}
+      </button>
+      <template v-else>
+        <button type="button" class="obtn" data-testid="load-sample" @click="loadSample">
+          <IconClipboardText class="ic" aria-hidden="true" />{{ t('run.loadSample') }}
+        </button>
+        <button v-if="!isEmpty && !asking" ref="clearButton" type="button" class="obtn" data-testid="clear" @click="askClear">
+          <IconEraser class="ic" aria-hidden="true" />{{ t('run.clear') }}
+        </button>
+        <span
+          v-if="asking"
+          class="conf"
+          role="alertdialog"
+          aria-labelledby="run-clear-question"
+          data-testid="clear-question"
+          @focusout="questionLeft"
+          @keydown.escape="keepEditing"
+        >
+          <span id="run-clear-question">{{ t('run.clearQuestion') }}</span>
+          <button type="button" class="obtn danger" data-testid="clear-yes" @click="confirmClear">{{ t('run.clear') }}</button>
+          <button ref="keepButton" type="button" class="obtn" data-testid="clear-keep" @click="keepEditing">{{ t('run.keepEditing') }}</button>
+        </span>
+      </template>
+    </div>
+
+    <CalcLayout>
+      <template #answer>
+        <HarnessAnswer :view="view" :empty="!view && problems.length ? problems[0] : t('answer.empty')" math-id="run-math">
+          <template #note>
+            <SampleNote :sample="sample" :source="t('sample.source')" />
+          </template>
+          <template #actions>
+            <button v-if="view" type="button" class="obtn" :disabled="saving || savedId !== null" data-testid="save" @click="save">
+              <IconDeviceFloppy class="ic" aria-hidden="true" />{{ savedId !== null ? t('run.savedButton') : t('run.save') }}
+            </button>
+          </template>
+        </HarnessAnswer>
+        <ExportsPanel v-if="view && view.id !== null" :id="view.id" />
+      </template>
+
+      <template #inputs>
+        <form class="panel" data-testid="run-form" aria-labelledby="run-heading" @submit.prevent="save">
+          <div class="ph">
+            <h2 id="run-heading" class="hic"><IconClipboardList class="ic" aria-hidden="true" />{{ t('run.title') }}</h2>
+          </div>
+          <GuideHint v-if="guide.isOn.value" id="run-guide" :text="hint" />
+          <p class="legend">{{ t('run.legend') }}</p>
+
+          <div class="f wide" :class="{ next: listIsNext }">
+            <label for="run-list">{{ t('run.wireList') }}<i aria-hidden="true">*</i></label>
+            <p v-if="fields.file" class="filel" data-testid="file-chosen">
+              <IconFileUpload class="ic" aria-hidden="true" />{{ t('run.fileChosen', { name: fields.file.name }) }}
+              <button type="button" class="obtn" @click="dropFile">{{ t('run.clearFile') }}</button>
+            </p>
+            <textarea
+              v-else
+              id="run-list"
+              v-model="fields.pasted"
+              rows="6"
+              class="list"
+              spellcheck="false"
+              :placeholder="listPlaceholder"
+              :aria-describedby="listIsNext ? 'run-guide' : 'run-list-hint'"
+              data-testid="wire-list"
+              @input="edited"
+            />
+            <span id="run-list-hint" class="hintline">{{ t('run.wireListHint') }}</span>
+            <div class="listbar">
+              <label class="obtn file">
+                <IconFileUpload class="ic" aria-hidden="true" />{{ t('run.file') }}
+                <input type="file" accept=".csv,.txt,.tsv,.xlsx" class="sr-only" data-testid="wire-file" @change="onFile">
+              </label>
+              <div class="f inline">
+                <label for="run-list-unit">{{ t('run.listUnit') }}</label>
+                <select id="run-list-unit" v-model="fields.listUnit" @change="edited">
+                  <option value="ft">{{ t('run.feet') }}</option>
+                  <option value="m">{{ t('run.meters') }}</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="fields">
+            <div class="f wide">
+              <label for="run-name">{{ t('run.name') }}</label>
+              <input id="run-name" v-model="fields.name" maxlength="200" :placeholder="t('run.nameHint')" @input="edited">
+            </div>
+            <div class="f span-narrow">
+              <label for="run-product">{{ t('run.productType') }}</label>
+              <select id="run-product" v-model="fields.productType" @change="edited">
+                <option value="">{{ t('run.useDefaultIs', { value: productTypes[runDefaults.product_type] ?? '' }) }}</option>
+                <option v-for="(label, key) in productTypes" :key="key" :value="key">{{ label }}</option>
+              </select>
+            </div>
+            <div class="f">
+              <label for="run-demand">{{ t('run.demand') }}</label>
+              <input id="run-demand" v-model="fields.demand" inputmode="decimal" :placeholder="defaultIs(runDefaults.demand ?? 1)" @input="edited">
+            </div>
+            <div class="f">
+              <label for="run-year">{{ t('run.planYear') }}</label>
+              <input id="run-year" v-model="fields.planYear" inputmode="numeric" :placeholder="defaultIs(settings.current_year)" @input="edited">
+            </div>
+            <div v-for="area in areas" :key="area" class="f">
+              <label :for="`run-people-${area}`">{{ t('run.people', { area: areaName(area, language) }) }}</label>
+              <input :id="`run-people-${area}`" v-model="fields.headcount[area]" inputmode="decimal" :placeholder="defaultIs(runDefaults.headcount ?? 1)" @input="edited">
+            </div>
+            <div class="f">
+              <label for="run-elevations">{{ t('run.elevations') }}</label>
+              <input id="run-elevations" v-model="fields.elevations" inputmode="decimal" :placeholder="t('run.fromList')" @input="edited">
+            </div>
+            <div class="f">
+              <label for="run-jumpers">{{ t('run.jumpers') }}</label>
+              <input id="run-jumpers" v-model="fields.jumpers" inputmode="decimal" :placeholder="t('run.fromList')" @input="edited">
+            </div>
+            <div class="f">
+              <label for="run-labeling">{{ t('run.labeling') }}</label>
+              <select id="run-labeling" v-model="fields.labeling" @change="edited">
+                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.labeling ?? '')) }) }}</option>
+                <option v-for="key in labelings" :key="key" :value="key">{{ methodWord(key) }}</option>
+              </select>
+            </div>
+            <div class="f">
+              <label for="run-cutting">{{ t('run.cutting') }}</label>
+              <select id="run-cutting" v-model="fields.cutting" @change="edited">
+                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.cutting ?? '')) }) }}</option>
+                <option v-for="key in cuttings" :key="key" :value="key">{{ methodWord(key) }}</option>
+              </select>
+            </div>
+          </div>
+
+          <fieldset v-if="configurator" class="group" data-testid="one-run">
+            <legend class="hic"><IconSettings class="ic" aria-hidden="true" />{{ t('run.oneRun.title') }}</legend>
+            <p class="legend">{{ t('run.oneRun.hint') }}</p>
+            <div v-for="(change, index) in changes" :key="index" class="orow">
+              <div class="f">
+                <label :for="`one-key-${index}`">{{ t('run.oneRun.setting') }}</label>
+                <select :id="`one-key-${index}`" :value="change.key" @change="pickChange(index, ($event.target as HTMLSelectElement).value)">
+                  <option v-for="o in settingChoices" :key="o.value" :value="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+              <div class="f">
+                <label :for="`one-value-${index}`">{{ t('run.oneRun.value') }}</label>
+                <textarea :id="`one-value-${index}`" v-model="change.text" rows="3" class="list" @input="edited" />
+              </div>
+              <button type="button" class="ibtn" :aria-label="t('run.oneRun.remove', { n: index + 1 })" @click="removeChange(index)">
+                <IconX class="ic" aria-hidden="true" />
+              </button>
+            </div>
+            <button type="button" class="obtn self-start" data-testid="add-change" @click="addChange">
+              <IconPlus class="ic" aria-hidden="true" />{{ t('run.oneRun.add') }}
+            </button>
+          </fieldset>
+
+          <div v-if="problems.length" role="alert" class="problem" data-testid="problems">
+            <p>{{ t('run.problems') }}</p>
+            <ul>
+              <li v-for="problem in problems" :key="problem">{{ problem }}</li>
+            </ul>
+            <div v-if="stopped" class="pick" data-testid="method-pick">
+              <template v-if="configurator">
+                <p>{{ t('run.pickMethod', { product: productTypes[stopped.productType] ?? words(stopped.productType) }) }}</p>
+                <div class="acts">
+                  <button type="button" class="obtn" :disabled="picking" data-method="formboard" @click="pickMethod('formboard')">{{ methodWord('formboard') }}</button>
+                  <button type="button" class="obtn" :disabled="picking" data-method="point_to_point" @click="pickMethod('point_to_point')">{{ methodWord('point_to_point') }}</button>
+                </div>
+              </template>
+              <p v-else>{{ t('run.askForMethod') }}</p>
+            </div>
+          </div>
+        </form>
+      </template>
+
+      <template #side>
+        <AreasPanel :view="view" />
+      </template>
+
+      <div v-if="view" class="shell-wrap">
+        <ResultDetails :view="view" math-id="run-math" :product-types="productTypes" />
+      </div>
+    </CalcLayout>
+  </div>
+</template>
+
+<style scoped>
+.gbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 12px 4px; }
+.conf { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 44px; max-width: 100%; font-size: 14px; font-weight: 600; color: var(--foreground); border: 1px solid var(--warning-line); background: var(--warning-soft); border-radius: 12px; padding: 4px 4px 4px 12px; }
+.conf .obtn { min-height: 36px; }
+.obtn.danger { border-color: var(--warning); color: var(--warning); }
+.panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px; min-width: 0; }
+.ph { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ph h2 { font-size: 17px; font-weight: 700; }
+.hic { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.hic :deep(svg) { color: var(--subtle-foreground); }
+.legend { font-size: 14px; color: var(--subtle-foreground); margin: 2px 0 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 10px 12px; margin: 14px 0 8px; }
+.f { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.f.wide { grid-column: 1 / -1; }
+.f label { font-size: 14px; font-weight: 500; color: var(--muted-foreground); margin-bottom: 4px; line-height: 1.3; }
+.f label i { color: var(--warning); font-style: normal; margin-left: 2px; }
+.f input, .f select { width: 100%; height: 42px; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 0 10px; font-size: 16px; color: var(--foreground); min-width: 0; }
+.f input[inputmode] { text-align: right; }
+.f input::placeholder, .list::placeholder { color: var(--subtle-foreground); }
+.f input:hover, .f select:hover, .list:hover { border-color: var(--subtle-foreground); }
+.f input:focus, .f select:focus, .list:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
+.list { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 8px 10px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--foreground); }
+.f.next .list { background: var(--secondary); border-left: 4px solid var(--chart-1); }
+.hintline { font-size: 13px; color: var(--subtle-foreground); margin-top: 4px; }
+.listbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 8px; }
+.file { position: relative; }
+.f.inline { flex-direction: row; align-items: center; gap: 8px; }
+.f.inline label { margin: 0; }
+.f.inline select { width: auto; }
+.filel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; margin: 0; }
+.group { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px 14px; margin-top: 14px; min-width: 0; }
+.group legend { padding: 0 6px; font-size: 15px; }
+.orow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 10px; align-items: end; margin-bottom: 8px; }
+.problem { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warning-line); background: var(--warning-soft); color: var(--foreground); font-size: 15px; }
+.problem p { margin: 0 0 4px; font-weight: 600; }
+.problem ul { margin: 0; padding-left: 20px; }
+.pick { margin-top: 10px; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@container (max-width: 700px) {
+  .panel { padding: 14px; border-radius: var(--radius); }
+  .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The product type's names and its default are the longest choice on the form: give it the whole row. */
+  .fields > .span-narrow { grid-column: 1 / -1; }
+  .orow { grid-template-columns: minmax(0, 1fr) auto; }
+  .orow > .f:nth-child(2) { grid-column: 1; }
+  .gbar { gap: 8px; padding-block: 8px 0; }
+}
+</style>
