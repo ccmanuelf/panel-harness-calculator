@@ -23,7 +23,7 @@ RULES = {
     "bundles": "Bundles are distinct non-empty groups; blank template rows are not data.",
     "sub_bundles": "A sub-bundle is a branch to one device, any gauge: distinct (group, destination device) pairs, "
                    "or the Sub-bundle column when filled.",
-    "jumpers": "Jumpers are Σ Qty of rows to JUMPER; the estimated count is used only when no row is marked.",
+    "jumpers": "Jumpers are the sum of Qty of rows to JUMPER; the estimated count is used only when no row is marked.",
     "elevations": "Elevations come from the Level column, else the estimated count, else the mounting layout.",
     "terminations": "Terminations are wire ends × Qty, bare ends included.",
     "cable_ft": "Engineering minutes per cable foot scale with real route length.",
@@ -32,7 +32,7 @@ RULES = {
     "devices": "Devices are distinct device tags, JUMPER and GND left out.",
     "hours_per_week": "Hours per headcount week are the legal maximum for the plan year; the sheets used 45.",
     "percent_lines": "Allowance applies once per line: a percent line uses minutes before allowance.",
-    "wire_quantity": "Wire quantity comes from real route length: Σ Qty × (inside + outside) × (1 + waste), per gauge.",
+    "wire_quantity": "Wire quantity comes from real route length: the sum of Qty × (inside + outside) × (1 + waste), per gauge.",
     "ramp_quick": "Quick ramp-up never exceeds target.",
 }
 
@@ -208,6 +208,7 @@ def material(counted: Counted, ties: float, settings: dict, product_type: str, l
         part = parts.get(size, {"part": f"Tie wrap, {size}", "unit": "pc"})
         lines.append({"kind": "tie", "item": part["part"], "size": size, "unit": part["unit"],
                       "quantity": ceil(total * split[size] / 100), "waste_percent": tie_waste,
+                      "ties": ties, "split_percent": split[size],
                       "cost_per_unit": part.get("cost_per_unit"), "source": "derived"})
     for c in value(settings, "consumables"):
         lines.append({"kind": "consumable", "item": c["item"], "unit": c["unit"], "quantity": c["quantity_per_unit"],
@@ -335,6 +336,9 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
         "allowance_percent": allowance_percent,
         "drivers": {k: {"value": d.value, "source": d.source, "note": d.note} for k, d in counted.drivers.items()},
         "lines": lines, "minutes_by_stage": by_stage, "areas": areas, "limit_area": limit, "ramp": ramp,
+        "ramp_settings": {"target_percent": value(settings, "target_efficiency_percent"),
+                          "weeks": int(value(settings, "ramp_weeks")), "curve": value(settings, "ramp_curve")},
+        "area_map": dict(value(settings, "area_map")[method]),
         "material": mat, "total_minutes": total_minutes, "total_hours": total_minutes / 60, "total_cost": total_cost,
         "warnings": sorted(warnings, key=lambda w: (w["row"] is None, w["row"] or 0)),
         "ignored_rows": counted.ignored_rows, "legacy_differences": [],

@@ -9,8 +9,8 @@ It runs on your own machine: a FastAPI backend with one SQLite file, and a page 
 machine, as far as the backend's code paths and dependencies show (`SPEC.md` › *Where data goes*).
 
 What it does, the rules behind each number and the acceptance criteria are in [`SPEC.md`](SPEC.md). It follows the
-calculator conventions note v1.1 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), which sets the rules it shares with
-three sibling calculators.
+calculator conventions note v1.3 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), which sets the rules it shares with
+three sibling calculators; the decisions it is built on are listed in [`docs/SETTLED.md`](docs/SETTLED.md).
 
 ## How it works
 
@@ -32,10 +32,22 @@ three sibling calculators.
   Admin); team mode signs in with the four roles.
 - **Saved results** are add-only, each with the settings version it used and every value that differs from the
   default. Every settings change makes a new version.
-- **Exports:** CSV, XLSX and PDF for people, and a JSON hand-off file for another app (below).
+- **Only the wire list is required.** Every blank field takes the "Defaults for a run" setting, and the result names
+  each value that came from there. The answer, units a week at the limiting area, updates while you type; nothing is
+  saved until you press Save.
+- **A sample to start from.** The page opens on a 500-wire control cabinet (`examples/sample-control-cabinet.csv`),
+  shaped like the average cabinet in a published study of control cabinet manufacturing; its gauges, lengths and
+  terminals are made up.
+- **The math behind every number.** Each formula names every value and brackets every group, then repeats with the
+  run's numbers; long formulas are split into named steps. Numbers carry full precision and round only for display,
+  so the page, the math and the exports agree to the last digit shown.
+- **Exports:** a PDF report (a cover with one line per answer, linked to sections that each stand alone with their
+  question, conditions, answer, chart and math, then the full tables), an XLSX workbook whose math, sentences, chart
+  data and tables are live formulas on named cells, a CSV, and a JSON hand-off file for another app (below).
 
-Rates ship as a flat placeholder ($12/h) for a configurator to replace. Time standards are averages, in minutes per
-occurrence; the User Guide inside the app shows the formula and a worked example.
+Rates and prices ship as flat placeholders ($12/h; $0.10 a piece) for a configurator to replace. Time standards are
+averages, in minutes per occurrence. The User Guide inside the app shows each formula with a worked example, each
+example checked by a test, and has a part only PowerUser and Admin see.
 
 ## Install
 
@@ -77,11 +89,13 @@ npm run dev
 
 ### First run
 
-1. Open **Settings** and edit **Method per product type**: pick `point_to_point` or `formboard` for each product
-   type, say what changed and why, and save. That makes settings version 2.
-2. Open **Calculate**, fill in the job and paste `examples/example-wire-list.csv` (or choose the file).
-3. **Calculate and save.** With the inputs in the User Guide's worked example, the answer is 224.994441 minutes per
-   panel, and the Formboard area is the limit.
+1. Open **Run**. It shows the sample cabinet and stops, because no product type has a method yet: there is no default
+   method. As the solo Admin, pick **Formboard harness** or **Point-to-point** right there; that saves settings
+   version 2. (You can also set every product type under **Settings** › **Method per product type**.)
+2. The answer appears: units a week at the limiting area, with the defaults it used. Press **Start my own** and paste
+   `examples/example-wire-list.csv` (or choose the file) to try the small made-up list.
+3. With the inputs in the User Guide's first worked example, the answer is 224.9944 minutes per unit, and the
+   Formboard area is the limit. **Save** keeps the run; the exports are under the answer.
 
 ## Ports
 
@@ -131,8 +145,11 @@ npm test
 npm run test:e2e
 ```
 
-`npm run test:e2e` builds the page, starts the real backend on a fresh SQLite file and drives the page in a browser.
-It needs the backend's port free: stop your own backend first.
+`npm run test:e2e` first installs the test browser inside `frontend/node_modules` if it is not there yet, then builds
+the page, starts the real backend on a fresh SQLite file and drives the page in a browser, so `npm ci` then
+`npm run test:e2e` works on a fresh clone. It needs the backend's port free: stop your own backend first. When
+LibreOffice is installed, the backend tests also recalculate an XLSX export in it and check every formula against the
+page's figure.
 
 ## The private check
 

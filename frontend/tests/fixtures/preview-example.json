@@ -1,0 +1,9919 @@
+{
+ "id": null,
+ "created_at": null,
+ "name": "Example order 1",
+ "created_by": "Solo user",
+ "settings_version": 2,
+ "inputs": {
+  "name": "Example order 1",
+  "product_type": null,
+  "demand": 4.0,
+  "plan_year": 2027,
+  "headcount": {
+   "Engineering": 1.0,
+   "Formboard area": 1.0,
+   "Panel area": 1.0
+  },
+  "estimated_elevations": 2.0,
+  "estimated_jumpers": null,
+  "labeling": "customer_file",
+  "cutting": "manual",
+  "length_unit": "ft",
+  "wire_list": {
+   "format": "text",
+   "filename": "",
+   "rows": 5
+  }
+ },
+ "one_run_changes": {},
+ "differs_from_default": [
+  {
+   "key": "method_by_product",
+   "name": "Method per product type",
+   "unit": "pick",
+   "default": {
+    "standard": null,
+    "back": null,
+    "swing_door": null,
+    "side": null,
+    "other": null
+   },
+   "value": {
+    "standard": "formboard",
+    "back": null,
+    "swing_door": null,
+    "side": null,
+    "other": null
+   },
+   "one_run": false,
+   "cost": false
+  }
+ ],
+ "result": {
+  "mode": "corrected",
+  "method": "formboard",
+  "product_type": "standard",
+  "demand": 4.0,
+  "plan_year": 2027,
+  "labeling": "customer_file",
+  "cutting": "manual",
+  "allowance_percent": 15,
+  "drivers": {
+   "wires": {
+    "value": 6.0,
+    "source": "counted",
+    "note": ""
+   },
+   "grounds": {
+    "value": 1,
+    "source": "counted",
+    "note": ""
+   },
+   "devices": {
+    "value": 3,
+    "source": "counted",
+    "note": ""
+   },
+   "job": {
+    "value": 1,
+    "source": "counted",
+    "note": "once per unit"
+   },
+   "unit": {
+    "value": 1,
+    "source": "counted",
+    "note": ""
+   },
+   "bundles": {
+    "value": 2,
+    "source": "counted",
+    "note": ""
+   },
+   "sub_bundles": {
+    "value": 4,
+    "source": "counted",
+    "note": ""
+   },
+   "jumpers": {
+    "value": 1.0,
+    "source": "counted",
+    "note": ""
+   },
+   "elevations": {
+    "value": 2.0,
+    "source": "estimated count",
+    "note": ""
+   },
+   "terminations": {
+    "value": 12.0,
+    "source": "counted",
+    "note": "both wire ends, bare ends included"
+   },
+   "cable_ft": {
+    "value": 23.5,
+    "source": "counted",
+    "note": "the sum of Qty \u00d7 (inside + outside)"
+   },
+   "ties": {
+    "value": 62,
+    "source": "counted",
+    "note": "per sub-bundle, longest route \u00f7 3 in"
+   }
+  },
+  "lines": [
+   {
+    "step_id": "terminal_strip_ids",
+    "step": "Terminal strip IDs",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "bundles",
+    "count": 2.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 0.9,
+    "minutes": 1.035,
+    "hours": 0.017249999999999998,
+    "rate": 12,
+    "cost": 0.20699999999999996,
+    "cost_share": 0.004600113653474664
+   },
+   {
+    "step_id": "bundle_ids",
+    "step": "Bundle and sub-bundle IDs",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "bundles",
+    "count": 2.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 0.9,
+    "minutes": 1.035,
+    "hours": 0.017249999999999998,
+    "rate": 12,
+    "cost": 0.20699999999999996,
+    "cost_share": 0.004600113653474664
+   },
+   {
+    "step_id": "count_point_to_point",
+    "step": "Count point-to-point wires",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "sub_bundles",
+    "count": 4.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 1.8,
+    "minutes": 2.07,
+    "hours": 0.034499999999999996,
+    "rate": 12,
+    "cost": 0.4139999999999999,
+    "cost_share": 0.009200227306949329
+   },
+   {
+    "step_id": "eng_jumpers",
+    "step": "Jumpers (engineering)",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "jumpers",
+    "count": 1.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 0.45,
+    "minutes": 0.5175,
+    "hours": 0.008624999999999999,
+    "rate": 12,
+    "cost": 0.10349999999999998,
+    "cost_share": 0.002300056826737332
+   },
+   {
+    "step_id": "eng_elevations",
+    "step": "Elevations (engineering)",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "elevations",
+    "count": 2.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 0.9,
+    "minutes": 1.035,
+    "hours": 0.017249999999999998,
+    "rate": 12,
+    "cost": 0.20699999999999996,
+    "cost_share": 0.004600113653474664
+   },
+   {
+    "step_id": "eng_grounds",
+    "step": "Grounds (engineering)",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "grounds",
+    "count": 1.0,
+    "minutes_per_occurrence": 0.45,
+    "standard_minutes": 0.45,
+    "minutes": 0.5175,
+    "hours": 0.008624999999999999,
+    "rate": 12,
+    "cost": 0.10349999999999998,
+    "cost_share": 0.002300056826737332
+   },
+   {
+    "step_id": "cable_consumption",
+    "step": "Cable consumption",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "default",
+    "kind": "per_driver",
+    "driver": "cable_ft",
+    "count": 23.5,
+    "minutes_per_occurrence": 0.1,
+    "standard_minutes": 2.35,
+    "minutes": 2.7024999999999997,
+    "hours": 0.04504166666666666,
+    "rate": 12,
+    "cost": 0.5405,
+    "cost_share": 0.012011407872961627
+   },
+   {
+    "step_id": "eng_terminations",
+    "step": "Terminations (engineering)",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.1,
+    "standard_minutes": 0.6000000000000001,
+    "minutes": 0.6900000000000001,
+    "hours": 0.011500000000000002,
+    "rate": 12,
+    "cost": 0.138,
+    "cost_share": 0.0030667424356497774
+   },
+   {
+    "step_id": "eng_tie_wraps",
+    "step": "Tie wraps (engineering)",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "ties",
+    "count": 62.0,
+    "minutes_per_occurrence": 0.1,
+    "standard_minutes": 6.2,
+    "minutes": 7.13,
+    "hours": 0.11883333333333333,
+    "rate": 12,
+    "cost": 1.426,
+    "cost_share": 0.03168967183504769
+   },
+   {
+    "step_id": "formboard_tooling",
+    "step": "Formboard tooling",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.35,
+    "standard_minutes": 2.0999999999999996,
+    "minutes": 2.4149999999999996,
+    "hours": 0.040249999999999994,
+    "rate": 12,
+    "cost": 0.48299999999999993,
+    "cost_share": 0.010733598524774218
+   },
+   {
+    "step_id": "plot_board_setup",
+    "step": "1:1 plot and board setup",
+    "stage": "engineering",
+    "area": "Engineering",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "job",
+    "count": 1.0,
+    "minutes_per_occurrence": 60.42,
+    "standard_minutes": 60.42,
+    "minutes": 69.48299999999999,
+    "hours": 1.1580499999999998,
+    "rate": 12,
+    "cost": 13.896599999999998,
+    "cost_share": 0.30882096326993247
+   },
+   {
+    "step_id": "kit_cut",
+    "step": "Kitting and cut to length",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.88,
+    "standard_minutes": 5.28,
+    "minutes": 6.072,
+    "hours": 0.1012,
+    "rate": 12,
+    "cost": 1.2144,
+    "cost_share": 0.026987333433718036
+   },
+   {
+    "step_id": "wire_marking",
+    "step": "Wire marking",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.03,
+    "standard_minutes": 0.18,
+    "minutes": 0.207,
+    "hours": 0.00345,
+    "rate": 12,
+    "cost": 0.0414,
+    "cost_share": 0.0009200227306949331
+   },
+   {
+    "step_id": "main_bundle",
+    "step": "Main bundle forming",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "bundles",
+    "count": 2.0,
+    "minutes_per_occurrence": 3.15,
+    "standard_minutes": 6.3,
+    "minutes": 7.244999999999999,
+    "hours": 0.12074999999999998,
+    "rate": 12,
+    "cost": 1.4489999999999998,
+    "cost_share": 0.032200795574322656
+   },
+   {
+    "step_id": "sub_bundle_forming",
+    "step": "Sub-bundle forming",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "sub_bundles",
+    "count": 4.0,
+    "minutes_per_occurrence": 0.8,
+    "standard_minutes": 3.2,
+    "minutes": 3.6799999999999997,
+    "hours": 0.06133333333333333,
+    "rate": 12,
+    "cost": 0.736,
+    "cost_share": 0.01635595965679881
+   },
+   {
+    "step_id": "tie_wrapping",
+    "step": "Tie wrapping",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "ties",
+    "count": 62.0,
+    "minutes_per_occurrence": 0.35,
+    "standard_minutes": 21.7,
+    "minutes": 24.955,
+    "hours": 0.41591666666666666,
+    "rate": 12,
+    "cost": 4.991,
+    "cost_share": 0.11091385142266692
+   },
+   {
+    "step_id": "hold_to_board",
+    "step": "Hold bundles to board",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "sub_bundles",
+    "count": 4.0,
+    "minutes_per_occurrence": 0.35,
+    "standard_minutes": 1.4,
+    "minutes": 1.6099999999999999,
+    "hours": 0.02683333333333333,
+    "rate": 12,
+    "cost": 0.32199999999999995,
+    "cost_share": 0.007155732349849479
+   },
+   {
+    "step_id": "add_jumpers",
+    "step": "Add jumpers",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "jumpers",
+    "count": 1.0,
+    "minutes_per_occurrence": 3.0,
+    "standard_minutes": 3.0,
+    "minutes": 3.4499999999999997,
+    "hours": 0.057499999999999996,
+    "rate": 12,
+    "cost": 0.69,
+    "cost_share": 0.015333712178248884
+   },
+   {
+    "step_id": "lacing",
+    "step": "Lacing",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.25,
+    "standard_minutes": 1.5,
+    "minutes": 1.7249999999999999,
+    "hours": 0.028749999999999998,
+    "rate": 12,
+    "cost": 0.345,
+    "cost_share": 0.007666856089124442
+   },
+   {
+    "step_id": "trim_excess",
+    "step": "Trim excess",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 0.44,
+    "standard_minutes": 2.64,
+    "minutes": 3.036,
+    "hours": 0.0506,
+    "rate": 12,
+    "cost": 0.6072,
+    "cost_share": 0.013493666716859018
+   },
+   {
+    "step_id": "fit_crimp",
+    "step": "Fit and crimp",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "terminations",
+    "count": 12.0,
+    "minutes_per_occurrence": 0.99,
+    "standard_minutes": 11.879999999999999,
+    "minutes": 13.661999999999997,
+    "hours": 0.22769999999999996,
+    "rate": 12,
+    "cost": 2.7323999999999993,
+    "cost_share": 0.06072150022586557
+   },
+   {
+    "step_id": "buzz_test",
+    "step": "Buzz test",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "wires",
+    "count": 6.0,
+    "minutes_per_occurrence": 1.35,
+    "standard_minutes": 8.100000000000001,
+    "minutes": 9.315000000000001,
+    "hours": 0.15525000000000003,
+    "rate": 12,
+    "cost": 1.8630000000000004,
+    "cost_share": 0.041401022881272
+   },
+   {
+    "step_id": "visual_inspection",
+    "step": "Visual inspection",
+    "stage": "assembly",
+    "area": "Formboard area",
+    "source": "table",
+    "kind": "percent",
+    "percent": 5.0,
+    "base": [
+     "assembly"
+    ],
+    "driver": "percent",
+    "count": 65.18,
+    "minutes_per_occurrence": 0.05,
+    "standard_minutes": 3.2590000000000003,
+    "minutes": 3.74785,
+    "hours": 0.06246416666666667,
+    "rate": 12,
+    "cost": 0.7495700000000001,
+    "cost_share": 0.01665752266297104
+   },
+   {
+    "step_id": "unit_weighed",
+    "step": "Unit weighed",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "percent",
+    "percent": 1.0,
+    "base": [
+     "assembly"
+    ],
+    "driver": "percent",
+    "count": 68.43900000000001,
+    "minutes_per_occurrence": 0.01,
+    "standard_minutes": 0.68439,
+    "minutes": 0.7870485,
+    "hours": 0.013117475,
+    "rate": 12,
+    "cost": 0.15740969999999999,
+    "cost_share": 0.003498079759223918
+   },
+   {
+    "step_id": "fit_elevations",
+    "step": "Fit against elevations",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "elevations",
+    "count": 2.0,
+    "minutes_per_occurrence": 6.0,
+    "standard_minutes": 12.0,
+    "minutes": 13.799999999999999,
+    "hours": 0.22999999999999998,
+    "rate": 12,
+    "cost": 2.76,
+    "cost_share": 0.061334848712995535
+   },
+   {
+    "step_id": "tie_to_clamps",
+    "step": "Tie to clamps",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "bundles",
+    "count": 2.0,
+    "minutes_per_occurrence": 4.0,
+    "standard_minutes": 8.0,
+    "minutes": 9.2,
+    "hours": 0.15333333333333332,
+    "rate": 12,
+    "cost": 1.8399999999999999,
+    "cost_share": 0.040889899141997026
+   },
+   {
+    "step_id": "tie_to_anchors",
+    "step": "Tie to anchors",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "sub_bundles",
+    "count": 4.0,
+    "minutes_per_occurrence": 2.0,
+    "standard_minutes": 8.0,
+    "minutes": 9.2,
+    "hours": 0.15333333333333332,
+    "rate": 12,
+    "cost": 1.8399999999999999,
+    "cost_share": 0.040889899141997026
+   },
+   {
+    "step_id": "connect_torque",
+    "step": "Connect and torque",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "per_driver",
+    "driver": "terminations",
+    "count": 12.0,
+    "minutes_per_occurrence": 1.32,
+    "standard_minutes": 15.84,
+    "minutes": 18.215999999999998,
+    "hours": 0.3036,
+    "rate": 12,
+    "cost": 3.6431999999999998,
+    "cost_share": 0.08096200030115411
+   },
+   {
+    "step_id": "visual_inspection_mounting",
+    "step": "Visual inspection, mounting",
+    "stage": "mounting",
+    "area": "Panel area",
+    "source": "table",
+    "kind": "percent",
+    "percent": 5.0,
+    "base": [
+     "assembly",
+     "mounting"
+    ],
+    "driver": "percent",
+    "count": 112.27900000000001,
+    "minutes_per_occurrence": 0.05,
+    "standard_minutes": 5.613950000000001,
+    "minutes": 6.456042500000001,
+    "hours": 0.10760070833333334,
+    "rate": 12,
+    "cost": 1.2912085,
+    "cost_share": 0.028694231161026776
+   }
+  ],
+  "minutes_by_stage": {
+   "engineering": 88.63049999999998,
+   "assembly": 78.70485,
+   "mounting": 57.659091,
+   "prep_pack": 0
+  },
+  "areas": [
+   {
+    "area": "Engineering",
+    "minutes": 88.63049999999998,
+    "standard_hours": 1.4771749999999997,
+    "efficiency": 1.0,
+    "hours_per_unit": 1.4771749999999997,
+    "hours_per_week": 46,
+    "hours_per_week_source": "legal maximum for 2027",
+    "headcount": 1.0,
+    "headcount_needed": 0.2,
+    "rate": 12,
+    "cost": 17.726099999999995,
+    "units_per_week": 31.140521603736868,
+    "units_per_hour": 0.6769678609508015
+   },
+   {
+    "area": "Formboard area",
+    "minutes": 78.70485,
+    "standard_hours": 1.3117474999999998,
+    "efficiency": 0.85,
+    "hours_per_unit": 1.5432323529411762,
+    "hours_per_week": 46,
+    "hours_per_week_source": "legal maximum for 2027",
+    "headcount": 1.0,
+    "headcount_needed": 0.2,
+    "rate": 12,
+    "cost": 15.740969999999997,
+    "units_per_week": 29.80756586157016,
+    "units_per_hour": 0.647990562208047
+   },
+   {
+    "area": "Panel area",
+    "minutes": 57.659091,
+    "standard_hours": 0.9609848499999999,
+    "efficiency": 0.85,
+    "hours_per_unit": 1.1305704117647057,
+    "hours_per_week": 46,
+    "hours_per_week_source": "legal maximum for 2027",
+    "headcount": 1.0,
+    "headcount_needed": 0.1,
+    "rate": 12,
+    "cost": 11.531818199999998,
+    "units_per_week": 40.68742602966114,
+    "units_per_hour": 0.8845092615143726
+   }
+  ],
+  "limit_area": "Formboard area",
+  "ramp": [
+   {
+    "week": 1,
+    "efficiency": 0.16999999999999998,
+    "areas": {
+     "Engineering": {
+      "hours_per_unit": 1.4771749999999997,
+      "units_per_week": 31.140521603736868,
+      "headcount_needed": 0.2
+     },
+     "Formboard area": {
+      "hours_per_unit": 7.716161764705882,
+      "units_per_week": 5.9615131723140316,
+      "headcount_needed": 0.7
+     },
+     "Panel area": {
+      "hours_per_unit": 5.652852058823529,
+      "units_per_week": 8.137485205932228,
+      "headcount_needed": 0.5
+     }
+    }
+   },
+   {
+    "week": 2,
+    "efficiency": 0.33999999999999997,
+    "areas": {
+     "Engineering": {
+      "hours_per_unit": 1.4771749999999997,
+      "units_per_week": 31.140521603736868,
+      "headcount_needed": 0.2
+     },
+     "Formboard area": {
+      "hours_per_unit": 3.858080882352941,
+      "units_per_week": 11.923026344628063,
+      "headcount_needed": 0.4
+     },
+     "Panel area": {
+      "hours_per_unit": 2.8264260294117647,
+      "units_per_week": 16.274970411864455,
+      "headcount_needed": 0.3
+     }
+    }
+   },
+   {
+    "week": 3,
+    "efficiency": 0.51,
+    "areas": {
+     "Engineering": {
+      "hours_per_unit": 1.4771749999999997,
+      "units_per_week": 31.140521603736868,
+      "headcount_needed": 0.2
+     },
+     "Formboard area": {
+      "hours_per_unit": 2.572053921568627,
+      "units_per_week": 17.884539516942098,
+      "headcount_needed": 0.3
+     },
+     "Panel area": {
+      "hours_per_unit": 1.884284019607843,
+      "units_per_week": 24.41245561779668,
+      "headcount_needed": 0.2
+     }
+    }
+   },
+   {
+    "week": 4,
+    "efficiency": 0.6799999999999999,
+    "areas": {
+     "Engineering": {
+      "hours_per_unit": 1.4771749999999997,
+      "units_per_week": 31.140521603736868,
+      "headcount_needed": 0.2
+     },
+     "Formboard area": {
+      "hours_per_unit": 1.9290404411764706,
+      "units_per_week": 23.846052689256126,
+      "headcount_needed": 0.2
+     },
+     "Panel area": {
+      "hours_per_unit": 1.4132130147058823,
+      "units_per_week": 32.54994082372891,
+      "headcount_needed": 0.2
+     }
+    }
+   },
+   {
+    "week": 5,
+    "efficiency": 0.85,
+    "areas": {
+     "Engineering": {
+      "hours_per_unit": 1.4771749999999997,
+      "units_per_week": 31.140521603736868,
+      "headcount_needed": 0.2
+     },
+     "Formboard area": {
+      "hours_per_unit": 1.5432323529411762,
+      "units_per_week": 29.80756586157016,
+      "headcount_needed": 0.2
+     },
+     "Panel area": {
+      "hours_per_unit": 1.1305704117647057,
+      "units_per_week": 40.68742602966114,
+      "headcount_needed": 0.1
+     }
+    }
+   }
+  ],
+  "ramp_settings": {
+   "target_percent": 85,
+   "weeks": 5,
+   "curve": "linear"
+  },
+  "area_map": {
+   "engineering": "Engineering",
+   "assembly": "Formboard area",
+   "mounting": "Panel area",
+   "prep_pack": "Panel area"
+  },
+  "material": [
+   {
+    "kind": "wire",
+    "item": "Wire, 10 AWG",
+    "gauge": "10",
+    "unit": "ft",
+    "quantity": 3.3000000000000003,
+    "route_ft": 3.0,
+    "length_ft": 3.3000000000000003,
+    "waste_percent": 10.0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "note": "",
+    "per_week": 13.200000000000001,
+    "cost": 0.33000000000000007
+   },
+   {
+    "kind": "wire",
+    "item": "Wire, 14 AWG",
+    "gauge": "14",
+    "unit": "ft",
+    "quantity": 9.350000000000001,
+    "route_ft": 8.5,
+    "length_ft": 9.350000000000001,
+    "waste_percent": 10.0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "note": "",
+    "per_week": 37.400000000000006,
+    "cost": 0.9350000000000002
+   },
+   {
+    "kind": "wire",
+    "item": "Wire, 18 AWG",
+    "gauge": "18",
+    "unit": "ft",
+    "quantity": 13.200000000000001,
+    "route_ft": 12.0,
+    "length_ft": 13.200000000000001,
+    "waste_percent": 10.0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "note": "",
+    "per_week": 52.800000000000004,
+    "cost": 1.3200000000000003
+   },
+   {
+    "kind": "terminal",
+    "item": "Ferrule, 14 AWG",
+    "code": "FERR-14",
+    "unit": "pc",
+    "quantity": 3.0,
+    "ends": 2.0,
+    "spare": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 12.0,
+    "cost": 0.30000000000000004
+   },
+   {
+    "kind": "terminal",
+    "item": "Ferrule, 18 AWG",
+    "code": "FERR-18",
+    "unit": "pc",
+    "quantity": 6.0,
+    "ends": 5.0,
+    "spare": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 24.0,
+    "cost": 0.6000000000000001
+   },
+   {
+    "kind": "terminal",
+    "item": "Ring terminal, 12-10 AWG, #10 stud",
+    "code": "RING-10-10",
+    "unit": "pc",
+    "quantity": 2.0,
+    "ends": 1.0,
+    "spare": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 8.0,
+    "cost": 0.2
+   },
+   {
+    "kind": "terminal",
+    "item": "Ring terminal, 16-14 AWG, #8 stud",
+    "code": "RING-14-8",
+    "unit": "pc",
+    "quantity": 3.0,
+    "ends": 2.0,
+    "spare": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 12.0,
+    "cost": 0.30000000000000004
+   },
+   {
+    "kind": "tie",
+    "item": "Tie wrap, medium",
+    "size": "medium",
+    "unit": "pc",
+    "quantity": 41,
+    "waste_percent": 10,
+    "ties": 62,
+    "split_percent": 60,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 164.0,
+    "cost": 4.1000000000000005
+   },
+   {
+    "kind": "tie",
+    "item": "Tie wrap, small",
+    "size": "small",
+    "unit": "pc",
+    "quantity": 24,
+    "waste_percent": 10,
+    "ties": 62,
+    "split_percent": 35,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 96.0,
+    "cost": 2.4000000000000004
+   },
+   {
+    "kind": "tie",
+    "item": "Tie wrap, long",
+    "size": "long",
+    "unit": "pc",
+    "quantity": 4,
+    "waste_percent": 10,
+    "ties": 62,
+    "split_percent": 5,
+    "cost_per_unit": 0.1,
+    "source": "derived",
+    "per_week": 16.0,
+    "cost": 0.4
+   },
+   {
+    "kind": "consumable",
+    "item": "Tape",
+    "unit": "roll",
+    "quantity": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 1.0,
+    "source": "default",
+    "per_week": 4.0,
+    "cost": 1.0
+   },
+   {
+    "kind": "consumable",
+    "item": "ID tag",
+    "unit": "pc",
+    "quantity": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 0.1,
+    "source": "default",
+    "per_week": 4.0,
+    "cost": 0.1
+   },
+   {
+    "kind": "consumable",
+    "item": "Carton",
+    "unit": "pc",
+    "quantity": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 1.0,
+    "source": "default",
+    "per_week": 4.0,
+    "cost": 1.0
+   },
+   {
+    "kind": "consumable",
+    "item": "Pallet",
+    "unit": "pc",
+    "quantity": 1,
+    "waste_percent": 0,
+    "cost_per_unit": 10.0,
+    "source": "default",
+    "per_week": 4.0,
+    "cost": 10.0
+   }
+  ],
+  "total_minutes": 224.99444099999997,
+  "total_hours": 3.7499073499999995,
+  "total_cost": 44.998888199999996,
+  "warnings": [
+   {
+    "row": null,
+    "message": "Shipped estimates in use, not measured values: Allowance (PF&D), Target efficiency, Ramp weeks, Wire waste and service loop, Tie spacing, Tie waste, Tie-wrap size split, Consumables per unit."
+   }
+  ],
+  "ignored_rows": [],
+  "legacy_differences": [
+   {
+    "item": "driver: sub_bundles",
+    "legacy": 5,
+    "corrected": 4,
+    "rule": "A sub-bundle is a branch to one device, any gauge: distinct (group, destination device) pairs, or the Sub-bundle column when filled."
+   },
+   {
+    "item": "driver: elevations",
+    "legacy": 4,
+    "corrected": 2.0,
+    "rule": "Elevations come from the Level column, else the estimated count, else the mounting layout."
+   },
+   {
+    "item": "driver: terminations",
+    "legacy": 13.0,
+    "corrected": 12.0,
+    "rule": "Terminations are wire ends \u00d7 Qty, bare ends included."
+   },
+   {
+    "item": "driver: cable_ft",
+    "legacy": 162.0,
+    "corrected": 23.5,
+    "rule": "Engineering minutes per cable foot scale with real route length."
+   },
+   {
+    "item": "driver: ties",
+    "legacy": 67,
+    "corrected": 62,
+    "rule": "Tie wraps per sub-bundle: longest route in inches \u00f7 tie spacing, rounded up."
+   },
+   {
+    "item": "percent lines, minutes",
+    "legacy": 14.275053758749998,
+    "corrected": 10.990941000000001,
+    "rule": "Allowance applies once per line: a percent line uses minutes before allowance."
+   },
+   {
+    "item": "hours per headcount week: Engineering",
+    "legacy": 45,
+    "corrected": 46,
+    "rule": "Hours per headcount week are the legal maximum for the plan year; the sheets used 45."
+   },
+   {
+    "item": "hours per headcount week: Formboard area",
+    "legacy": 45,
+    "corrected": 46,
+    "rule": "Hours per headcount week are the legal maximum for the plan year; the sheets used 45."
+   },
+   {
+    "item": "hours per headcount week: Panel area",
+    "legacy": 45,
+    "corrected": 46,
+    "rule": "Hours per headcount week are the legal maximum for the plan year; the sheets used 45."
+   },
+   {
+    "item": "wire 10 AWG, ft",
+    "legacy": 36.0,
+    "corrected": 3.3000000000000003,
+    "rule": "Wire quantity comes from real route length: the sum of Qty \u00d7 (inside + outside) \u00d7 (1 + waste), per gauge."
+   },
+   {
+    "item": "wire 14 AWG, ft",
+    "legacy": 54.0,
+    "corrected": 9.350000000000001,
+    "rule": "Wire quantity comes from real route length: the sum of Qty \u00d7 (inside + outside) \u00d7 (1 + waste), per gauge."
+   },
+   {
+    "item": "wire 18 AWG, ft",
+    "legacy": 72.0,
+    "corrected": 13.200000000000001,
+    "rule": "Wire quantity comes from real route length: the sum of Qty \u00d7 (inside + outside) \u00d7 (1 + waste), per gauge."
+   },
+   {
+    "item": "total minutes",
+    "legacy": 268.42505375875,
+    "corrected": 224.99444099999997,
+    "rule": "The sum of the differences above."
+   }
+  ],
+  "defaults_used": [
+   {
+    "key": "product_type",
+    "value": "standard",
+    "unit": ""
+   }
+  ]
+ },
+ "app_version": "1.1.0",
+ "math": [
+  {
+   "key": "labor",
+   "title": "Labor, Engineering",
+   "ref": "stage:engineering",
+   "result": "88.6305 min",
+   "formulas": [
+    {
+     "code": "std_l1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Terminal strip IDs"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per bundle, Terminal strip IDs"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      }
+     ],
+     "unit": "min",
+     "value": 0.9,
+     "decimals": 4,
+     "exact": 0.9
+    },
+    {
+     "code": "std_l2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Bundle and sub-bundle IDs"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per bundle, Bundle and sub-bundle IDs"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      }
+     ],
+     "unit": "min",
+     "value": 0.9,
+     "decimals": 4,
+     "exact": 0.9
+    },
+    {
+     "code": "std_l3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Count point-to-point wires"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Sub-bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per sub-bundle, Count point-to-point wires"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.8"
+      }
+     ],
+     "unit": "min",
+     "value": 1.8,
+     "decimals": 4,
+     "exact": 1.8
+    },
+    {
+     "code": "std_l4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Jumpers (engineering)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Jumpers"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per jumper, Jumpers (engineering)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      }
+     ],
+     "unit": "min",
+     "value": 0.45,
+     "decimals": 4,
+     "exact": 0.45
+    },
+    {
+     "code": "std_l5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Elevations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Elevations"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per elevation, Elevations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      }
+     ],
+     "unit": "min",
+     "value": 0.9,
+     "decimals": 4,
+     "exact": 0.9
+    },
+    {
+     "code": "std_l6",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Grounds (engineering)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Grounds"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per ground, Grounds (engineering)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      }
+     ],
+     "unit": "min",
+     "value": 0.45,
+     "decimals": 4,
+     "exact": 0.45
+    },
+    {
+     "code": "std_l7",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Cable consumption"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Route length, all wire (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per cable foot, Cable consumption"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "23.5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "2.35"
+      }
+     ],
+     "unit": "min",
+     "value": 2.35,
+     "decimals": 4,
+     "exact": 2.35
+    },
+    {
+     "code": "std_l8",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Terminations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Terminations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.6"
+      }
+     ],
+     "unit": "min",
+     "value": 0.6000000000000001,
+     "decimals": 4,
+     "exact": 0.6000000000000001
+    },
+    {
+     "code": "std_l9",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie wraps (engineering)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps applied"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per tie wrap, Tie wraps (engineering)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "62"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "6.2"
+      }
+     ],
+     "unit": "min",
+     "value": 6.2,
+     "decimals": 4,
+     "exact": 6.2
+    },
+    {
+     "code": "std_l10",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Formboard tooling"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Formboard tooling"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.35"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "2.1"
+      }
+     ],
+     "unit": "min",
+     "value": 2.0999999999999996,
+     "decimals": 4,
+     "exact": 2.0999999999999996
+    },
+    {
+     "code": "std_l11",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, 1:1 plot and board setup"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Jobs per unit"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per job, 1:1 plot and board setup"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "60.42"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "60.42"
+      }
+     ],
+     "unit": "min",
+     "value": 60.42,
+     "decimals": 4,
+     "exact": 60.42
+    },
+    {
+     "code": "stage_std_eng",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Terminal strip IDs"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Bundle and sub-bundle IDs"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Count point-to-point wires"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Jumpers (engineering)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Elevations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Grounds (engineering)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Cable consumption"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Terminations (engineering)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie wraps (engineering)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Formboard tooling"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, 1:1 plot and board setup"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.9"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.45"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2.35"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.6"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "6.2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2.1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "60.42"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "77.07"
+      }
+     ],
+     "unit": "min",
+     "value": 77.07000000000001,
+     "decimals": 4,
+     "exact": 77.07000000000001
+    },
+    {
+     "code": "stage_min_eng",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Allowance (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "77.07"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "15"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      }
+     ],
+     "unit": "min",
+     "value": 88.63049999999998,
+     "decimals": 4,
+     "exact": 88.63049999999998
+    }
+   ]
+  },
+  {
+   "key": "labor",
+   "title": "Labor, Assembly",
+   "ref": "stage:assembly",
+   "result": "78.7049 min",
+   "formulas": [
+    {
+     "code": "std_l12",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Kitting and cut to length"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Kitting and cut to length"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.88"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "5.28"
+      }
+     ],
+     "unit": "min",
+     "value": 5.28,
+     "decimals": 4,
+     "exact": 5.28
+    },
+    {
+     "code": "std_l13",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Wire marking"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Wire marking"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.03"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.18"
+      }
+     ],
+     "unit": "min",
+     "value": 0.18,
+     "decimals": 4,
+     "exact": 0.18
+    },
+    {
+     "code": "std_l14",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Main bundle forming"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per bundle, Main bundle forming"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "3.15"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "6.3"
+      }
+     ],
+     "unit": "min",
+     "value": 6.3,
+     "decimals": 4,
+     "exact": 6.3
+    },
+    {
+     "code": "std_l15",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Sub-bundle forming"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Sub-bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per sub-bundle, Sub-bundle forming"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.8"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "3.2"
+      }
+     ],
+     "unit": "min",
+     "value": 3.2,
+     "decimals": 4,
+     "exact": 3.2
+    },
+    {
+     "code": "std_l16",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie wrapping"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps applied"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per tie wrap, Tie wrapping"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "62"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.35"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "21.7"
+      }
+     ],
+     "unit": "min",
+     "value": 21.7,
+     "decimals": 4,
+     "exact": 21.7
+    },
+    {
+     "code": "std_l17",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Hold bundles to board"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Sub-bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per sub-bundle, Hold bundles to board"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.35"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.4"
+      }
+     ],
+     "unit": "min",
+     "value": 1.4,
+     "decimals": 4,
+     "exact": 1.4
+    },
+    {
+     "code": "std_l18",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Add jumpers"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Jumpers"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per jumper, Add jumpers"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "3"
+      }
+     ],
+     "unit": "min",
+     "value": 3.0,
+     "decimals": 4,
+     "exact": 3.0
+    },
+    {
+     "code": "std_l19",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Lacing"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Lacing"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.25"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.5"
+      }
+     ],
+     "unit": "min",
+     "value": 1.5,
+     "decimals": 4,
+     "exact": 1.5
+    },
+    {
+     "code": "std_l20",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Trim excess"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Trim excess"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.44"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "2.64"
+      }
+     ],
+     "unit": "min",
+     "value": 2.64,
+     "decimals": 4,
+     "exact": 2.64
+    },
+    {
+     "code": "std_l21",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit and crimp"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminations (wire ends)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per termination, Fit and crimp"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.99"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "11.88"
+      }
+     ],
+     "unit": "min",
+     "value": 11.879999999999999,
+     "decimals": 4,
+     "exact": 11.879999999999999
+    },
+    {
+     "code": "std_l22",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Buzz test"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wires"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per wire, Buzz test"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.35"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "8.1"
+      }
+     ],
+     "unit": "min",
+     "value": 8.100000000000001,
+     "decimals": 4,
+     "exact": 8.100000000000001
+    },
+    {
+     "code": "base_asm",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes before its percent lines, Assembly"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Kitting and cut to length"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Wire marking"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Main bundle forming"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Sub-bundle forming"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie wrapping"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Hold bundles to board"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Add jumpers"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Lacing"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Trim excess"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit and crimp"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Buzz test"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "5.28"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.18"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "6.3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3.2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "21.7"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.4"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.5"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2.64"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "11.88"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "65.18"
+      }
+     ],
+     "unit": "min",
+     "value": 65.18,
+     "decimals": 4,
+     "exact": 65.18
+    },
+    {
+     "code": "std_l23",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Visual inspection"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes before its percent lines, Assembly"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Percent of its base, Visual inspection (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "65.18"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "3.259"
+      }
+     ],
+     "unit": "min",
+     "value": 3.2590000000000003,
+     "decimals": 4,
+     "exact": 3.2590000000000003
+    },
+    {
+     "code": "stage_std_asm",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Assembly"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Kitting and cut to length"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Wire marking"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Main bundle forming"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Sub-bundle forming"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie wrapping"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Hold bundles to board"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Add jumpers"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Lacing"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Trim excess"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit and crimp"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Buzz test"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Visual inspection"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "5.28"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.18"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "6.3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3.2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "21.7"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.4"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.5"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2.64"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "11.88"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8.1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3.259"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "68.439"
+      }
+     ],
+     "unit": "min",
+     "value": 68.43900000000001,
+     "decimals": 4,
+     "exact": 68.43900000000001
+    },
+    {
+     "code": "stage_min_asm",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Assembly"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Assembly"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Allowance (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "68.439"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "15"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      }
+     ],
+     "unit": "min",
+     "value": 78.70485,
+     "decimals": 4,
+     "exact": 78.70485
+    }
+   ]
+  },
+  {
+   "key": "labor",
+   "title": "Labor, Mounting",
+   "ref": "stage:mounting",
+   "result": "57.6591 min",
+   "formulas": [
+    {
+     "code": "std_l25",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit against elevations"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Elevations"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per elevation, Fit against elevations"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "12"
+      }
+     ],
+     "unit": "min",
+     "value": 12.0,
+     "decimals": 4,
+     "exact": 12.0
+    },
+    {
+     "code": "std_l26",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to clamps"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per bundle, Tie to clamps"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "8"
+      }
+     ],
+     "unit": "min",
+     "value": 8.0,
+     "decimals": 4,
+     "exact": 8.0
+    },
+    {
+     "code": "std_l27",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to anchors"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Sub-bundles"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per sub-bundle, Tie to anchors"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "8"
+      }
+     ],
+     "unit": "min",
+     "value": 8.0,
+     "decimals": 4,
+     "exact": 8.0
+    },
+    {
+     "code": "std_l28",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Connect and torque"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminations (wire ends)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per termination, Connect and torque"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.32"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "15.84"
+      }
+     ],
+     "unit": "min",
+     "value": 15.84,
+     "decimals": 4,
+     "exact": 15.84
+    },
+    {
+     "code": "base_mnt",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes before its percent lines, Mounting"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit against elevations"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to clamps"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to anchors"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Connect and torque"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "15.84"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "43.84"
+      }
+     ],
+     "unit": "min",
+     "value": 43.84,
+     "decimals": 4,
+     "exact": 43.84
+    },
+    {
+     "code": "std_l24",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Unit weighed"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Assembly"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Percent of its base, Unit weighed (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "68.439"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.6844"
+      }
+     ],
+     "unit": "min",
+     "value": 0.68439,
+     "decimals": 4,
+     "exact": 0.68439
+    },
+    {
+     "code": "std_l29",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Visual inspection, mounting"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Assembly"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes before its percent lines, Mounting"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Percent of its base, Visual inspection, mounting (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "68.439"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "43.84"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "5.614"
+      }
+     ],
+     "unit": "min",
+     "value": 5.613950000000001,
+     "decimals": 4,
+     "exact": 5.613950000000001
+    },
+    {
+     "code": "stage_std_mnt",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard minutes, Mounting"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Unit weighed"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Fit against elevations"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to clamps"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Tie to anchors"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Connect and torque"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Visual inspection, mounting"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.6844"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "15.84"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "5.614"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "50.1383"
+      }
+     ],
+     "unit": "min",
+     "value": 50.13834,
+     "decimals": 4,
+     "exact": 50.13834
+    },
+    {
+     "code": "stage_min_mnt",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Mounting"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard minutes, Mounting"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Allowance (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "50.1383"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "15"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      }
+     ],
+     "unit": "min",
+     "value": 57.659091,
+     "decimals": 4,
+     "exact": 57.659091
+    }
+   ]
+  },
+  {
+   "key": "labor",
+   "title": "Minutes per unit, by area",
+   "ref": "minutes",
+   "result": "224.9944 min",
+   "formulas": [
+    {
+     "code": "area_min_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ")"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ("
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      },
+      {
+       "type": "text",
+       "text": ") = "
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      }
+     ],
+     "unit": "min",
+     "value": 88.63049999999998,
+     "decimals": 4,
+     "exact": 88.63049999999998
+    },
+    {
+     "code": "area_min_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Assembly"
+      },
+      {
+       "type": "text",
+       "text": ")"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ("
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      },
+      {
+       "type": "text",
+       "text": ") = "
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      }
+     ],
+     "unit": "min",
+     "value": 78.70485,
+     "decimals": 4,
+     "exact": 78.70485
+    },
+    {
+     "code": "area_min_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes with allowance, Mounting"
+      },
+      {
+       "type": "text",
+       "text": ")"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ("
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      },
+      {
+       "type": "text",
+       "text": ") = "
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      }
+     ],
+     "unit": "min",
+     "value": 57.659091,
+     "decimals": 4,
+     "exact": 57.659091
+    },
+    {
+     "code": "total_min",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Minutes per unit, all areas"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "224.9944"
+      }
+     ],
+     "unit": "min",
+     "value": 224.99444099999997,
+     "decimals": 4,
+     "exact": 224.99444099999997
+    },
+    {
+     "code": "total_h",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, all areas"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, all areas"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "224.9944"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "3.7499"
+      }
+     ],
+     "unit": "h",
+     "value": 3.7499073499999995,
+     "decimals": 4,
+     "exact": 3.7499073499999995
+    }
+   ]
+  },
+  {
+   "key": "capacity",
+   "title": "Capacity, Engineering",
+   "ref": "area:Engineering",
+   "result": "31.14 units",
+   "formulas": [
+    {
+     "code": "h_unit_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.4772"
+      }
+     ],
+     "unit": "h",
+     "value": 1.4771749999999997,
+     "decimals": 4,
+     "exact": 1.4771749999999997
+    },
+    {
+     "code": "units_week_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.4772"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "31.14"
+      }
+     ],
+     "unit": "units",
+     "value": 31.140521603736868,
+     "decimals": 2,
+     "exact": 31.140521603736868
+    },
+    {
+     "code": "units_hour_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per hour, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "People, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.4772"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.677"
+      }
+     ],
+     "unit": "units/h",
+     "value": 0.6769678609508015,
+     "decimals": 4,
+     "exact": 0.6769678609508015
+    },
+    {
+     "code": "people_needed_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.4772"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      }
+     ],
+     "unit": "people",
+     "value": 0.2,
+     "decimals": 1,
+     "exact": 0.2
+    }
+   ]
+  },
+  {
+   "key": "capacity",
+   "title": "Capacity, Formboard area",
+   "ref": "area:Formboard area",
+   "result": "29.81 units",
+   "formulas": [
+    {
+     "code": "h_unit_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      }
+     ],
+     "unit": "h",
+     "value": 1.5432323529411762,
+     "decimals": 4,
+     "exact": 1.5432323529411762
+    },
+    {
+     "code": "units_week_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "29.81"
+      }
+     ],
+     "unit": "units",
+     "value": 29.80756586157016,
+     "decimals": 2,
+     "exact": 29.80756586157016
+    },
+    {
+     "code": "units_hour_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per hour, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.648"
+      }
+     ],
+     "unit": "units/h",
+     "value": 0.647990562208047,
+     "decimals": 4,
+     "exact": 0.647990562208047
+    },
+    {
+     "code": "people_needed_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      }
+     ],
+     "unit": "people",
+     "value": 0.2,
+     "decimals": 1,
+     "exact": 0.2
+    }
+   ]
+  },
+  {
+   "key": "capacity",
+   "title": "Capacity, Panel area",
+   "ref": "area:Panel area",
+   "result": "40.69 units",
+   "formulas": [
+    {
+     "code": "h_unit_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "1.1306"
+      }
+     ],
+     "unit": "h",
+     "value": 1.1305704117647057,
+     "decimals": 4,
+     "exact": 1.1305704117647057
+    },
+    {
+     "code": "units_week_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.1306"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "40.69"
+      }
+     ],
+     "unit": "units",
+     "value": 40.68742602966114,
+     "decimals": 2,
+     "exact": 40.68742602966114
+    },
+    {
+     "code": "units_hour_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per hour, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "People, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.1306"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.8845"
+      }
+     ],
+     "unit": "units/h",
+     "value": 0.8845092615143726,
+     "decimals": 4,
+     "exact": 0.8845092615143726
+    },
+    {
+     "code": "people_needed_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.1306"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      }
+     ],
+     "unit": "people",
+     "value": 0.1,
+     "decimals": 1,
+     "exact": 0.1
+    }
+   ]
+  },
+  {
+   "key": "capacity",
+   "title": "The limiting area",
+   "ref": "limit",
+   "result": "29.81 units",
+   "formulas": [
+    {
+     "code": "limit_units",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, limiting area"
+      },
+      {
+       "type": "text",
+       "text": " = smaller of (("
+      },
+      {
+       "type": "name",
+       "text": "Units per week, Engineering"
+      },
+      {
+       "type": "text",
+       "text": "), ("
+      },
+      {
+       "type": "name",
+       "text": "Units per week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": "), ("
+      },
+      {
+       "type": "name",
+       "text": "Units per week, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= smaller of (("
+      },
+      {
+       "type": "number",
+       "text": "31.14"
+      },
+      {
+       "type": "text",
+       "text": "), ("
+      },
+      {
+       "type": "number",
+       "text": "29.81"
+      },
+      {
+       "type": "text",
+       "text": "), ("
+      },
+      {
+       "type": "number",
+       "text": "40.69"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "29.81"
+      }
+     ],
+     "unit": "units",
+     "value": 29.80756586157016,
+     "decimals": 2,
+     "exact": 29.80756586157016
+    }
+   ]
+  },
+  {
+   "key": "capacity",
+   "title": "Ramp-up, Formboard area",
+   "ref": "ramp",
+   "result": "29.81 units",
+   "formulas": [
+    {
+     "code": "std_h_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      }
+     ],
+     "unit": "h",
+     "value": 1.3117474999999998,
+     "decimals": 4,
+     "exact": 1.3117474999999998
+    },
+    {
+     "code": "ramp_l_n1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 1"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Week"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Ramp weeks"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.17"
+      }
+     ],
+     "unit": "",
+     "value": 0.16999999999999998,
+     "decimals": 6,
+     "exact": 0.16999999999999998
+    },
+    {
+     "code": "ramp_eff_n1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Efficiency, week 1 (%)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.17"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "17"
+      }
+     ],
+     "unit": "%",
+     "value": 17.0,
+     "decimals": 4,
+     "exact": 17.0
+    },
+    {
+     "code": "ramp_h_n1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, week 1"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Efficiency, week 1 (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "17"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "7.7162"
+      }
+     ],
+     "unit": "h",
+     "value": 7.716161764705882,
+     "decimals": 4,
+     "exact": 7.716161764705882
+    },
+    {
+     "code": "ramp_units_n1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, week 1"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 1"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "7.7162"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "5.96"
+      }
+     ],
+     "unit": "units",
+     "value": 5.9615131723140316,
+     "decimals": 2,
+     "exact": 5.9615131723140316
+    },
+    {
+     "code": "ramp_people_n1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, week 1"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 1"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "7.7162"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.7"
+      }
+     ],
+     "unit": "people",
+     "value": 0.7,
+     "decimals": 1,
+     "exact": 0.7
+    },
+    {
+     "code": "ramp_l_n2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 2"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Week"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Ramp weeks"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.34"
+      }
+     ],
+     "unit": "",
+     "value": 0.33999999999999997,
+     "decimals": 6,
+     "exact": 0.33999999999999997
+    },
+    {
+     "code": "ramp_eff_n2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Efficiency, week 2 (%)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.34"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "34"
+      }
+     ],
+     "unit": "%",
+     "value": 34.0,
+     "decimals": 4,
+     "exact": 34.0
+    },
+    {
+     "code": "ramp_h_n2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, week 2"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Efficiency, week 2 (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "34"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "3.8581"
+      }
+     ],
+     "unit": "h",
+     "value": 3.858080882352941,
+     "decimals": 4,
+     "exact": 3.858080882352941
+    },
+    {
+     "code": "ramp_units_n2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, week 2"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 2"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "3.8581"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "11.92"
+      }
+     ],
+     "unit": "units",
+     "value": 11.923026344628063,
+     "decimals": 2,
+     "exact": 11.923026344628063
+    },
+    {
+     "code": "ramp_people_n2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, week 2"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 2"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "3.8581"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.4"
+      }
+     ],
+     "unit": "people",
+     "value": 0.4,
+     "decimals": 1,
+     "exact": 0.4
+    },
+    {
+     "code": "ramp_l_n3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 3"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Week"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Ramp weeks"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.51"
+      }
+     ],
+     "unit": "",
+     "value": 0.51,
+     "decimals": 6,
+     "exact": 0.51
+    },
+    {
+     "code": "ramp_eff_n3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Efficiency, week 3 (%)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.51"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "51"
+      }
+     ],
+     "unit": "%",
+     "value": 51.0,
+     "decimals": 4,
+     "exact": 51.0
+    },
+    {
+     "code": "ramp_h_n3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, week 3"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Efficiency, week 3 (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "51"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "2.5721"
+      }
+     ],
+     "unit": "h",
+     "value": 2.572053921568627,
+     "decimals": 4,
+     "exact": 2.572053921568627
+    },
+    {
+     "code": "ramp_units_n3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, week 3"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 3"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "2.5721"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "17.88"
+      }
+     ],
+     "unit": "units",
+     "value": 17.884539516942098,
+     "decimals": 2,
+     "exact": 17.884539516942098
+    },
+    {
+     "code": "ramp_people_n3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, week 3"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 3"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "2.5721"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.3"
+      }
+     ],
+     "unit": "people",
+     "value": 0.3,
+     "decimals": 1,
+     "exact": 0.3
+    },
+    {
+     "code": "ramp_l_n4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 4"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Week"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Ramp weeks"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.68"
+      }
+     ],
+     "unit": "",
+     "value": 0.6799999999999999,
+     "decimals": 6,
+     "exact": 0.6799999999999999
+    },
+    {
+     "code": "ramp_eff_n4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Efficiency, week 4 (%)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.68"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "68"
+      }
+     ],
+     "unit": "%",
+     "value": 68.0,
+     "decimals": 4,
+     "exact": 68.0
+    },
+    {
+     "code": "ramp_h_n4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, week 4"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Efficiency, week 4 (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "68"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "1.929"
+      }
+     ],
+     "unit": "h",
+     "value": 1.9290404411764706,
+     "decimals": 4,
+     "exact": 1.9290404411764706
+    },
+    {
+     "code": "ramp_units_n4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, week 4"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 4"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.929"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "23.85"
+      }
+     ],
+     "unit": "units",
+     "value": 23.846052689256126,
+     "decimals": 2,
+     "exact": 23.846052689256126
+    },
+    {
+     "code": "ramp_people_n4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, week 4"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 4"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.929"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      }
+     ],
+     "unit": "people",
+     "value": 0.2,
+     "decimals": 1,
+     "exact": 0.2
+    },
+    {
+     "code": "ramp_l_n5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 5"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Target efficiency (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Week"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Ramp weeks"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.85"
+      }
+     ],
+     "unit": "",
+     "value": 0.85,
+     "decimals": 6,
+     "exact": 0.85
+    },
+    {
+     "code": "ramp_eff_n5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Efficiency, week 5 (%)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Share of the way to target, week 5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "85"
+      }
+     ],
+     "unit": "%",
+     "value": 85.0,
+     "decimals": 4,
+     "exact": 85.0
+    },
+    {
+     "code": "ramp_h_n5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Hours per unit, week 5"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Standard hours per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "name",
+       "text": "Efficiency, week 5 (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1.3117"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 (("
+      },
+      {
+       "type": "number",
+       "text": "85"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      }
+     ],
+     "unit": "h",
+     "value": 1.5432323529411762,
+     "decimals": 4,
+     "exact": 1.5432323529411762
+    },
+    {
+     "code": "ramp_units_n5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Units per week, week 5"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "People, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 5"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "29.81"
+      }
+     ],
+     "unit": "units",
+     "value": 29.80756586157016,
+     "decimals": 2,
+     "exact": 29.80756586157016
+    },
+    {
+     "code": "ramp_people_n5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "People needed, week 5"
+      },
+      {
+       "type": "text",
+       "text": " = round up to a tenth of (((("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per unit, week 5"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Hours per person-week, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ")))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up to a tenth of (((("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1.5432"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "46"
+      },
+      {
+       "type": "text",
+       "text": "))) = "
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      }
+     ],
+     "unit": "people",
+     "value": 0.2,
+     "decimals": 1,
+     "exact": 0.2
+    }
+   ]
+  },
+  {
+   "key": "material",
+   "title": "Wire",
+   "ref": "wire",
+   "result": "25.85 ft",
+   "formulas": [
+    {
+     "code": "wire_ft_w1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per unit, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Route length, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Wire waste and service loop (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "3.3"
+      }
+     ],
+     "unit": "ft",
+     "value": 3.3000000000000003,
+     "decimals": 2,
+     "exact": 3.3000000000000003
+    },
+    {
+     "code": "wire_week_w1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per week, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3.3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "13.2"
+      }
+     ],
+     "unit": "ft",
+     "value": 13.200000000000001,
+     "decimals": 2,
+     "exact": 13.200000000000001
+    },
+    {
+     "code": "wire_ft_w2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per unit, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Route length, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Wire waste and service loop (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "8.5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "9.35"
+      }
+     ],
+     "unit": "ft",
+     "value": 9.350000000000001,
+     "decimals": 2,
+     "exact": 9.350000000000001
+    },
+    {
+     "code": "wire_week_w2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per week, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "9.35"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "37.4"
+      }
+     ],
+     "unit": "ft",
+     "value": 37.400000000000006,
+     "decimals": 2,
+     "exact": 37.400000000000006
+    },
+    {
+     "code": "wire_ft_w3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per unit, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Route length, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Wire waste and service loop (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "13.2"
+      }
+     ],
+     "unit": "ft",
+     "value": 13.200000000000001,
+     "decimals": 2,
+     "exact": 13.200000000000001
+    },
+    {
+     "code": "wire_week_w3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per week, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Demand (units per week)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "13.2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "52.8"
+      }
+     ],
+     "unit": "ft",
+     "value": 52.800000000000004,
+     "decimals": 2,
+     "exact": 52.800000000000004
+    },
+    {
+     "code": "wire_total",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Wire per unit, all gauges (ft)"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3.3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "9.35"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "13.2"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "25.85"
+      }
+     ],
+     "unit": "ft",
+     "value": 25.85,
+     "decimals": 2,
+     "exact": 25.85
+    }
+   ]
+  },
+  {
+   "key": "material",
+   "title": "Terminals",
+   "ref": "terminals",
+   "result": "14 pc",
+   "formulas": [
+    {
+     "code": "term_qty_t1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-14"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire ends with FERR-14"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Spare terminals per type"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "3"
+      }
+     ],
+     "unit": "pc",
+     "value": 3.0,
+     "decimals": null,
+     "exact": 3.0
+    },
+    {
+     "code": "term_qty_t2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-18"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire ends with FERR-18"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Spare terminals per type"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "6"
+      }
+     ],
+     "unit": "pc",
+     "value": 6.0,
+     "decimals": null,
+     "exact": 6.0
+    },
+    {
+     "code": "term_qty_t3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-10-10"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire ends with RING-10-10"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Spare terminals per type"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "2"
+      }
+     ],
+     "unit": "pc",
+     "value": 2.0,
+     "decimals": null,
+     "exact": 2.0
+    },
+    {
+     "code": "term_qty_t4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-14-8"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire ends with RING-14-8"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Spare terminals per type"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "3"
+      }
+     ],
+     "unit": "pc",
+     "value": 3.0,
+     "decimals": null,
+     "exact": 3.0
+    },
+    {
+     "code": "terms_total",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Terminals per unit, all types"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-14"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-18"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-10-10"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-14-8"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "14"
+      }
+     ],
+     "unit": "pc",
+     "value": 14.0,
+     "decimals": null,
+     "exact": 14.0
+    }
+   ]
+  },
+  {
+   "key": "material",
+   "title": "Tie wraps",
+   "ref": "ties",
+   "result": "69 pc",
+   "formulas": [
+    {
+     "code": "ties_waste",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Tie wraps with waste"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps applied"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "One"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "name",
+       "text": "Tie waste (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "62"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + (("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "68.2"
+      }
+     ],
+     "unit": "pc",
+     "value": 68.2,
+     "decimals": 2,
+     "exact": 68.2
+    },
+    {
+     "code": "ties_size_z1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, medium"
+      },
+      {
+       "type": "text",
+       "text": " = round up of ((("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps with waste"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Share of tie wraps, medium (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up of ((("
+      },
+      {
+       "type": "number",
+       "text": "68.2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "41"
+      }
+     ],
+     "unit": "pc",
+     "value": 41,
+     "decimals": 0,
+     "exact": 41
+    },
+    {
+     "code": "ties_size_z2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, small"
+      },
+      {
+       "type": "text",
+       "text": " = round up of ((("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps with waste"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Share of tie wraps, small (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up of ((("
+      },
+      {
+       "type": "number",
+       "text": "68.2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "35"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "24"
+      }
+     ],
+     "unit": "pc",
+     "value": 24,
+     "decimals": 0,
+     "exact": 24
+    },
+    {
+     "code": "ties_size_z3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, long"
+      },
+      {
+       "type": "text",
+       "text": " = round up of ((("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps with waste"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "name",
+       "text": "Share of tie wraps, long (%)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Percent"
+      },
+      {
+       "type": "text",
+       "text": "))))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= round up of ((("
+      },
+      {
+       "type": "number",
+       "text": "68.2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 (("
+      },
+      {
+       "type": "number",
+       "text": "5"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "100"
+      },
+      {
+       "type": "text",
+       "text": ")))) = "
+      },
+      {
+       "type": "number",
+       "text": "4"
+      }
+     ],
+     "unit": "pc",
+     "value": 4,
+     "decimals": 0,
+     "exact": 4
+    },
+    {
+     "code": "ties_total",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, all sizes"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, medium"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, small"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, long"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "41"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "24"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "69"
+      }
+     ],
+     "unit": "pc",
+     "value": 69,
+     "decimals": null,
+     "exact": 69
+    }
+   ]
+  },
+  {
+   "key": "cost",
+   "title": "Labor cost",
+   "ref": "labor_cost",
+   "result": "45",
+   "formulas": [
+    {
+     "code": "labor_cost_a_a1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Labor rate, Engineering"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "88.6305"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "17.73"
+      }
+     ],
+     "unit": "",
+     "value": 17.726099999999995,
+     "decimals": 2,
+     "exact": 17.726099999999995
+    },
+    {
+     "code": "labor_cost_a_a2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Labor rate, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "78.7049"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "15.74"
+      }
+     ],
+     "unit": "",
+     "value": 15.740969999999997,
+     "decimals": 2,
+     "exact": 15.740969999999997
+    },
+    {
+     "code": "labor_cost_a_a3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": " = ((("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "name",
+       "text": "Minutes per hour"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Labor rate, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= ((("
+      },
+      {
+       "type": "number",
+       "text": "57.6591"
+      },
+      {
+       "type": "text",
+       "text": ") \u00f7 ("
+      },
+      {
+       "type": "number",
+       "text": "60"
+      },
+      {
+       "type": "text",
+       "text": ")) \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "12"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "11.53"
+      }
+     ],
+     "unit": "",
+     "value": 11.531818199999998,
+     "decimals": 2,
+     "exact": 11.531818199999998
+    },
+    {
+     "code": "labor_cost",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Labor cost per unit"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Engineering"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Formboard area"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Labor cost per unit, Panel area"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "17.73"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "15.74"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "11.53"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "45"
+      }
+     ],
+     "unit": "",
+     "value": 44.99888819999999,
+     "decimals": 2,
+     "exact": 44.99888819999999
+    }
+   ]
+  },
+  {
+   "key": "cost",
+   "title": "Material cost",
+   "ref": "material_cost",
+   "result": "22.99",
+   "formulas": [
+    {
+     "code": "mat_cost_i_m1",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 10 AWG"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 10 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per ft, Wire, 10 AWG"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3.3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.33"
+      }
+     ],
+     "unit": "",
+     "value": 0.33000000000000007,
+     "decimals": 4,
+     "exact": 0.33000000000000007
+    },
+    {
+     "code": "mat_cost_i_m2",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 14 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per ft, Wire, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "9.35"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.935"
+      }
+     ],
+     "unit": "",
+     "value": 0.9350000000000002,
+     "decimals": 4,
+     "exact": 0.9350000000000002
+    },
+    {
+     "code": "mat_cost_i_m3",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Wire per unit, 18 AWG (ft)"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per ft, Wire, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "13.2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1.32"
+      }
+     ],
+     "unit": "",
+     "value": 1.3200000000000003,
+     "decimals": 4,
+     "exact": 1.3200000000000003
+    },
+    {
+     "code": "mat_cost_i_m4",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ferrule, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-14"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Ferrule, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.3"
+      }
+     ],
+     "unit": "",
+     "value": 0.30000000000000004,
+     "decimals": 4,
+     "exact": 0.30000000000000004
+    },
+    {
+     "code": "mat_cost_i_m5",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ferrule, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, FERR-18"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Ferrule, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "6"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.6"
+      }
+     ],
+     "unit": "",
+     "value": 0.6000000000000001,
+     "decimals": 4,
+     "exact": 0.6000000000000001
+    },
+    {
+     "code": "mat_cost_i_m6",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ring terminal, 12-10 AWG, #10 stud"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-10-10"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Ring terminal, 12-10 AWG, #10 stud"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "2"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      }
+     ],
+     "unit": "",
+     "value": 0.2,
+     "decimals": 4,
+     "exact": 0.2
+    },
+    {
+     "code": "mat_cost_i_m7",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ring terminal, 16-14 AWG, #8 stud"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Terminals per unit, RING-14-8"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Ring terminal, 16-14 AWG, #8 stud"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "3"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.3"
+      }
+     ],
+     "unit": "",
+     "value": 0.30000000000000004,
+     "decimals": 4,
+     "exact": 0.30000000000000004
+    },
+    {
+     "code": "mat_cost_i_m8",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, medium"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, medium"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Tie wrap, medium"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "41"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "4.1"
+      }
+     ],
+     "unit": "",
+     "value": 4.1000000000000005,
+     "decimals": 4,
+     "exact": 4.1000000000000005
+    },
+    {
+     "code": "mat_cost_i_m9",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, small"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, small"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Tie wrap, small"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "24"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "2.4"
+      }
+     ],
+     "unit": "",
+     "value": 2.4000000000000004,
+     "decimals": 4,
+     "exact": 2.4000000000000004
+    },
+    {
+     "code": "mat_cost_i_m10",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, long"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tie wraps per unit, long"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Tie wrap, long"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "4"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.4"
+      }
+     ],
+     "unit": "",
+     "value": 0.4,
+     "decimals": 4,
+     "exact": 0.4
+    },
+    {
+     "code": "mat_cost_i_m11",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tape"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Tape per unit"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per roll, Tape"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1"
+      }
+     ],
+     "unit": "",
+     "value": 1.0,
+     "decimals": 4,
+     "exact": 1.0
+    },
+    {
+     "code": "mat_cost_i_m12",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, ID tag"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "ID tag per unit"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, ID tag"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      }
+     ],
+     "unit": "",
+     "value": 0.1,
+     "decimals": 4,
+     "exact": 0.1
+    },
+    {
+     "code": "mat_cost_i_m13",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Carton"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Carton per unit"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Carton"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "1"
+      }
+     ],
+     "unit": "",
+     "value": 1.0,
+     "decimals": 4,
+     "exact": 1.0
+    },
+    {
+     "code": "mat_cost_i_m14",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit, Pallet"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Pallet per unit"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "name",
+       "text": "Price per pc, Pallet"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") \u00d7 ("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "10"
+      }
+     ],
+     "unit": "",
+     "value": 10.0,
+     "decimals": 4,
+     "exact": 10.0
+    },
+    {
+     "code": "material_cost",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Material cost per unit"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 10 AWG"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Wire, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ferrule, 14 AWG"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ferrule, 18 AWG"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ring terminal, 12-10 AWG, #10 stud"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Ring terminal, 16-14 AWG, #8 stud"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, medium"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, small"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tie wrap, long"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Tape"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, ID tag"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Carton"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit, Pallet"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "0.33"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.935"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1.32"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.6"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.2"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.3"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "4.1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "2.4"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.4"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "0.1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "1"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "10"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "22.99"
+      }
+     ],
+     "unit": "",
+     "value": 22.985000000000003,
+     "decimals": 2,
+     "exact": 22.985000000000003
+    }
+   ]
+  },
+  {
+   "key": "cost",
+   "title": "Cost per unit",
+   "ref": "cost",
+   "result": "67.98",
+   "formulas": [
+    {
+     "code": "unit_cost",
+     "formula": [
+      {
+       "type": "name",
+       "text": "Cost per unit"
+      },
+      {
+       "type": "text",
+       "text": " = (("
+      },
+      {
+       "type": "name",
+       "text": "Labor cost per unit"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "name",
+       "text": "Material cost per unit"
+      },
+      {
+       "type": "text",
+       "text": "))"
+      }
+     ],
+     "values": [
+      {
+       "type": "text",
+       "text": "= (("
+      },
+      {
+       "type": "number",
+       "text": "45"
+      },
+      {
+       "type": "text",
+       "text": ") + ("
+      },
+      {
+       "type": "number",
+       "text": "22.99"
+      },
+      {
+       "type": "text",
+       "text": ")) = "
+      },
+      {
+       "type": "number",
+       "text": "67.98"
+      }
+     ],
+     "unit": "",
+     "value": 67.9838882,
+     "decimals": 2,
+     "exact": 67.9838882
+    }
+   ]
+  }
+ ]
+}

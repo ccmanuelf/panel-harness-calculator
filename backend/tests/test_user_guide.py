@@ -1,0 +1,145 @@
+"""The worked examples in the User Guide pass as tests, read from the guide text in both languages.
+
+Each ```example block is parsed, run through the engine with the seed settings, and every "Expect" line is compared
+to the result to the decimals the guide shows (tolerance: half a unit in the last decimal shown). The examples after
+the "For PowerUser and Admin" heading are the PowerUser guide's, which only PowerUser and Admin see."""
+
+import re
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+
+from app import mathview
+from app.engine.calc import calculate
+from app.engine.wirelist import parse_text
+from app.settings_store import seed_settings
+
+ROOT = Path(__file__).resolve().parents[2]
+GUIDES = {lang: ROOT / "frontend" / "src" / "guide" / f"{lang}.md" for lang in ("en", "es")}
+LISTS = {"example": ROOT / "examples" / "example-wire-list.csv",
+         "sample": ROOT / "examples" / "sample-control-cabinet.csv"}
+POWER = {"en": "## For PowerUser and Admin", "es": "## Para Usuario avanzado y Administrador"}
+
+KEYS = {
+    "en": {"Wire list": "list", "Method": "method", "Demand": "demand", "People per area": "people",
+           "Estimated elevations": "elevations", "Expect": "expect"},
+    "es": {"Lista de cables": "list", "Método": "method", "Demanda": "demand", "Personas por área": "people",
+           "Elevaciones estimadas": "elevations", "Esperado": "expect"},
+}
+VALUES = {"en": {"example": "example", "sample": "sample", "formboard": "formboard", "point-to-point": "point_to_point"},
+          "es": {"ejemplo": "example", "muestra": "sample", "formboard": "formboard", "punto a punto": "point_to_point"}}
+EXPECT = {
+    "en": {"minutes per unit": "total", "engineering minutes": "min:Engineering",
+           "formboard area minutes": "min:Formboard area", "panel area minutes": "min:Panel area",
+           "formboard area units a week": "upw:Formboard area", "panel area units a week": "upw:Panel area",
+           "units a week at the limit": "limit", "formboard area people needed": "need:Formboard area",
+           "wire per unit": "wire", "terminals per unit": "terms", "tie wraps per unit": "ties",
+           "labor cost per unit": "labor_cost", "material cost per unit": "material_cost",
+           "cost per unit": "unit_cost"},
+    "es": {"minutos por unidad": "total", "minutos de ingeniería": "min:Engineering",
+           "minutos del área de formboard": "min:Formboard area", "minutos del área de panel": "min:Panel area",
+           "unidades por semana del área de formboard": "upw:Formboard area",
+           "unidades por semana del área de panel": "upw:Panel area",
+           "unidades por semana en el límite": "limit",
+           "personas necesarias en el área de formboard": "need:Formboard area",
+           "cable por unidad": "wire", "terminales por unidad": "terms", "cinchos por unidad": "ties",
+           "costo de mano de obra por unidad": "labor_cost", "costo de material por unidad": "material_cost",
+           "costo por unidad": "unit_cost"},
+}
+
+
+def blocks(text: str) -> list[str]:
+    return re.findall(r"^```example\n(.*?)^```$", text, flags=re.S | re.M)
+
+
+def parse(block: str, lang: str) -> tuple[dict, list[tuple[str, str]]]:
+    run = {"list": "example", "method": "formboard", "demand": 1.0, "people": 1, "elevations": None}
+    expects = []
+    for line in block.strip().splitlines():
+        label, value = (s.strip() for s in line.split(":", 1))
+        head = next((k for k in KEYS[lang] if label == k or label.startswith(k + " ")), None)
+        if head is None:
+            raise ValueError(f"unknown line {line!r}")
+        key = KEYS[lang][head]
+        if key == "expect":
+            expects.append((EXPECT[lang][label[len(head):].strip()], value.split()[0]))
+        elif key in ("list", "method"):
+            run[key] = VALUES[lang][value]
+        else:
+            run[key] = float(value)
+    return run, expects
+
+
+def actual(r: dict, what: str) -> float:
+    areas = {a["area"]: a for a in r["areas"]}
+    v = mathview.values(r, "en", "us", True)
+    kind, _, area = what.partition(":")
+    return {
+        "total": lambda: r["total_minutes"],
+        "min": lambda: areas[area]["minutes"],
+        "upw": lambda: areas[area]["units_per_week"],
+        "need": lambda: areas[area]["headcount_needed"],
+        "limit": lambda: v["limit_units"],
+        "wire": lambda: v["wire_total"],
+        "terms": lambda: v["terms_total"],
+        "ties": lambda: sum(x for k, x in v.items() if k.startswith("ties_size_")),
+        "labor_cost": lambda: v["labor_cost"],
+        "material_cost": lambda: v["material_cost"],
+        "unit_cost": lambda: v["unit_cost"],
+    }[kind]()
+
+
+def check(block: str, lang: str) -> None:
+    run, expects = parse(block, lang)
+    assert expects, "an example needs at least one Expect line"
+    s = seed_settings()
+    s["method_by_product"]["value"]["standard"] = run["method"]
+    areas = set(s["area_map"]["value"][run["method"]].values())
+    r = calculate(parse_text(LISTS[run["list"]].read_text()), s, product_type="standard", demand=run["demand"],
+                  plan_year=2027, labeling="customer_file", cutting="manual",
+                  headcount={a: run["people"] for a in areas}, estimated_elevations=run["elevations"])
+    for what, number in expects:
+        exponent = Decimal(number).as_tuple().exponent
+        tolerance = 0.5 * 10 ** exponent if isinstance(exponent, int) and exponent < 0 else 0
+        value = actual(r, what)
+        assert value == pytest.approx(float(number), abs=tolerance + 1e-12), f"{lang}: {what} {value} vs {number}"
+
+
+EXAMPLES = [(lang, i, b) for lang, path in GUIDES.items() for i, b in enumerate(blocks(path.read_text()))]
+
+
+@pytest.mark.parametrize(("lang", "index", "block"), EXAMPLES, ids=[f"{lang}-{i + 1}" for lang, i, _ in EXAMPLES])
+def test_guide_example_matches_the_engine(lang: str, index: int, block: str) -> None:
+    check(block, lang)
+
+
+def test_both_guides_carry_the_same_examples() -> None:
+    en, es = (blocks(GUIDES[lang].read_text()) for lang in ("en", "es"))
+    assert len(en) == len(es) == 6
+    numbers = re.compile(r"\d+(?:\.\d+)?")
+    for a, b in zip(en, es, strict=True):
+        assert numbers.findall(a) == numbers.findall(b)
+
+
+def test_the_poweruser_part_has_its_own_worked_examples() -> None:
+    for lang, path in GUIDES.items():
+        text = path.read_text()
+        assert text.count(POWER[lang]) == 1, lang
+        power = text.split(POWER[lang], 1)[1]
+        assert len(blocks(power)) == 2 and "cost" in blocks(power)[0].lower(), lang
+
+
+def test_an_altered_example_fails() -> None:
+    block = blocks(GUIDES["en"].read_text())[1].replace("29.81", "29.91")
+    with pytest.raises(AssertionError):
+        check(block, "en")
+
+
+def test_each_section_stays_short() -> None:
+    """About 150 words per feature, worked examples not counted (CLAUDE.md, User Guide)."""
+    for lang, path in GUIDES.items():
+        text = re.sub(r"```example\n.*?```", "", path.read_text(), flags=re.S)
+        for section in re.split(r"^## ", text, flags=re.M)[1:]:
+            title, _, body = section.partition("\n")
+            assert len(body.split()) <= 200, (lang, title, len(body.split()))

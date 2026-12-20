@@ -1,44 +1,44 @@
-# Calculator conventions note v1.1
+# Calculator conventions note v1.3
 
-2026-12-16 · Manuel Campos
+*Public copy of the master note. Five changes from the master: the foundation repository is not named, where the private check is kept is written as "a private place outside every repository", the review the word list came from is not named, where the settled lists live is written as "a project folder outside the repositories", and the byline matches the README's author line.*
 
-This is the public copy of the note. It leaves out where the owner keeps private files; every rule is the same.
+Dec 16, 2026 · Manuel Campos, built with Claude Code
 
 ## 1. Purpose and how to read this note
 
-【M】 Four calculators (thread consumption, embroidery, cutting room, panel board harness) are each their own repo, work standalone, and can be connected later to a core app such as a sequence builder, layout builder, VSM builder or simulator (Dec 16). They share no code.
+【M】 Four calculators (thread consumption, embroidery, cutting room, panel board harness) are each their own repo, work standalone, get their own LinkedIn post, and can be connected later to a core app such as the Sequence builder, Layout builder, VSM builder or Simulator (Dec 16). They share no code.
 
-【M】 Every calculator serves BOM usage or capacity planning (CRP) (Dec 14). The aim, in the owner's words: “not intended to be perfect, exact neither the whole truth but a very good approach for realistic estimates as long as these are flexible to be configurable, starting by good default values.”
+【M】 Every calculator serves BOM usage or capacity planning (CRP) (Dec 14). The aim, in your words: “not intended to be perfect, exact neither the whole truth but a very good approach for realistic estimates as long as these are flexible to be configurable, starting by good default values.”
 
-All four are built on the owner's app foundation: the app template (`CLAUDE.md`, `SPEC.md`), the web starter, the visual standard, the publication check, the Done means block and the docs-sources rule. This note does not repeat what those set. It adds only what the four calculators share. Where a calculator rule may clash with the foundation, it is a question in section 9.
+All four are built on the owner's foundation repository: the app template (`CLAUDE.md`, `SPEC.md`), the web starter, the visual standard, the publication check, the Done means block and the docs-sources rule. This note does not repeat what those set. It adds only what the four calculators share. Where a calculator rule may clash with the foundation, it is a question in section 10.
 
-【M】 The foundation’s rules are read by their scope and purpose, not word by word. Where a rule’s fit to the calculators is unclear, it goes to section 9 as a question rather than being assumed from its wording (Dec 16).
+【M】 The foundation’s rules are read by their scope and purpose, not word by word. Where a rule’s fit to the calculators is unclear, it goes to section 10 as a question rather than being assumed from its wording (Dec 16).
 
 Marks, the same as the SPEC template’s:
 
-- **【M】** the owner decided it, with the date, and the spec section that records it where one does.
-- **【C】** a proposal. It stays open until the owner says yes, no or changes it.
+- **【M】** you decided it, with the date, and the spec section that records it where one does.
+- **【C】** my proposal. It stays open until you say yes, no or change it.
 - Spec names: **Emb** embroidery, **Thr** thread, **Cut** cutting room, **Har** harness.
 
-Not covered here: a sharing model (owners, shared database, override requests) and the integration deep-dive. Both stay held until each app is defined.
+Not covered here: the sharing model you brainstormed on Dec 15 (owners, shared database, override requests) and the integration deep-dive. Both stay held until each app is defined.
 
 ## 2. Note version, and how a repo says which one it follows
 
-- 【C】 The note’s version is two numbers, major.minor. This is 1.1; 1.0 was approved on Dec 16.
+- 【C】 The note’s version is two numbers, major.minor. This is 1.3; 1.0 was approved on Dec 16.
 - 【C】 A minor step adds or re-words a rule without making any repo wrong. A major step makes a repo out of date, for example a renamed field in the hand-off file (section 6).
-- 【C】 The master copy is kept next to the app template, so a new calculator starts from the latest one. Each calculator repo keeps a copy as `docs/CONVENTIONS.md`.
-- 【C】 A repo names the version it follows in three places: the first line of its copy, its SPEC’s *Stack and deployment* section (“Follows Calculator conventions note v1.1”), and the `conventions_version` field of every hand-off file it writes.
-- 【C】 A repo that needs to differ from the note lists the difference in its SPEC’s *Open questions*, in the template’s line format, until the owner decides.
+- 【C】 The master copy lives in the owner's foundation repository, next to the app template, so a new calculator starts from the latest one. Each calculator repo keeps a word-for-word copy as `docs/CONVENTIONS.md`.
+- 【C】 A repo names the version it follows in three places: the first line of its copy, its SPEC’s *Stack and deployment* section (“Follows Calculator conventions note v1.3”), and the `conventions_version` field of every hand-off file it writes.
+- 【C】 A repo that needs to differ from the note lists the difference in its SPEC’s *Open questions*, in the template’s line format, until you decide.
 - 【C】 Changes go to the note first, then to each repo’s copy in that repo’s own pull request. No repo copy runs ahead of the master.
 
-Changes: v0.2 (Dec 16) recorded the answers to questions 1 to 10 and 12 to 14. v0.3 (Dec 16) records question 11 (units) and closes all 14 questions. 1.0 (Dec 16): approved, with every 【C】 proposal accepted. 1.1 (Dec 16): the private check moves to one unshared private folder.
+Changes: v0.2 (Dec 16) recorded your answers to questions 1 to 10 and 12 to 14. v0.3 (Dec 16) records question 11 (units), closes all 14 questions, and moves where the specs differ and what each spec must change to the second tab, which the repos do not copy. 1.0 (Dec 16): approved, with every 【C】 proposal accepted. 1.1 (Dec 16): the private check moves to a private place outside every repository. 1.2 (Dec 18): adds section 9, settled decisions. 1.3 (Dec 19): adds how results show their logic, in section 8.
 
 ## 3. Roles
 
 【M】 The same four account roles as the layout builder: Creator, Reader, PowerUser and Admin. Job titles stay separate from account roles (Dec 14; Emb 2.0, Thr 2, Cut tiers table, Har roles).
 
 | Role | What it does |
-|---|---|
+| --- | --- |
 | Reader | Views results. |
 | Creator | Enters inputs and runs the calculation. |
 | PowerUser | Everything above, plus changes settings, lists, rates and costs. |
@@ -52,8 +52,8 @@ Changes: v0.2 (Dec 16) recorded the answers to questions 1 to 10 and 12 to 14. v
 **The tiers**
 
 - 【M】 Everyday users (Creator, Reader) work with inputs and results. Configurators (PowerUser, Admin) see and change settings (Dec 14).
-- 【M】 Only PowerUser and Admin see or change rates and costs. Everyone else runs on them as hidden defaults (Dec 14).
-- 【M】 Non-cost settings are shown read-only to Creator and Reader (Dec 15).
+- 【M】 Only PowerUser and Admin see or change rates and costs. Everyone else runs on them as hidden defaults (Dec 14, 5:46 PM).
+- 【M】 Non-cost settings are shown read-only to Creator and Reader (Dec 15, 7:09 PM).
 - 【M】 Choices an everyday user makes for one run are inputs, not settings: Cut’s site profile, overproduction, ticketing mode, optimise and horizon; Har’s labeling method and wire cutting method per job; Thr’s per-operation density or thickness and a measured ratio, used for that run only until a PowerUser or Admin approves it into the library (Thr N6). 【M】 One-run changes are split by role: everyday users change only these listed run choices; PowerUser and Admin may change any setting for one run, and the result marks it (Dec 16, question 4). Cut’s “one-run overrides marked” line refers to configurators only.
 
 **How defaults are stored**
@@ -81,22 +81,22 @@ Changes: v0.2 (Dec 16) recorded the answers to questions 1 to 10 and 12 to 14. v
 
 ## 5. Private values, and where the private check lives
 
-- 【M】 The public repo carries logic, formulas and time standards under generic names, flat round placeholder rates (such as $10 or $12) and made-up example orders. Real rates, costs, the owner's workbooks and real orders never enter a public repo; they are used only as the private pass-bar check (Dec 16; Emb, Thr, Cut and Har each say this in their own words).
-- 【M】 Everyday users’ views and exports carry no rate or cost column (Dec 14; Emb, Cut and Har say it for exports, Thr for cost).
-- 【M】 The app template’s publication check runs once per pull request, before its first push. Its purpose is to stop fabricated data and assumptions with no logic, reasoning or backing. All four calculators started from the owner's reference data, not from an idea alone, and their values carry source tags, so they meet that purpose with no special line in the specs (Dec 16, question 10).
+- 【M】 The public repo carries logic, formulas and time standards under generic names, flat round placeholder rates (such as $10 or $12) and made-up example orders. Real rates, costs, your workbooks and real orders never enter a public repo; they are used only as the private pass-bar check (Dec 16; Emb, Thr, Cut and Har each say this in their own words).
+- 【M】 Everyday users’ views and exports carry no rate or cost column (your Dec 14 rule; Emb, Cut and Har say it for exports, Thr for cost).
+- 【M】 The app template’s publication check runs once per pull request, before its first push. Its purpose is to stop fabricated data and assumptions with no logic, reasoning or backing. All four calculators started from your reference data, not from an idea alone, and their values carry source tags that point to that basis, so they meet that purpose with no special line in the specs (Dec 16, question 10).
 
 【C】 What the calculators add on top:
 
-- **One private place for all four.** 【M】 An unshared private folder, one subfolder per calculator, holding the real values and their known answers, outside every repository (Dec 16, question 3, changed in 1.1).
+- **One private place for all four.** 【M】 A private place outside every repository, one subfolder per calculator, holding the real values and their known answers, never in the foundation repository, whose “No employer data, ever” rule stays as is (Dec 16, question 3, changed in 1.1). The specs had named three places: “his private files” (Emb), “a private repository” (Cut), and a project file outside the public repo (Har).
 - **The same test, two sets of numbers.** The public repo’s known-answer test runs on the made-up example. The private check runs the same code against the real values, from the private place, and is never committed.
-- **A pre-push scan with a private word list**: a list of names that must never appear (company, client, people, internal hosts), kept in the same private folder, outside every repo. The scan fails if the list is missing, and its findings never print the matched words.
+- **A pre-push scan with a private word list**: a list of names that must never appear (company, client, people, internal hosts), kept in the same private place, outside every repo. The scan fails if the list is missing, and its findings never print the matched words.
 
 【C】 Safeguards for the private folder:
 
 - It is never copied into any calculator repo, in whole or in part.
 - The private check reads it by path from outside the public repo.
 - The pre-push scan also blocks any file that comes from that folder.
-- The folder is never shared, and nothing from it goes into any repository.
+- The private place is never shared, and nothing from it goes into the foundation repository or any other repo.
 
 ## 6. The hand-off file
 
@@ -111,7 +111,7 @@ An example, with made-up values:
 ```json
 {
   "format_version": 1,
-  "conventions_version": "1.1",
+  "conventions_version": "1.3",
   "calculator": "cutting-room",
   "app_version": "0.3.0",
   "purpose": "crp",
@@ -145,7 +145,7 @@ An example, with made-up values:
 - 【C】 One spelling for words in all four: US English (Thr writes “meters”, Emb writes “metres”). This is wording only.
 - 【C】 A number never appears without its unit. Time standards are in minutes; capacity is in output units, with hours as the working detail (section 4).
 - 【M】 Lengths show in yards and inches by default, with a metric switch. The math converts inside, so published metric standards (such as thread ratios in cm per cm of seam) still work. Thread consumption results stay in LB (Dec 15 and Dec 16, question 11).
-- 【C】 The harness keeps wire in feet, the unit wire lists are usually issued in; the metric switch shows meters.
+- 【C】 The harness keeps wire in feet, the unit its sheets issue wire in; the metric switch shows meters.
 
 ## 8. Other rules common to all four
 
@@ -162,6 +162,35 @@ The template already sets the Definition of done (no orphans, tests through the 
 - 【C】 Default hours per week for capacity: the legal maximum in Mexico for the plan year (Har). The cutting room needs the same setting.
 - 【M】 Each app picks its own port pair, as the web starter asks: 8711 to 8714 for the backends and 5711 to 5714 for the pages, so all four run side by side (Dec 16, question 13).
 
-## 9. Questions, all decided Dec 16
+**How results show their logic**
+
+- 【M】 Each result shows the logic behind it, not only the values, as named formulas written so that no reader has to remember operator order (Dec 19).
+- 【M】 Parentheses go around every group that is evaluated first, including ones that are not strictly needed. Numerators and denominators are bracketed: (a + b) / (c + d), never a + b / c + d.
+- 【M】 Long formulas are split into named steps, each reusing the name from the step before: total = (a + b) × c, then rate = (total) / (d).
+- 【M】 On screen the names are plain words, such as “Marker length (yd)”, and a second line under each formula shows the run’s numbers plugged in, so anyone can redo the result by hand.
+- 【M】 In the XLSX export the names are in code style, such as marker_length_yd, and the cells hold live formulas.
+
+For example, spreading in the cutting room calculator:
+
+```
+spread_minutes_per_ply = (fixed_minutes_per_ply) + ((marker_length_yd) × (travel_minutes_per_yd))
+spreading_minutes = (spread_minutes_per_ply) × (number_of_plies)
+```
+
+## 9. Settled decisions
+
+【M】 Every calculator keeps a short settled-decisions list beside its spec, and one shared list covers what all four share. One line per decision: what we decided, why, and when. No private values (Dec 18).
+
+- 【M】 Builders and reviewers read the lists before they change or rank anything, and every review brief opens with “read the settled list first”.
+- 【M】 Each rule, spec line or standard is judged by its purpose, not its exact words.
+- 【M】 A finding that conflicts with a settled decision is listed under “Settled” in the review, not ranked as a fault.
+- 【M】 When it is unclear whether something is a rule or a thought, ask.
+- 【C】 Accessibility, focus, contrast and wrong numbers are always faults; no settled line covers them.
+- 【C】 A new decision goes on its list the day it is made, with the date. When a list and its spec disagree, the list is the newer record and the spec catches up at its next update.
+- 【C】 The lists live in a project folder outside the repositories for now. When a repo is built it keeps a copy as docs/SETTLED.md; the lists hold no private values or company names, so they can be public.
+
+## 10. Questions, all decided Dec 16
 
 All 14 questions were decided on Dec 16. Each decision is marked 【M】 with its question number in the section that holds its rule, so the list is not repeated here.
+
+Where the four specs differ, and what each must change to match this note: Spec differences and changes

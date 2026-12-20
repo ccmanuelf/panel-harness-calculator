@@ -103,8 +103,13 @@ time for the same inputs and settings version.
 | AC8 | A list in meters gives the same answer as the same list in feet; the metric switch shows wire in meters | `test_engine.py` (meters read as feet × 0.3048), `test_metric_switch_shows_wire_in_meters`; e2e |
 | AC9 | The last inputs come back on the next visit | e2e `calculator.spec.ts` |
 | AC10 | The minutes per panel on screen and in every export come from one calculation, the saved result; the hand-off file's work minutes add up to it | `test_configurators_see_costs_but_the_hand_off_file_never_does` |
-| AC11 | The guide's worked example is what the code gives, in both languages | `test_guide.py` |
+| AC11 | Every worked example in the User Guide is what the code gives, in both languages, the PowerUser part included | `test_user_guide.py` |
 | AC12 | The private check passes all four of the owner's cases | `backend/scripts/private_check.py`, run outside the repo |
+| AC13 | Every formula in the math view, worked from its named values, lands on the engine's figure at full precision; every group sits in brackets | `test_mathview.py` |
+| AC14 | Only the wire list is required; every blank input takes "Defaults for a run" and the result, the page and the reports name it | `test_api.py`, `test_report.py`; e2e `calculator.spec.ts` |
+| AC15 | The PDF opens on a cover of one line per answer linked to sections that stand alone, then the full tables; the XLSX math is live formulas on named cells, and a spreadsheet program lands on the page's numbers | `test_report.py` (LibreOffice recalculation) |
+| AC16 | The page opens on the sample; its note changes to the configurable-system line after any change | e2e `calculator.spec.ts`; `sample.test.ts` |
+| AC17 | Save reads "Saved" and stays off until something changes; at 390 px wide nothing scrolls sideways; "See the math" lands below the sticky bar | e2e `calculator.spec.ts` |
 
 ## Known-answer checks
 
@@ -140,7 +145,7 @@ the formboard method; live links to other apps (version 1 links are files); one 
 
 ## Stack and deployment
 
-Follows Calculator conventions note v1.1.
+Follows Calculator conventions note v1.3 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
 Delivery rung: 1 user space, no admin.
 Licence: MIT (D8).
 Interface language: English and Spanish, switchable on screen. Backend messages and step names are in English.
@@ -174,6 +179,18 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 - D15 A setting of the right kind that the rules can't use (a zero divisor, a missing entry) stops the run with a
   plain message instead of an error page.
 
+- D16 (Dec 19 rebuild) When a run stops because its product type has no method, a PowerUser or Admin picks the method
+  on the Run screen; the pick saves a settings version with a note. There is still no default method (S1).
+- D17 (Dec 19 rebuild) Only the wire list is required. A new setting, "Defaults for a run", fills blank fields: one
+  unit a week, one person per area, the first product type and the first labeling and cutting methods; the plan year
+  is the current year. The result lists every value that came from there.
+- D18 (Dec 19 rebuild) The report sections are capacity, labor per unit, material per unit, and cost per unit (labor
+  plus material) for PowerUser and Admin. The answer is units a week at the limiting area.
+- D19 (Dec 19 rebuild) A table setting that differs from its default is listed in the reports one changed entry per
+  row, by its path, instead of the whole table twice.
+- D20 (Dec 19 rebuild) Shown numbers round the way a spreadsheet does (the value read to 15 significant digits, halves
+  away from zero), so the page, the math, the PDF and a recalculated XLSX agree to the last digit shown.
+
 ## Open questions
 
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
@@ -188,4 +205,5 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 ## Approval
 
 Approved on 2026-12-16 by the owner's recorded approval of the spec (revision 22) and the conventions note v1.1.
-Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building.
+Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building; D16 to D20, recorded in
+the Dec 19 rebuild onto the shared foundation, which the owner approved on 2026-12-19.

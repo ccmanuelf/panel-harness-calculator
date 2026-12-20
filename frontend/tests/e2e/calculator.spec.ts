@@ -1,97 +1,354 @@
+import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
-// The made-up wire list the README and the backend's known-answer tests use. Its hand-worked answer, with the inputs
-// below, is 224.994441 minutes per panel, and the formboard area limits capacity (backend/tests/test_engine.py).
-const example = readFileSync(fileURLToPath(new URL('../../../examples/example-wire-list.csv', import.meta.url)), 'utf-8')
+// The calculator through its real wiring: the page, the API, the engine and the SQLite file, started by
+// playwright.config.ts on a database of its own. The worked example is the User Guide's first one: the made-up list
+// examples/example-wire-list.csv, formboard, 4 units a week, one person per area, 2 estimated elevations.
+// Tests share that database, so none relies on what another saved: each starts from the sample or from its own inputs.
 
-test.describe.configure({ mode: 'serial' })
+const EXAMPLE = readFileSync(fileURLToPath(new URL('../../../examples/example-wire-list.csv', import.meta.url)), 'utf8')
 
-async function fillRun(page: import('@playwright/test').Page, name: string) {
-  await page.goto('/')
-  await page.getByTestId('run-name').fill(name)
-  await page.getByTestId('product-type').selectOption('standard')
-  await page.getByTestId('demand').fill('4')
-  await page.getByTestId('plan-year').fill('2027')
-  for (const area of ['Engineering', 'Formboard area', 'Panel area'])
-    await page.getByTestId(`headcount-${area}`).fill('1')
-  await page.getByTestId('elevations').fill('2')
-  await page.getByTestId('labeling').selectOption('customer_file')
-  await page.getByTestId('cutting').selectOption('manual')
-  await page.getByTestId('wire-text').fill(example)
+// Spec S1: no product type has a default method, so a run stops until one is set. The tests set it for the standard
+// panel through the API, as a PowerUser or Admin would in Settings, and leave the back panel unset for the S1 test.
+async function setMethod(page: Page) {
+  const { settings } = await (await page.request.get('/api/settings')).json()
+  const methods = { ...settings.method_by_product.value, standard: 'formboard', back: null }
+  const answer = await page.request.put('/api/settings', { data: { changes: { method_by_product: { value: methods } }, note: 'Method for the browser tests' } })
+  expect(answer.status()).toBe(200)
 }
 
-test('a run stops and says why until a method is set for the product type', async ({ page }) => {
-  await fillRun(page, 'Example order 1')
-  await page.getByTestId('calculate').click()
-  await expect(page.getByText('Method per product type for Standard panel')).toBeVisible()
-  await expect(page.getByTestId('result')).toHaveCount(0)
-})
-
-test('a configurator (the solo Admin) sets the method, and the setting is saved as a new version', async ({ page }) => {
+async function open(page: Page, units: 'us' | 'metric' = 'us') {
+  await setMethod(page)
+  await page.addInitScript(u => localStorage.setItem('units', u), units)
   await page.goto('/')
-  await page.getByRole('tab', { name: 'Settings' }).click()
-  const setting = page.getByTestId('setting-method_by_product')
-  await setting.getByRole('button', { name: 'Edit' }).click()
-  await setting.getByLabel('Value (JSON)').fill(JSON.stringify({ standard: 'formboard', back: 'point_to_point', swing_door: 'point_to_point', side: 'point_to_point', other: 'point_to_point' }))
-  await setting.getByLabel('What changed and why').fill('Methods for the example')
-  await setting.getByRole('button', { name: 'Save as a new version' }).click()
-  await expect(page.getByTestId('settings-version')).toContainText('Version 2')
+  await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toBeVisible()
+  await expect(page.getByTestId('run-form')).toBeVisible()
+}
+
+// The sample, whatever the page opened with: a returning user gets their last inputs instead.
+async function toSample(page: Page) {
+  if (await page.getByTestId('load-sample').isVisible())
+    await page.getByTestId('load-sample').click()
+  await expect(page.getByTestId('start-own')).toBeVisible()
+}
+
+async function startEmpty(page: Page) {
+  await toSample(page)
+  await page.getByTestId('start-own').click()
+  await expect(page.getByTestId('wire-list')).toHaveValue('')
+}
+
+async function typeTheGuideExample(page: Page) {
+  await page.getByLabel('Name of this run').fill('Example order 1')
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await page.getByLabel('Route lengths in').selectOption('ft')
+  await page.getByLabel('Demand, units a week').fill('4')
+  await page.getByLabel('Plan year').fill('2027')
+  for (const area of ['Engineering', 'Formboard area', 'Panel area'])
+    await page.getByLabel(`People, ${area}`).fill('1')
+  await page.getByLabel('Estimated elevations').fill('2')
+}
+
+test('a new person meets the sample with its note, and any change makes it their own', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  await expect(page.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
+  await expect(page.getByTestId('sample-note')).toContainText('a published study of control cabinet manufacturing')
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  await expect(page.getByTestId('guide-hint')).toContainText('sample wire list')
+
+  await page.getByLabel('Demand, units a week').fill('2')
+  await expect(page.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
+  await expect(page.getByTestId('load-sample')).toBeVisible()
 })
 
-test('the example list gives its known answer, is saved, and exports', async ({ page }) => {
-  await fillRun(page, 'Example order 1')
-  await page.getByTestId('calculate').click()
-  const result = page.getByTestId('result')
-  await expect(result.getByTestId('per-unit')).toContainText('224.9944 minutes')
-  await expect(result.getByTestId('limit')).toHaveText('Limiting area: Formboard area')
-  await expect(result.getByTestId('total-cost')).toBeVisible()
-  await expect(result.getByText('Method per product type')).toBeVisible()
+test('a product type with no method stops the run; the Admin picks the method right there', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await page.getByLabel('Product type').selectOption({ label: 'Back panel' })
+  const problems = page.getByTestId('problems')
+  await expect(problems).toContainText('Method per product type for Back panel is not set.')
+  await expect(page.getByTestId('answer-empty')).toBeVisible()
+  await page.getByTestId('method-pick').getByRole('button', { name: 'Point-to-point wiring' }).click()
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  await expect(problems).toHaveCount(0)
+  // The pick was saved as a settings version with a note that says where it came from.
+  const versions = await (await page.request.get('/api/settings/versions')).json()
+  expect(versions[0].note).toContain('Back panel')
+})
 
-  const download = page.waitForEvent('download')
-  await result.getByTestId('export-json').click()
-  const file = await download
-  const handoff = JSON.parse(readFileSync(await file.path(), 'utf-8'))
-  expect(JSON.stringify(handoff)).not.toMatch(/"(rate|rates|cost|cost_share|cost_per_unit|total_cost)"/)
+test('the guide\'s first worked example, typed into the page, gives the guide\'s answers while typing', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  await expect(page.getByTestId('answer-value')).toHaveText('29.81')
+  await expect(page.getByTestId('answer-second')).toHaveText('Limited by Formboard area: 0.2 people needed there for 4 units a week.')
+  await expect(page.getByTestId('areas').locator('tr[data-area="Engineering"] [data-col="units-week"]')).toHaveText('31.14')
+  await expect(page.locator('[data-fact="wire"]')).toContainText('25.85')
+  await expect(page.locator('[data-fact="ties"]')).toContainText('69')
+  await expect(page.locator('[data-fact="cost"]')).toContainText('67.98')
+  // Nothing is saved until Save, so there are no exports yet.
+  await expect(page.getByTestId('exports')).toHaveCount(0)
+})
+
+test('the math view writes out every number, and See the math lands below the slim answer bar', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  await expect(page.getByTestId('answer-value')).toHaveText('29.81')
+  await page.getByTestId('see-math').click()
+  const math = page.getByTestId('math')
+  const heading = math.getByRole('heading', { name: 'The math behind every number' })
+  await expect(heading).toBeFocused()
+  await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(44)
+  expect(await math.getByTestId('math-step').count()).toBeGreaterThan(10)
+  await expect(math).toContainText('Units per week, limiting area = smaller of ((Units per week, Engineering), (Units per week, Formboard area), (Units per week, Panel area))')
+  await expect(math).toContainText('= smaller of ((31.14), (29.81), (40.69)) = 29.81')
+})
+
+test('the units switch shows wire in meters, and a new list and its example follow it', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  const wire = page.locator('[data-fact="wire"]')
+  await expect(wire).toContainText('25.85')
+  await page.getByRole('button', { name: 'Meters', exact: true }).click()
+  // 25.85 ft × 0.3048 = 7.88 m; the list typed in feet keeps its own unit.
+  await expect(wire).toContainText('7.88')
+  await expect(wire).toContainText('m')
+  await expect(page.getByLabel('Route lengths in')).toHaveValue('ft')
+  await expect(page.getByTestId('answer-value')).toHaveText('29.81')
+
+  await page.getByTestId('clear').click()
+  await page.getByTestId('clear-yes').click()
+  await expect(page.getByLabel('Route lengths in')).toHaveValue('m')
+  await expect(page.getByTestId('wire-list')).toHaveAttribute('placeholder', /,1\.5,0\.3,G1/)
+})
+
+test('a field that is not a number is named, and nothing is sent', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  let calls = 0
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && /\/api\/(preview|runs)/.test(request.url()))
+      calls += 1
+  })
+  await page.getByLabel('Demand, units a week').fill('four')
+  await expect(page.getByTestId('problems')).toContainText('Demand, units a week is not a number.')
+  await expect(page.getByTestId('answer-empty')).toBeVisible()
+  expect(calls).toBe(0)
+})
+
+test('a run is saved once, listed, opens again from Saved results and exports copies of itself', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  await page.getByLabel('Name of this run').fill('Saved once')
+  await expect(page.getByTestId('answer-value')).toHaveText('29.81')
+  const save = page.getByTestId('save')
+  await save.click()
+  const exports = page.getByTestId('exports')
+  await expect(exports).toBeVisible()
+  // Saved: the button says so and waits for a change, so a second press cannot store the run twice; the exports sit
+  // under the answer, where the guide line says they are, in view without scrolling.
+  await expect(save).toHaveText('Saved')
+  await expect(save).toBeDisabled()
+  await expect(exports).toBeInViewport()
+  await expect(page.getByTestId('guide-hint')).toContainText('The exports are under the answer')
+  const answerBox = (await page.getByTestId('answer-card').boundingBox())!
+  expect((await exports.boundingBox())!.y).toBeGreaterThan(answerBox.y + answerBox.height - 1)
+
+  const downloads: Record<string, Buffer> = {}
+  for (const kind of ['pdf', 'xlsx', 'csv', 'json']) {
+    const waiting = page.waitForEvent('download')
+    await exports.locator(`[data-format="${kind}"]`).click()
+    const file = await waiting
+    downloads[kind] = readFileSync((await file.path())!)
+  }
+  expect(downloads.pdf!.subarray(0, 5).toString()).toBe('%PDF-')
+  expect(downloads.xlsx!.subarray(0, 2).toString()).toBe('PK')
+  expect(downloads.csv!.toString('utf8')).toContain('Saved once')
+  const handoff = JSON.parse(downloads.json!.toString('utf8'))
+  expect(handoff.conventions_version).toBe('1.3')
+  // The hand-off file carries no rate or cost, whoever saved the run.
+  expect(JSON.stringify(handoff)).not.toMatch(/"(?:[a-z]+_)*(?:cost|costs|price|rate|rates)(?:_[a-z]+)*":/i)
+
+  // A change makes it a new answer to save.
+  await page.getByLabel('Demand, units a week').fill('5')
+  await expect(save).toHaveText('Save')
+  await expect(save).toBeEnabled()
 
   await page.getByRole('tab', { name: 'Saved results' }).click()
-  await expect(page.getByTestId('history')).toContainText('Example order 1')
+  const list = page.getByTestId('saved-list')
+  await expect(list.locator('tr', { hasText: 'Saved once' })).toHaveCount(1)
+  await expect(list.locator('tr', { hasText: 'Saved once' })).not.toContainText('Solo user')
+  await list.locator('tr', { hasText: 'Saved once' }).getByRole('button', { name: /^Open result/ }).click()
+  await expect(page.getByTestId('saved-meta')).toContainText('Run on this computer')
+  await expect(page.locator('[data-testid="answer-value"]:visible')).toHaveText('29.81')
 })
 
-test('the last inputs come back after a reload', async ({ page }) => {
+test('clearing your own inputs asks first; Keep editing keeps them, and Undo brings them back', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await page.getByTestId('clear').click()
+  await expect(page.getByTestId('clear-keep')).toBeFocused()
+  await page.getByTestId('clear-keep').click()
+  await expect(page.getByTestId('wire-list')).toHaveValue(EXAMPLE)
+
+  await page.getByTestId('clear').click()
+  await page.getByTestId('clear-yes').click()
+  await expect(page.getByTestId('wire-list')).toHaveValue('')
+  await page.getByTestId('undo-note').getByRole('button', { name: /Undo/ }).click()
+  await expect(page.getByTestId('wire-list')).toHaveValue(EXAMPLE)
+})
+
+test('the defaults a run used are named, with their values, and a blank field shows its default', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await expect(page.getByLabel('Demand, units a week')).toHaveAttribute('placeholder', 'Default: 1')
+  const used = page.getByTestId('defaults-used')
+  await expect(used.locator('[data-default="demand"]')).toContainText('1 unit a week')
+  await expect(used.locator('[data-default="headcount:Panel area"]')).toContainText('1 person needed')
+  await expect(used.locator('[data-default="labeling"]')).toContainText('Customer file')
+})
+
+test('solo mode asks no one to sign in, and the reports say the run was made on this computer', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByTestId('run-name')).toHaveValue('Example order 1')
-  await expect(page.getByTestId('wire-text')).toHaveValue(example)
+  await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Password')).toHaveCount(0)
+  await expect(page.getByTestId('who')).toHaveText('Solo mode: you are Admin')
 })
 
-test('a list in meters gives the same answer as the same list in feet', async ({ page }) => {
-  await fillRun(page, 'Example order 1 in meters')
-  const lines = example.trimEnd().split('\n')
-  const header = lines[0]!.split(',')
-  const routeColumns = header.flatMap((name, i) => (/^Route/i.test(name) ? [i] : []))
-  const inMeters = [lines[0], ...lines.slice(1).map(line => line.split(',').map((cell, i) =>
-    routeColumns.includes(i) && cell !== '' ? String(Number(cell) * 0.3048) : cell).join(','))].join('\n')
-  await page.getByTestId('wire-text').fill(inMeters)
-  await page.getByLabel('Lengths in the wire list').getByText('Meters').click()
-  await page.getByTestId('calculate').click()
-  await expect(page.getByTestId('result').getByTestId('per-unit')).toContainText('224.9944 minutes')
-})
-
-test('the result shows wire in meters at the switch', async ({ page }) => {
-  await fillRun(page, 'Example order 1')
-  await page.getByTestId('calculate').click()
-  const result = page.getByTestId('result')
-  await expect(result.getByRole('gridcell', { name: 'ft', exact: true }).first()).toBeVisible()
-  await result.getByLabel('Wire lengths in').getByText('Meters').click()
-  await expect(result.getByRole('gridcell', { name: 'm', exact: true }).first()).toBeVisible()
-  await expect(result.getByRole('gridcell', { name: 'ft', exact: true })).toHaveCount(0)
-})
-
-test('typed input stays when another tab is opened', async ({ page }) => {
+test('the guide opens in both languages, with its PowerUser and Admin part for the Admin', async ({ page }) => {
   await page.goto('/')
-  await page.getByTestId('run-name').fill('Typed and not yet sent')
   await page.getByRole('tab', { name: 'Guide' }).click()
-  await page.getByRole('tab', { name: 'Calculate' }).click()
-  await expect(page.getByTestId('run-name')).toHaveValue('Typed and not yet sent')
+  await expect(page.getByTestId('guide')).toContainText('Expect minutes per unit: 224.9944')
+  await expect(page.getByTestId('guide')).toContainText('For PowerUser and Admin')
+  await page.getByRole('button', { name: 'Spanish' }).click()
+  await page.getByRole('tab', { name: 'Guía' }).click()
+  await expect(page.getByTestId('guide')).toContainText('Esperado minutos por unidad: 224.9944')
+  await expect(page.getByTestId('guide')).toContainText('Para Usuario avanzado y Administrador')
+})
+
+test('in Spanish the page speaks as usted and names the roles in words', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Spanish' }).click()
+  await startEmpty(page)
+  await expect(page.getByTestId('guide-hint')).toContainText('pegue la lista de cables')
+  await expect(page.getByTestId('who')).toHaveText('Modo individual: usted es Administrador')
+})
+
+test('the slim answer bar shows once the big number scrolls out of view', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  const slim = page.locator('.slim')
+  await expect(slim).not.toHaveClass(/show/)
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await expect(slim).toHaveClass(/show/)
+  await expect(slim.getByRole('button')).toContainText(await page.getByTestId('answer-value').innerText())
+})
+
+test('the motion switch turns animation off', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Motion', exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+})
+
+test.describe('on a device set to reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test('the motion switch starts off', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
+  })
+})
+
+// On a failure, name the elements that reach past the screen's edge, so the cause is in the report.
+async function overflowing(page: Page) {
+  return page.evaluate(() => {
+    const width = document.documentElement.clientWidth
+    const over = document.documentElement.scrollWidth - width
+    const buttons = [...document.querySelectorAll('button, a.obtn, label.obtn')]
+      .filter(el => (el as HTMLElement).offsetParent !== null && !el.closest('.scroll') && !el.closest('.slim'))
+      .filter(el => el.getBoundingClientRect().right > width + 0.5)
+      .map(el => `${el.tagName.toLowerCase()}[${el.getAttribute('data-testid') ?? el.textContent?.trim().slice(0, 30)}]`)
+    return { over, buttons }
+  })
+}
+
+test.describe('at phone width', () => {
+  test.use({ viewport: { width: 390, height: 900 } })
+
+  for (const language of ['English', 'Spanish']) {
+    test(`the Run screen, with an answer saved, never scrolls sideways and no button passes the edge, in ${language}`, async ({ page }) => {
+      await open(page)
+      if (language === 'Spanish')
+        await page.getByRole('button', { name: 'Spanish' }).click()
+      await toSample(page)
+      await expect(page.getByTestId('answer-value')).toBeVisible()
+      await page.getByTestId('save').click()
+      await expect(page.getByTestId('exports')).toBeVisible()
+      expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+      // Made their own, the bar gains Load the sample and Clear, and Clear's question sits in the same bar.
+      await page.locator('#run-demand').fill('2')
+      await page.getByTestId('clear').click()
+      await expect(page.getByTestId('clear-question')).toBeVisible()
+      expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+    })
+  }
+
+  test('Saved results keep Open in view, and Settings does not scroll sideways', async ({ page }) => {
+    await open(page)
+    await toSample(page)
+    await page.getByTestId('save').click()
+    await expect(page.getByTestId('save')).toHaveText('Saved')
+    await page.getByRole('tab', { name: 'Saved results' }).click()
+    const openButton = page.getByRole('button', { name: /^Open result/ }).first()
+    await expect(openButton).toBeVisible()
+    expect((await openButton.boundingBox())!.x + (await openButton.boundingBox())!.width).toBeLessThanOrEqual(390)
+    await openButton.click()
+    await expect(page.getByTestId('saved-result')).toBeVisible()
+    expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+    await page.getByRole('tab', { name: 'Settings' }).click()
+    await expect(page.getByTestId('settings-version')).toBeVisible()
+    expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+  })
+
+  test('the app bar keeps its controls on one row, the units switch included', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByTestId('units')).toBeVisible()
+    const controls = page.getByTestId('shell-controls').locator(':scope > *')
+    const middles = await controls.evaluateAll(items => items.map((item) => {
+      const box = item.getBoundingClientRect()
+      return box.top + box.height / 2
+    }))
+    expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2)
+    const right = await controls.evaluateAll(items => Math.max(...items.map(item => item.getBoundingClientRect().right)))
+    expect(right).toBeLessThanOrEqual(390)
+  })
+})
+
+test.describe('at the narrowest phone width', () => {
+  test.use({ viewport: { width: 320, height: 800 } })
+
+  for (const language of ['English', 'Spanish']) {
+    test(`the page never scrolls sideways, in ${language}`, async ({ page }) => {
+      await open(page)
+      if (language === 'Spanish')
+        await page.getByRole('button', { name: 'Spanish' }).click()
+      await expect(page.getByTestId('run-form')).toBeVisible()
+      // The units switch moves from the app bar to the tab row here, and still works.
+      await expect(page.getByTestId('units')).toBeHidden()
+      await expect(page.getByTestId('units-narrow')).toBeVisible()
+      expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+    })
+  }
 })

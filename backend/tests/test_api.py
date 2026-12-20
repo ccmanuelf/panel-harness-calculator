@@ -203,7 +203,8 @@ def test_a_configurator_edits_the_method_tables(server):
     line = next(x for x in view["result"]["lines"] if x["step_id"] == "buzz_test")
     assert line["minutes_per_occurrence"] == 2.0
     status, pdf = call(server, "GET", f"/api/results/{view['id']}/export/pdf")  # a whole table taller than a page
-    assert status == 200 and "carry the whole value" in _export_text("pdf", pdf)
+    text = _export_text("pdf", pdf)  # the change is listed by its path, not as the whole table twice
+    assert status == 200 and "buzz_test › minutes" in text and pdf.count(b"/Type /Page\n") < 40
     status, csv_body = call(server, "GET", f"/api/results/{view['id']}/export/csv")
     assert status == 200 and "Hold bundles to board" in csv_body.decode()
     step["minutes"] = [2.0]
@@ -279,9 +280,8 @@ def _export_text(kind, body) -> str:
         return " ".join(str(c) for ws in book for row in ws.iter_rows(values_only=True) for c in row)
     if kind == "pdf":
         assert body.startswith(b"%PDF")
-        import zlib, re
-        streams = re.findall(rb"stream\r?\n(.*?)\r?\nendstream", body, re.S)
-        return " ".join(zlib.decompress(s).decode("latin-1", "replace") for s in streams)
+        from tests.pdftext import pdf_text
+        return pdf_text(body)
     return body.decode()
 
 
@@ -306,20 +306,19 @@ def test_configurators_see_costs_but_the_hand_off_file_never_does(server):
         status, view = call(server, "GET", "/api/results/1", token=TOKENS[role])
         assert view["result"]["total_cost"] > 0
         status, body = call(server, "GET", "/api/results/1/export/csv", token=TOKENS[role])
-        assert "Cost ($)" in body.decode()
+        assert "Cost per unit" in body.decode()
         status, handoff = call(server, "GET", "/api/results/1/export/json", token=TOKENS[role])
         assert not {k for k in keys(handoff) if any(w in k for w in COST_WORDS)}
-        assert handoff["conventions_version"] == "1.1" and handoff["calculator"] == "panel-harness-calculator"
+        assert handoff["conventions_version"] == "1.3" and handoff["calculator"] == "panel-harness-calculator"
         assert sum(x["minutes"] for x in handoff["work_lines"]) == pytest.approx(224.994441)
         assert {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"} == set(
             handoff["work_lines"][0])
 
 
 def test_metric_switch_shows_wire_in_meters(server):
-    status, body = call(server, "GET", "/api/results/1/export/csv?units=m", token=TOKENS["Admin"])
-    row = next(line for line in body.decode().splitlines() if line.startswith("wire,Wire, 14 AWG") or
-               line.startswith('wire,"Wire, 14 AWG"'))
-    assert ",m," in row and "2.8498" in row  # 9.35 ft × 0.3048
+    status, body = call(server, "GET", "/api/results/1/export/csv?units=metric", token=TOKENS["Admin"])
+    row = next(line for line in body.decode().splitlines() if line.startswith('Wire,"Wire, 14 AWG"'))
+    assert ",m," in row and "2.84988," in row  # 9.35 ft × 0.3048, full precision
 
 
 def test_the_last_admin_cannot_be_removed(server):

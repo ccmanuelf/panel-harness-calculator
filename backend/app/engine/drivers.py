@@ -29,9 +29,9 @@ class Counted:
     drivers: dict[str, Driver]
     warnings: list[dict]  # {"row": int | None, "message": str}
     ignored_rows: list[dict]  # {"row": int, "reason": str}
-    route_ft_by_gauge: dict[str, float]  # Σ Qty × (inside + outside), ft
+    route_ft_by_gauge: dict[str, float]  # the sum of Qty × (inside + outside), ft
     gauge_rows: dict[str, list[int]]
-    terminal_ends: dict[str, float]  # terminal code → ends to fit (Σ Qty)
+    terminal_ends: dict[str, float]  # terminal code → ends to fit (the sum of Qty)
     terminal_rows: dict[str, list[int]]
     legacy_cable_basis_by_gauge: dict[str, float] = field(default_factory=dict)
 
@@ -170,7 +170,7 @@ def count(rows: list[Row], *, method: str, product_type: str, tie_spacing_in: di
                                                  "mounting layout for this product type; elevations counted as 0."})
 
     d["terminations"] = Driver(sum(2 * q for _, q in data), "counted", "both wire ends, bare ends included")
-    d["cable_ft"] = Driver(sum(route_by_gauge.values()), "counted", "Σ Qty × (inside + outside)")
+    d["cable_ft"] = Driver(sum(route_by_gauge.values()), "counted", "the sum of Qty × (inside + outside)")
     spacing = tie_spacing_in.get(method)
     if spacing is None or spacing <= 0:
         raise MissingSetting(f"Tie spacing for {method} is not set.")

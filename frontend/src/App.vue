@@ -1,10 +1,128 @@
 <script setup lang="ts">
+import type { SettingsAnswer } from '@/api'
+import { IconRuler2 } from '@tabler/icons-vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import AppShell from '@/components/shared/AppShell.vue'
-import CalculatorScreen from '@/calculator/CalculatorScreen.vue'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { api } from '@/api'
+import { units } from '@/composables/useUnits'
+import AccountsScreen from '@/screens/AccountsScreen.vue'
+import GuideScreen from '@/screens/GuideScreen.vue'
+import RunScreen from '@/screens/RunScreen.vue'
+import SavedScreen from '@/screens/SavedScreen.vue'
+import SettingsScreen from '@/screens/SettingsScreen.vue'
+import SignIn from '@/screens/SignIn.vue'
+import { canRun, isAdmin, isConfigurator, me, refreshMe } from '@/session'
+
+const { t } = useI18n()
+const settings = ref<SettingsAnswer | null>(null)
+const failed = ref(false)
+const tab = ref('')
+const savedScreen = ref<InstanceType<typeof SavedScreen> | null>(null)
+const metric = computed(() => units.value === 'metric')
+const signedIn = computed(() => me.value?.signed_in === true)
+
+async function loadSettings() {
+  settings.value = await api.settings()
+}
+
+onMounted(async () => {
+  try {
+    await refreshMe()
+  }
+  catch {
+    failed.value = true
+  }
+})
+
+// Load what this person may see whenever who is asking changes: a sign-in, a sign-out, a mode switch.
+watch(() => [me.value?.signed_in, me.value?.role, me.value?.name], async () => {
+  settings.value = null
+  if (!signedIn.value)
+    return
+  try {
+    await loadSettings()
+    tab.value = canRun.value ? 'run' : 'saved'
+  }
+  catch {
+    failed.value = true
+  }
+})
+
+async function signOut() {
+  await api.signOut()
+  await refreshMe()
+}
+
+const who = computed(() => {
+  if (!me.value)
+    return ''
+  if (me.value.mode === 'solo')
+    return t('app.solo')
+  return t('app.signedInAs', { user: me.value.name, role: t(`calc.role.${(me.value.role ?? 'Reader').toLowerCase()}`) })
+})
 </script>
 
 <template>
-  <AppShell>
-    <CalculatorScreen />
+  <AppShell :subtitle="t('app.subtitle')">
+    <template #controls>
+      <!-- At the narrowest phone widths the app bar has no room for one more switch, so it moves to the tab row. -->
+      <div class="seg @max-[360px]:hidden" role="group" :aria-label="t('shell.units')" data-testid="units">
+        <button type="button" :aria-pressed="!metric" :aria-label="t('shell.us')" @click="units = 'us'">
+          <IconRuler2 class="ic @max-[700px]:hidden" aria-hidden="true" /><span>ft</span>
+        </button>
+        <button type="button" :aria-pressed="metric" :aria-label="t('shell.metric')" @click="units = 'metric'">
+          <span>m</span>
+        </button>
+      </div>
+    </template>
+
+    <p v-if="failed" role="alert" class="shell-wrap pt-5 text-destructive">
+      {{ t('app.loadFailed') }}
+    </p>
+    <div v-else-if="me && !signedIn" class="shell-wrap pt-5">
+      <SignIn />
+    </div>
+    <Tabs v-else-if="me && settings" v-model="tab" :unmount-on-hide="false">
+      <div class="shell-wrap tabbar">
+        <TabsList class="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+          <TabsTrigger v-if="canRun" value="run">{{ t('tabs.run') }}</TabsTrigger>
+          <TabsTrigger value="saved">{{ t('tabs.saved') }}</TabsTrigger>
+          <TabsTrigger value="settings">{{ t('tabs.settings') }}</TabsTrigger>
+          <TabsTrigger v-if="isAdmin" value="accounts">{{ t('tabs.accounts') }}</TabsTrigger>
+          <TabsTrigger value="guide">{{ t('tabs.guide') }}</TabsTrigger>
+        </TabsList>
+        <div class="seg @min-[361px]:hidden" role="group" :aria-label="t('shell.units')" data-testid="units-narrow">
+          <button type="button" :aria-pressed="!metric" :aria-label="t('shell.us')" @click="units = 'us'">ft</button>
+          <button type="button" :aria-pressed="metric" :aria-label="t('shell.metric')" @click="units = 'metric'">m</button>
+        </div>
+        <span class="who" data-testid="who">{{ who }}</span>
+        <button v-if="me.mode === 'team'" type="button" class="obtn" data-testid="sign-out" @click="signOut">{{ t('app.signOut') }}</button>
+      </div>
+      <TabsContent v-if="canRun" value="run">
+        <RunScreen :settings="settings" :configurator="isConfigurator" @saved="savedScreen?.refresh()" @settings-changed="loadSettings" />
+      </TabsContent>
+      <TabsContent value="saved">
+        <SavedScreen ref="savedScreen" :product-types="settings.settings.product_types?.value" />
+      </TabsContent>
+      <TabsContent value="settings">
+        <div class="shell-wrap pt-5"><SettingsScreen :answer="settings" @saved="loadSettings" /></div>
+      </TabsContent>
+      <TabsContent v-if="isAdmin" value="accounts">
+        <div class="shell-wrap pt-5"><AccountsScreen /></div>
+      </TabsContent>
+      <TabsContent value="guide">
+        <div class="shell-wrap pt-5"><GuideScreen :role="me.role ?? null" /></div>
+      </TabsContent>
+    </Tabs>
+    <template #footer>
+      {{ t('app.footer') }}
+    </template>
   </AppShell>
 </template>
+
+<style scoped>
+.tabbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 14px; }
+.who { margin-left: auto; font-size: 14px; color: var(--muted-foreground); }
+</style>

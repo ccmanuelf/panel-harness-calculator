@@ -1,13 +1,14 @@
-// Visual standard, batch 3: AG Grid theme. Approved by the owner, 2026-11-03.
+// Visual standard, batch 3: AG Grid theme. Approved by Manuel, 2026-11-03.
 // Its colors come from the batch 1 tokens (tokens.css), so light and dark follow the .dark class with no
 // second theme. For AG Grid Community 36 (Theming API). Rows are fixed at 32px (rule 4).
 import { themeQuartz } from 'ag-grid-community'
 
 export const gridTheme = themeQuartz.withParams({
-  // Type: Inter at 13px in cells, 12px semibold headers. AG Grid needs the font stack written out.
-  fontFamily: "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
-  fontSize: 13,
-  headerFontSize: 12,
+  // Type: Source Sans 3 at 14px in cells, 13px semibold headers (since 2026-12-19, the calculator look). AG Grid
+  // needs the font stack written out.
+  fontFamily: "'Source Sans 3', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif",
+  fontSize: 14,
+  headerFontSize: 13,
   headerFontWeight: 600,
 
   // Density (rule 4): 32px rows, 36px header, 12px cell padding.

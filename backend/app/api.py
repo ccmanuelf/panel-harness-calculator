@@ -9,11 +9,11 @@ import math
 from datetime import date
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 
-from . import APP_VERSION
+from . import APP_VERSION, mathview
 from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sign_in, password_matches, require,
                      settings_for, strip_costs, token_hash, users, who_is_asking)
 from .engine.calc import MissingSetting, calculate
@@ -37,15 +37,17 @@ AreaName = Annotated[str, Field(max_length=100)]
 
 
 class RunIn(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    product_type: str = Field(max_length=100)
-    demand: float | None = Field(default=None, le=1_000_000, allow_inf_nan=False)
+    """One run's inputs. Only the wire list is required: a blank field takes its default from the run defaults (and
+    the plan year from today's date), and the result lists every value that came from a default."""
+    name: str = Field(default="", max_length=200)
+    product_type: str | None = Field(default=None, max_length=100)
+    demand: float | None = Field(default=None, gt=0, le=1_000_000, allow_inf_nan=False)
     plan_year: int | None = Field(default=None, ge=2000, le=2100)
     headcount: dict[AreaName, Headcount | None] = Field(default={}, max_length=50)
     estimated_elevations: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
     estimated_jumpers: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
-    labeling: str = Field(max_length=100)
-    cutting: str = Field(max_length=100)
+    labeling: str | None = Field(default=None, max_length=100)
+    cutting: str | None = Field(default=None, max_length=100)
     length_unit: Literal["ft", "m"] = "ft"
     wire_list: WireListIn
     overrides: dict[str, object] = {}
@@ -148,16 +150,74 @@ def differs_from_default(settings: dict, overrides: dict) -> list[dict]:
     return out
 
 
+UNITS = Literal["us", "metric"]
+LANGS = Literal["en", "es"]
+NAMELESS = "Untitled run"
+
+
+def with_seed(settings: dict) -> dict:
+    """A store made before a setting was added gets that setting's shipped default, so a run never meets a gap."""
+    for key, entry in seed_settings().items():
+        settings.setdefault(key, entry)
+    return settings
+
+
+def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
+    """The run's inputs with every blank field filled from the run defaults (the plan year from today's date), and
+    the list of values that came from a default, so the result can name each one."""
+    defaults = settings["run_defaults"]["value"]
+    used: list[dict] = []
+
+    def take(key: str, typed, fallback, unit: str = ""):
+        if typed is not None and typed != "":
+            return typed
+        used.append({"key": key, "value": fallback, "unit": unit})
+        return fallback
+
+    product_type = take("product_type", body.product_type, defaults.get("product_type"))
+    method = (settings["method_by_product"]["value"] or {}).get(product_type)
+    areas = list(dict.fromkeys((settings["area_map"]["value"].get(method) or {}).values())) if method else []
+    headcount = {k: v for k, v in body.headcount.items() if v is not None}
+    for area in areas:
+        if area not in headcount and defaults.get("headcount") is not None:
+            headcount[area] = defaults["headcount"]
+            used.append({"key": f"headcount:{area}", "value": defaults["headcount"], "unit": "people"})
+    run = {
+        "product_type": product_type,
+        "demand": take("demand", body.demand, defaults.get("demand"), "units per week"),
+        "plan_year": take("plan_year", body.plan_year, date.today().year),
+        "labeling": take("labeling", body.labeling, defaults.get("labeling")),
+        "cutting": take("cutting", body.cutting, defaults.get("cutting")),
+        "headcount": headcount,
+        "estimated_elevations": body.estimated_elevations,
+        "estimated_jumpers": body.estimated_jumpers,
+    }
+    return run, used
+
+
+def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "us", *, preview: dict | None = None) -> dict:
+    """A result as this person may see it, with the math behind every number in their language and units. A preview
+    (calculated while typing, never saved) has no id and no saved time."""
+    if preview is not None:
+        view = {"id": None, "created_at": None, **preview}
+    else:
+        view = {"id": row.id, "name": row.name, "created_at": stamp(row.created_at), "created_by": row.created_by,
+                "settings_version": row.settings_version, "inputs": row.inputs, "one_run_changes": row.overrides,
+                "differs_from_default": row.differs_from_default, "result": row.result, "app_version": APP_VERSION}
+    if not who.configurator:
+        view["one_run_changes"] = strip_costs({k: v for k, v in view["one_run_changes"].items() if k != "rates"})
+        view["differs_from_default"] = [strip_costs(d) for d in view["differs_from_default"] if not d["cost"]
+                                        and strip_costs(d["value"]) != strip_costs(d["default"])]
+        view = strip_costs(view)
+    view["math"] = mathview.steps(view["result"], lang, units, who.configurator)
+    return view
+
+
 def result_view(row: SavedResult, who: Who) -> dict:
-    view = {"id": row.id, "name": row.name, "created_at": stamp(row.created_at), "created_by": row.created_by,
-            "settings_version": row.settings_version, "inputs": row.inputs, "one_run_changes": row.overrides,
-            "differs_from_default": row.differs_from_default, "result": row.result, "app_version": APP_VERSION}
-    if who.configurator:
-        return view
-    view["one_run_changes"] = strip_costs({k: v for k, v in row.overrides.items() if k != "rates"})
-    view["differs_from_default"] = [strip_costs(d) for d in row.differs_from_default if not d["cost"]
-                                    and strip_costs(d["value"]) != strip_costs(d["default"])]
-    return strip_costs(view)
+    """A saved result as this person may see it, for the exports."""
+    view = view_of(row, who)
+    view.pop("math", None)
+    return view
 
 
 def build_router(store: Store) -> APIRouter:
@@ -281,14 +341,15 @@ def build_router(store: Store) -> APIRouter:
         with s:
             require(who)
             version = store.current_settings(s)
-            differ = differs_from_default(version.settings, {})
+            current = with_seed(copy.deepcopy(version.settings))
+            differ = differs_from_default(current, {})
             if not who.configurator:
                 differ = [strip_costs(d) for d in differ if not d["cost"]
                           and strip_costs(d["value"]) != strip_costs(d["default"])]
             # A change note is free text and may name a rate, so only configurators read it.
             return {"version": {"id": version.id, "created_at": stamp(version.created_at),
                                 "created_by": version.created_by, "note": version.note if who.configurator else ""},
-                    "settings": settings_for(who, version.settings), "differs_from_default": differ,
+                    "settings": settings_for(who, current), "differs_from_default": differ,
                     "editable": who.configurator, "source_tags": SOURCE_TAGS, "roles": ROLES,
                     "current_year": date.today().year}
 
@@ -306,7 +367,7 @@ def build_router(store: Store) -> APIRouter:
         s, who = asking(request)
         with s:
             require(who, configure=True)
-            current = copy.deepcopy(store.current_settings(s).settings)
+            current = with_seed(copy.deepcopy(store.current_settings(s).settings))
             for key, change in body.changes.items():
                 if key not in current:
                     raise HTTPException(422, f"No setting named {key!r}.")
@@ -332,53 +393,70 @@ def build_router(store: Store) -> APIRouter:
             found = s.get(LastInputs, who.name)
             return found.inputs if found else {}
 
-    @api.post("/runs", status_code=201)
-    def run(body: RunIn, request: Request) -> dict:
+    def calculated(body: RunIn, who: Who, s) -> tuple[SettingsVersion, dict, dict, list]:
+        """The run worked out on the current settings and any one-run changes; nothing is saved here."""
+        if body.overrides and not who.configurator:
+            raise HTTPException(403, "Only a PowerUser or Admin changes a setting for one run; everyday users "
+                                     "pick the labeling and cutting method.")
+        version = store.current_settings(s)
+        settings = with_seed(copy.deepcopy(version.settings))
+        for key, val in body.overrides.items():
+            if key not in settings:
+                raise HTTPException(422, f"No setting named {key!r}.")
+            problem = shape_problem(settings[key]["value"], val)
+            if problem:
+                raise HTTPException(422, f"{settings[key]['name']}: {problem}.")
+            settings[key]["value"] = val
+            settings[key]["source"] = "entered"
+        try:
+            if body.wire_list.format == "xlsx":
+                data = base64.b64decode(body.wire_list.content, validate=True)
+                if len(data) > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, "The file is over 5 MB.")
+                rows = parse_xlsx(data, body.length_unit)
+            else:
+                rows = parse_text(body.wire_list.content, body.length_unit)
+            run, used = resolve(body, settings)
+            result = calculate(rows, settings, **run)
+        except (MissingSetting, WireListError) as exc:
+            raise HTTPException(422, str(exc)) from None
+        except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError, OverflowError):
+            # A setting of the right kind can still hold a value the rules can't use (a zero divisor, a
+            # missing product type in a table). Say so instead of failing the request.
+            raise HTTPException(422, "The settings in use hold a value this calculation can't use, such as a "
+                                     "zero or a missing entry. A PowerUser or Admin checks the settings that "
+                                     "differ from the defaults.") from None
+        except binascii.Error:
+            raise HTTPException(422, "The uploaded file could not be read.") from None
+        result["defaults_used"] = used
+        inputs = body.model_dump(exclude={"overrides"})
+        inputs["wire_list"] = {"format": body.wire_list.format, "filename": body.wire_list.filename,
+                               "rows": len(rows)}
+        return version, settings, {"inputs": inputs, "result": result}, rows
+
+    @api.post("/preview")
+    def preview(body: RunIn, request: Request, lang: LANGS = "en", units: UNITS = "us") -> dict:
+        """The live answer while the person types: worked out, never saved."""
         s, who = asking(request)
         with s:
             require(who, run=True)
-            if body.overrides and not who.configurator:
-                raise HTTPException(403, "Only a PowerUser or Admin changes a setting for one run; everyday users "
-                                         "pick the labeling and cutting method.")
-            version = store.current_settings(s)
-            settings = copy.deepcopy(version.settings)
-            for key, val in body.overrides.items():
-                if key not in settings:
-                    raise HTTPException(422, f"No setting named {key!r}.")
-                problem = shape_problem(settings[key]["value"], val)
-                if problem:
-                    raise HTTPException(422, f"{settings[key]['name']}: {problem}.")
-                settings[key]["value"] = val
-                settings[key]["source"] = "entered"
-            try:
-                if body.wire_list.format == "xlsx":
-                    data = base64.b64decode(body.wire_list.content, validate=True)
-                    if len(data) > MAX_UPLOAD_BYTES:
-                        raise HTTPException(413, "The file is over 5 MB.")
-                    rows = parse_xlsx(data, body.length_unit)
-                else:
-                    rows = parse_text(body.wire_list.content, body.length_unit)
-                headcount = {k: v for k, v in body.headcount.items() if v is not None}
-                result = calculate(rows, settings, product_type=body.product_type, demand=body.demand,
-                                   plan_year=body.plan_year, labeling=body.labeling, cutting=body.cutting,
-                                   headcount=headcount, estimated_elevations=body.estimated_elevations,
-                                   estimated_jumpers=body.estimated_jumpers)
-            except (MissingSetting, WireListError) as exc:
-                raise HTTPException(422, str(exc)) from None
-            except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError, OverflowError):
-                # A setting of the right kind can still hold a value the rules can't use (a zero divisor, a
-                # missing product type in a table). Say so instead of failing the request.
-                raise HTTPException(422, "The settings in use hold a value this calculation can't use, such as a "
-                                         "zero or a missing entry. A PowerUser or Admin checks the settings that "
-                                         "differ from the defaults.") from None
-            except binascii.Error:
-                raise HTTPException(422, "The uploaded file could not be read.") from None
-            inputs = body.model_dump(exclude={"overrides"})
-            inputs["wire_list"] = {"format": body.wire_list.format, "filename": body.wire_list.filename,
-                                   "rows": len(rows)}
-            saved = SavedResult(created_by=who.name, name=body.name, settings_version=version.id, inputs=inputs,
-                                overrides=body.overrides, differs_from_default=differs_from_default(
-                                    settings, body.overrides), result=result)
+            version, settings, out, _ = calculated(body, who, s)
+            return view_of(None, who, lang, units, preview={
+                "name": body.name.strip() or NAMELESS, "created_by": who.name, "settings_version": version.id,
+                "inputs": out["inputs"], "one_run_changes": body.overrides,
+                "differs_from_default": differs_from_default(settings, body.overrides), "result": out["result"],
+                "app_version": APP_VERSION})
+
+    @api.post("/runs", status_code=201)
+    def run(body: RunIn, request: Request, lang: LANGS = "en", units: UNITS = "us") -> dict:
+        s, who = asking(request)
+        with s:
+            require(who, run=True)
+            version, settings, out, _ = calculated(body, who, s)
+            saved = SavedResult(created_by=who.name, name=body.name.strip() or NAMELESS, settings_version=version.id,
+                                inputs=out["inputs"], overrides=body.overrides,
+                                differs_from_default=differs_from_default(settings, body.overrides),
+                                result=out["result"])
             s.add(saved)
             kept = s.get(LastInputs, who.name)
             last = body.model_dump(exclude={"overrides"})
@@ -387,7 +465,7 @@ def build_router(store: Store) -> APIRouter:
             else:
                 s.add(LastInputs(who=who.name, inputs=last))
             s.commit()
-            return result_view(saved, who)
+            return view_of(saved, who, lang, units)
 
     @api.get("/results")
     def list_results(request: Request) -> list[dict]:
@@ -408,17 +486,18 @@ def build_router(store: Store) -> APIRouter:
             return out
 
     @api.get("/results/{result_id}")
-    def get_result(result_id: int, request: Request) -> dict:
+    def get_result(result_id: int, request: Request, lang: LANGS = "en", units: UNITS = "us") -> dict:
         s, who = asking(request)
         with s:
             require(who)
             row = s.get(SavedResult, result_id)
             if row is None:
                 raise HTTPException(404, "No such result.")
-            return result_view(row, who)
+            return view_of(row, who, lang, units)
 
     @api.get("/results/{result_id}/export/{kind}")
-    def export_result(result_id: int, kind: str, request: Request, units: Literal["ft", "m"] = "ft") -> Response:
+    def export_result(result_id: int, kind: str, request: Request, units: UNITS = "us", lang: LANGS = "en",
+                      tz: str | None = Query(None, max_length=64)) -> Response:
         s, who = asking(request)
         with s:
             require(who)
@@ -427,7 +506,8 @@ def build_router(store: Store) -> APIRouter:
                 raise HTTPException(404, "No such result.")
             if kind not in EXPORTS:
                 raise HTTPException(404, "Export as csv, xlsx, pdf or json.")
-            body, media, ext = export(kind, result_view(row, who), units=units)
+            body, media, ext = export(kind, result_view(row, who), units=units, lang=lang,
+                                      with_costs=who.configurator, tz=tz)
             safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in row.name)[:60] or "result"
             return Response(body, media_type=media, headers={
                 "content-disposition": f'attachment; filename="result-{row.id}-{safe}.{ext}"'})
