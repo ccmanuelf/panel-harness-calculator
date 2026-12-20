@@ -75,9 +75,10 @@ test('a product type with no method stops the run; the Admin picks the method ri
   await page.getByTestId('method-pick').getByRole('button', { name: 'Point-to-point wiring' }).click()
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(problems).toHaveCount(0)
-  // The pick was saved as a settings version with a note that says where it came from.
-  const versions = await (await page.request.get('/api/settings/versions')).json()
-  expect(versions[0].note).toContain('Back panel')
+  // The pick was saved as a settings version with a note that says where it came from. Other tests save versions
+  // on the same database at the same time, so the pick's version is looked for, not assumed to be the newest.
+  const versions: { note?: string | null }[] = await (await page.request.get('/api/settings/versions')).json()
+  expect(versions.some(v => (v.note ?? '').includes('Back panel'))).toBe(true)
 })
 
 test('the guide\'s first worked example, typed into the page, gives the guide\'s answers while typing', async ({ page }) => {
