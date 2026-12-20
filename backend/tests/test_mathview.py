@@ -3,6 +3,8 @@ produced, at full precision, so the math, the tables and the exports never diffe
 rule 16; conventions note v1.3, section 8)."""
 
 import itertools
+import math
+import re
 from pathlib import Path
 
 import pytest
@@ -87,3 +89,23 @@ def test_excel_formula_uses_names_and_keeps_parentheses():
     f = next(f for st in b.steps for f in st["formulas"] if f.code == "units_week_a1")
     names = {q: q for q in ("people_a1", "hpw_a1", "h_unit_a1")}
     assert mathview.excel(f.term, names) == "(((people_a1)*(hpw_a1))/(h_unit_a1))"
+
+
+@pytest.mark.parametrize("method,legacy,curve,units,cutting", CASES[::3])
+def test_every_numbers_line_checks_by_hand_to_the_last_digit(method, legacy, curve, units, cutting):
+    """Worked with a calculator from the numbers the line writes, each line lands on the result it writes."""
+    b = mathview.build(run(method, legacy, curve, cutting), "en", units, shows_costs=True)
+    checked = 0
+    for step in b.steps:
+        for f in step["formulas"]:
+            line = mathview.as_text(f.parts("en")["values"])
+            body, _, shown = line[2:].rpartition(" = ")
+            body = body.replace("×", "*").replace("÷", "/").replace("−", "-")
+            body = re.sub(r"round up to a tenth of \(", "_tenth(", body)
+            body = re.sub(r"round up of \(", "_up(", body)
+            body = re.sub(r"smaller of \(", "min(", body)
+            by_hand = eval(body, {"_tenth": lambda x: math.ceil(round(x * 10, 9)) / 10,  # noqa: S307
+                                  "_up": lambda x: math.ceil(round(x, 9)), "min": min})
+            assert mathview.show_number(by_hand, f.decimals) == shown, (f.label, line)
+            checked += 1
+    assert checked > 60

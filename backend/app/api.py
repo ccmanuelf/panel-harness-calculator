@@ -477,7 +477,7 @@ def build_router(store: Store) -> APIRouter:
             for r in rows:
                 item = {"id": r.id, "name": r.name, "created_at": stamp(r.created_at),
                         "created_by": r.created_by, "settings_version": r.settings_version,
-                        "product_type": r.inputs.get("product_type"), "mode": r.result["mode"],
+                        "product_type": r.result.get("product_type") or r.inputs.get("product_type"), "mode": r.result["mode"],
                         "limit_area": r.result["limit_area"], "total_hours": r.result["total_hours"],
                         "one_run_changes": bool(r.overrides)}
                 if who.configurator:

@@ -355,7 +355,7 @@ function dropFile() {
 
     <CalcLayout>
       <template #answer>
-        <HarnessAnswer :view="view" :empty="t('answer.empty')" math-id="run-math">
+        <HarnessAnswer :view="view" :empty="!view && problems.length ? problems[0] : t('answer.empty')" math-id="run-math">
           <template #note>
             <SampleNote :sample="sample" :source="t('sample.source')" />
           </template>
@@ -415,7 +415,7 @@ function dropFile() {
               <label for="run-name">{{ t('run.name') }}</label>
               <input id="run-name" v-model="fields.name" maxlength="200" :placeholder="t('run.nameHint')" @input="edited">
             </div>
-            <div class="f">
+            <div class="f span-narrow">
               <label for="run-product">{{ t('run.productType') }}</label>
               <select id="run-product" v-model="fields.productType" @change="edited">
                 <option value="">{{ t('run.useDefaultIs', { value: productTypes[runDefaults.product_type] ?? '' }) }}</option>
@@ -552,6 +552,8 @@ function dropFile() {
 @container (max-width: 700px) {
   .panel { padding: 14px; border-radius: var(--radius); }
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The product type's names and its default are the longest choice on the form: give it the whole row. */
+  .fields > .span-narrow { grid-column: 1 / -1; }
   .orow { grid-template-columns: minmax(0, 1fr) auto; }
   .orow > .f:nth-child(2) { grid-column: 1; }
   .gbar { gap: 8px; padding-block: 8px 0; }

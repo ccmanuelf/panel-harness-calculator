@@ -133,13 +133,28 @@ FN_WORDS = {
 }
 
 
-def _render(term: Term, lang: str, numbers: bool) -> list[dict]:
+def _shown(q: Q, extra: int) -> int | None:
+    """The decimals a value is written with in a numbers line: its own, plus `extra` when it is rounded at all."""
+    return None if q.decimals is None else q.decimals + extra
+
+
+def _as_shown(term: Term, extra: int) -> Term:
+    """The same tree with every value replaced by the number the numbers line writes for it."""
+    if term.kind == "q":
+        d = _shown(term.q, extra)
+        value = term.q.value if d is None else rounded(term.q.value, d)
+        return Term("q", q=Q(term.q.code, term.q.label, value, d))
+    return Term(term.kind, op=term.op, terms=[_as_shown(t, extra) for t in term.terms])
+
+
+def _render(term: Term, lang: str, numbers: bool, extra: int = 0) -> list[dict]:
     if term.kind == "q":
         q = term.q
         return [{"type": "text", "text": "("},
-                {"type": "number", "text": show_number(q.value, q.decimals)} if numbers else {"type": "name", "text": q.label},
+                {"type": "number", "text": show_number(q.value, _shown(q, extra))} if numbers
+                else {"type": "name", "text": q.label},
                 {"type": "text", "text": ")"}]
-    inner = [_render(t, lang, numbers) for t in term.terms]
+    inner = [_render(t, lang, numbers, extra) for t in term.terms]
     joiner = {"type": "text", "text": f" {term.op} " if term.kind == "group" else ", "}
     parts: list[dict] = [{"type": "text", "text": f"{FN_WORDS[lang][term.op]} (" if term.kind == "fn" else "("}]
     for i, p in enumerate(inner):
@@ -198,12 +213,26 @@ class Formula:
     def result(self) -> Q:
         return Q(self.code, self.label, self.value, self.decimals)
 
+    @property
+    def extra(self) -> int:
+        """How many more decimals the numbers line gives its values, so that working the line by hand from the numbers
+        it writes lands on the result it writes, to the last digit (at most 6 more)."""
+        target = show_number(self.value, self.decimals)
+        for extra in range(0, 7):
+            try:
+                by_hand = evaluate(_as_shown(self.term, extra))
+            except ZeroDivisionError:
+                continue
+            if show_number(by_hand, self.decimals) == target:
+                return extra
+        return 6
+
     def parts(self, lang: str) -> dict:
         return {
             "code": self.code,
             "formula": _merge([{"type": "name", "text": self.label}, {"type": "text", "text": " = "},
                                *_render(self.term, lang, False)]),
-            "values": _merge([{"type": "text", "text": "= "}, *_render(self.term, lang, True),
+            "values": _merge([{"type": "text", "text": "= "}, *_render(self.term, lang, True, self.extra),
                               {"type": "text", "text": " = "},
                               {"type": "number", "text": show_number(self.value, self.decimals)}]),
             "unit": self.unit,

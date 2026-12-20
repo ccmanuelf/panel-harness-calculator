@@ -71,7 +71,8 @@ test('a product type with no method stops the run; the Admin picks the method ri
   await page.getByTestId('run-form').getByLabel('Product type', { exact: true }).selectOption({ label: 'Back panel' })
   const problems = page.getByTestId('problems')
   await expect(problems).toContainText('Method per product type for Back panel is not set.')
-  await expect(page.getByTestId('answer-empty')).toBeVisible()
+  // The answer card names the reason too, so it is seen without scrolling.
+  await expect(page.getByTestId('answer-empty')).toHaveText('Method per product type for Back panel is not set.')
   await page.getByTestId('method-pick').getByRole('button', { name: 'Point-to-point wiring' }).click()
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(problems).toHaveCount(0)
@@ -216,7 +217,7 @@ test('the defaults a run used are named, with their values, and a blank field sh
   await expect(page.getByLabel('Demand, units a week')).toHaveAttribute('placeholder', 'Default: 1')
   const used = page.getByTestId('defaults-used')
   await expect(used.locator('[data-default="demand"]')).toContainText('1 unit a week')
-  await expect(used.locator('[data-default="headcount:Panel area"]')).toContainText('1 person needed')
+  await expect(used.locator('[data-default="headcount:Panel area"]')).toContainText('1 person assigned')
   await expect(used.locator('[data-default="labeling"]')).toContainText('Customer file')
 })
 
@@ -298,6 +299,15 @@ test.describe('at phone width', () => {
       await page.getByTestId('save').click()
       await expect(page.getByTestId('exports')).toBeVisible()
       expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+      // The product type's shown choice fits inside its box, whole.
+      const cut = await page.locator('#run-product').evaluate((el: HTMLSelectElement) => {
+        const pen = document.createElement('canvas').getContext('2d')!
+        const cs = getComputedStyle(el)
+        pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
+        const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+        return pen.measureText(el.options[el.selectedIndex].text).width - room
+      })
+      expect(cut).toBeLessThanOrEqual(0)
       // Made their own, the bar gains Load the sample and Clear, and Clear's question sits in the same bar.
       await page.locator('#run-demand').fill('2')
       await page.getByTestId('clear').click()

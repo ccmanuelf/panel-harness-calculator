@@ -326,6 +326,8 @@ test.describe('at phone width', () => {
     await expect(apiStatus(page)).toHaveText('API no disponible')
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    // The title wraps rather than being cut: all of it shows.
+    expect(await page.locator('h1').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
     const title = (await page.locator('h1').boundingBox())!
     const status = (await apiStatus(page).boundingBox())!
     const header = (await page.locator('header').boundingBox())!

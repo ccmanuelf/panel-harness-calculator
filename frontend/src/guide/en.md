@@ -20,12 +20,13 @@ One row per wire, or per group of identical wires with a quantity: from device, 
 
 Each work line is (count) × (minutes per occurrence) × (1 + (allowance ÷ 100)). The count comes from the wire list: wires, wire ends, bundles, sub-bundles, jumpers, elevations, route length or tie wraps applied. A line given as a percent takes that percent of a stage's standard minutes. Each stage's lines belong to an area, set by the product type's method: point-to-point builds in the panel area, formboard builds the harness in the formboard area first.
 
-The worked example is the small made-up list that ships with the app, on the default settings with 15 % allowance.
+The worked example is the small made-up list that ships with the app, on the default settings with 15 % allowance. Every example in this guide uses plan year 2027 (46 hours per person-week): type 2027 in the Plan year field to follow them, since a blank one takes the current year.
 
 ```example
 Wire list: example
 Method: formboard
 Demand: 4
+Plan year: 2027
 People per area: 1
 Estimated elevations: 2
 Expect minutes per unit: 224.9944
@@ -42,6 +43,7 @@ An area's hours per unit are (minutes ÷ 60) ÷ (target efficiency ÷ 100); Engi
 Wire list: example
 Method: formboard
 Demand: 4
+Plan year: 2027
 People per area: 1
 Estimated elevations: 2
 Expect formboard area units a week: 29.81
@@ -55,6 +57,7 @@ With point-to-point the same list builds in the panel area, and Engineering beco
 Wire list: example
 Method: point-to-point
 Demand: 4
+Plan year: 2027
 People per area: 1
 Estimated elevations: 2
 Expect minutes per unit: 431.4823
@@ -74,6 +77,7 @@ Wire per gauge is (route length) × (1 + (wire waste ÷ 100)). Terminals per cod
 Wire list: example
 Method: formboard
 Demand: 4
+Plan year: 2027
 People per area: 1
 Estimated elevations: 2
 Expect wire per unit: 25.85 ft
@@ -107,6 +111,7 @@ Rates per area and material prices show only to you, as the cost section. Labor 
 Wire list: example
 Method: formboard
 Demand: 4
+Plan year: 2027
 People per area: 1
 Estimated elevations: 2
 Expect labor cost per unit: 45.00
@@ -120,6 +125,7 @@ The sample cabinet, at the default settings, takes a little under 17 minutes a w
 Wire list: sample
 Method: formboard
 Demand: 2
+Plan year: 2027
 People per area: 1
 Expect minutes per unit: 8460.6
 Expect formboard area people needed: 4.3

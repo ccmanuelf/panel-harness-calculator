@@ -176,3 +176,53 @@ def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: P
     summary = book["Summary"]
     assert summary["B7"].value == pytest.approx(page["limit_units"], rel=1e-12)
     assert summary["B10"].value == pytest.approx(page["unit_cost"], rel=1e-12)
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+def test_the_limiting_area_sentence_follows_the_inputs(tmp_path: Path) -> None:
+    """Three people in the Formboard area move the limit to Engineering; the sentences say so after a recalculation."""
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx"))
+    book = load_workbook(source)
+    inputs = book["Inputs"]
+    row = next(r for r in range(1, inputs.max_row + 1) if inputs.cell(r, 3).value == "people_a2")
+    inputs.cell(row, 4).value = 3
+    book.save(source)
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    done = load_workbook(out / "result.xlsx", data_only=True)
+    assert done["Summary"]["B7"].value == pytest.approx(31.140521603736868, rel=1e-12)
+    assert done["Summary"]["D7"].value == "Limited by Engineering; 0.2 people needed there"
+    assert done["Capacity"]["B23"].value == "Limited by Engineering: 0.2 people needed there for 4 a week."
+
+
+def test_the_inputs_sheet_marks_the_defaults_as_defaults() -> None:
+    book = load_workbook(io.BytesIO(export("xlsx")))
+    inputs = book["Inputs"]
+    source = {inputs.cell(r, 3).value: inputs.cell(r, 6).value for r in range(5, inputs.max_row + 1)}
+    assert source["people_a3"] == "Left blank: Defaults for a run"  # the Panel area took the default
+    assert source["people_a1"] == "Typed on the Run screen" and source["demand"] == "Typed on the Run screen"
+
+
+def test_the_pdf_math_breaks_lines_only_at_spaces(monkeypatch) -> None:
+    """Every formula line wraps between words: no name or number is cut across two lines, and no closing bracket
+    starts a line on its own."""
+    from app import report_kit
+    lines: list[tuple[float, str]] = []
+    real = report_kit._Pdf.write
+
+    def write(self, h, text, *args, **kwargs):
+        before_y = self.get_y()
+        out = real(self, h, text, *args, **kwargs)
+        assert self.get_y() == before_y, f"a piece wrapped inside itself: {text!r}"
+        lines.append((before_y, text))
+        return out
+
+    monkeypatch.setattr(report_kit._Pdf, "write", write)
+    for lang in ("en", "es"):
+        export("pdf", lang=lang, view=saved_view(wire_list=SAMPLE))
+    starts = {}
+    for y, text in lines:
+        starts.setdefault(y, text)
+    assert not [t for t in starts.values() if t.lstrip().startswith(")")]

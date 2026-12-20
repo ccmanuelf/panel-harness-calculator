@@ -295,11 +295,41 @@ class _Draw:
     def runs(self, parts: list[dict], size: float, name_style: str, base: str, strong: str, line_h: float):
         """Write a formula line: names (or numbers) heavier, the rest lighter, wrapping inside the margins."""
         pdf = self.pdf
+        # Break only at spaces: a run of characters with no space between them (a word, a number with its brackets,
+        # a closing ")") stays on one line, so no word is split and no bracket is left alone at a line's start.
+        units: list[list[tuple[str, bool]]] = [[]]
         for p in parts:
             heavy = p["type"] in ("name", "number")
+            for piece in re.split(r"( )", p["text"]):
+                if piece == " ":
+                    units.append([])
+                elif piece:
+                    units[-1].append((piece, heavy))
+
+        def style(heavy: bool) -> None:
             pdf.set_font("Sans", name_style if heavy else "", size)
             self.ink(strong if heavy else base)
-            pdf.write(line_h, p["text"])
+
+        right = pdf.w - pdf.r_margin - 2 * pdf.c_margin - 0.01  # write() keeps a cell margin on each side
+        for i, unit in enumerate(units):
+            if not unit:
+                continue
+            width = 0.0
+            for text, heavy in unit:
+                style(heavy)
+                width += pdf.get_string_width(text)
+            space = 0.0
+            if i:
+                style(unit[0][1])
+                space = pdf.get_string_width(" ")
+            if pdf.get_x() + space + width > right and pdf.get_x() > pdf.l_margin + 0.5:
+                pdf.ln(line_h)
+            elif i and pdf.get_x() > pdf.l_margin + 0.5:
+                style(unit[0][1])
+                pdf.write(line_h, " ")
+            for text, heavy in unit:
+                style(heavy)
+                pdf.write(line_h, text)
         pdf.ln(line_h)
 
     # the pieces

@@ -5,6 +5,7 @@ to the result to the decimals the guide shows (tolerance: half a unit in the las
 the "For PowerUser and Admin" heading are the PowerUser guide's, which only PowerUser and Admin see."""
 
 import re
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -23,9 +24,9 @@ POWER = {"en": "## For PowerUser and Admin", "es": "## Para Usuario avanzado y A
 
 KEYS = {
     "en": {"Wire list": "list", "Method": "method", "Demand": "demand", "People per area": "people",
-           "Estimated elevations": "elevations", "Expect": "expect"},
+           "Estimated elevations": "elevations", "Plan year": "year", "Expect": "expect"},
     "es": {"Lista de cables": "list", "Método": "method", "Demanda": "demand", "Personas por área": "people",
-           "Elevaciones estimadas": "elevations", "Esperado": "expect"},
+           "Elevaciones estimadas": "elevations", "Año del plan": "year", "Esperado": "expect"},
 }
 VALUES = {"en": {"example": "example", "sample": "sample", "formboard": "formboard", "point-to-point": "point_to_point"},
           "es": {"ejemplo": "example", "muestra": "sample", "formboard": "formboard", "punto a punto": "point_to_point"}}
@@ -54,7 +55,9 @@ def blocks(text: str) -> list[str]:
 
 
 def parse(block: str, lang: str) -> tuple[dict, list[tuple[str, str]]]:
-    run = {"list": "example", "method": "formboard", "demand": 1.0, "people": 1, "elevations": None}
+    # A line the example leaves out takes what a blank field takes in the app, the current year for the plan year.
+    run = {"list": "example", "method": "formboard", "demand": 1.0, "people": 1, "elevations": None,
+           "year": float(date.today().year)}
     expects = []
     for line in block.strip().splitlines():
         label, value = (s.strip() for s in line.split(":", 1))
@@ -97,7 +100,7 @@ def check(block: str, lang: str) -> None:
     s["method_by_product"]["value"]["standard"] = run["method"]
     areas = set(s["area_map"]["value"][run["method"]].values())
     r = calculate(parse_text(LISTS[run["list"]].read_text()), s, product_type="standard", demand=run["demand"],
-                  plan_year=2027, labeling="customer_file", cutting="manual",
+                  plan_year=int(run["year"]), labeling="customer_file", cutting="manual",
                   headcount={a: run["people"] for a in areas}, estimated_elevations=run["elevations"])
     for what, number in expects:
         exponent = Decimal(number).as_tuple().exponent
@@ -128,6 +131,14 @@ def test_the_poweruser_part_has_its_own_worked_examples() -> None:
         assert text.count(POWER[lang]) == 1, lang
         power = text.split(POWER[lang], 1)[1]
         assert len(blocks(power)) == 2 and "cost" in blocks(power)[0].lower(), lang
+
+
+def test_every_example_names_its_plan_year() -> None:
+    """The figures depend on the hours per person-week, which follow the plan year; a reader in the browser gets the
+    current year unless the example tells them which year to type."""
+    for lang, path in GUIDES.items():
+        for block in blocks(path.read_text()):
+            assert any(line.startswith(("Plan year:", "Año del plan:")) for line in block.splitlines()), (lang, block)
 
 
 def test_an_altered_example_fails() -> None:

@@ -29,3 +29,14 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     and orphans break the definition of done; the tolerances were not the spec's.
   - Caught by: the publication check and the reviewer agent.
   - Decision: the copy waits on the owner (D13 in `SPEC.md`); the rest settled by the agent and fixed with tests.
+
+- **2026-12-19 â€” Fixed nine findings from the owner's hands-on test of the rebuild** (the build pull request)
+  - Produced: a guide whose capacity examples assumed plan year 2027 while a blank field takes the current year; XLSX
+    "Limited by" sentences that named the limiting area as text; an empty answer card that hid why there was no
+    answer; defaults marked as typed on the Inputs sheet; default headcount worded as "people needed"; a blank product
+    type in the saved list; numbers lines that missed by a digit when worked by hand; PDF math broken mid-word; and a
+    Spanish title and product picker cut at phone width.
+  - Wrong: each one shows something the code does not make true, or hides what the reader needs.
+  - Caught by: the owner's hands-on test, as a Production Planner.
+  - Decision: settled by the agent: every example names its plan year; the limiting area is a formula; the card names
+    the cause; the numbers lines carry the decimals a hand check needs; lines break only at spaces; each with a test.

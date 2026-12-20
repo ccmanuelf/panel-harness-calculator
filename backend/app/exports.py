@@ -62,7 +62,8 @@ WORDS: dict[str, dict[str, Any]] = {
             "With the people entered. The limiting area, the one with the fewest units a week, is in blue.",
         "area_axis": "Area", "units_axis": "Units a week",
         "chart_ramp": "Ramp-up, {area}", "chart_ramp_caption":
-            "Units a week while the area climbs to its target efficiency, week by week, on the {curve} curve.",
+            "Units a week while the area climbs to its target efficiency, week by week, on the {curve} curve. Shown for "
+            "the area that limited the run as saved; with other inputs another area may limit.",
         "week_axis": "Week", "week": "Week {n}",
         "c_product": "Product type", "c_method": "Method", "c_demand": "Demand", "c_year": "Plan year",
         "c_people": "People, {area}", "c_hours": "Hours per person-week, {area}", "c_target": "Target efficiency",
@@ -127,7 +128,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "inputs_sheet": "Inputs", "inputs_lead": "The named cells every formula starts from.",
         "name": "Name", "code": "Code", "from": "From", "formula": "Formula", "numbers": "With this run's numbers",
         "detail": "Detail", "go_to_sheet": "Go to",
-        "source_input": "Typed on the Run screen", "source_setting": "Setting", "source_list": "Counted from the wire list",
+        "source_input": "Typed on the Run screen", "source_default": "Left blank: Defaults for a run", "source_setting": "Setting", "source_list": "Counted from the wire list",
         "source_other": "Calculation",
         "result": "Saved result", "by": "Saved by", "at": "Saved at", "settings": "Settings version",
         "changes": "One-run changes", "differences": "Settings that differ from the defaults",
@@ -167,7 +168,8 @@ WORDS: dict[str, dict[str, Any]] = {
             "Con las personas indicadas. El área que limita, la de menos unidades a la semana, va en azul.",
         "area_axis": "Área", "units_axis": "Unidades a la semana",
         "chart_ramp": "Arranque, {area}", "chart_ramp_caption":
-            "Unidades a la semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}.",
+            "Unidades a la semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
+            "muestra para el área que limitaba la corrida al guardarla; con otras entradas puede limitar otra área.",
         "week_axis": "Semana", "week": "Semana {n}",
         "c_product": "Tipo de producto", "c_method": "Método", "c_demand": "Demanda", "c_year": "Año del plan",
         "c_people": "Personas, {area}", "c_hours": "Horas por persona a la semana, {area}",
@@ -234,7 +236,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "inputs_sheet": "Entradas", "inputs_lead": "Las celdas con nombre de las que parte cada fórmula.",
         "name": "Nombre", "code": "Código", "from": "De", "formula": "Fórmula",
         "numbers": "Con los números de esta corrida", "detail": "Detalle", "go_to_sheet": "Ir a",
-        "source_input": "Escrito en la pantalla de corrida", "source_setting": "Ajuste",
+        "source_input": "Escrito en la pantalla de corrida",
+        "source_default": "En blanco: Valores por defecto para una corrida", "source_setting": "Ajuste",
         "source_list": "Contado de la lista de cables", "source_other": "Cálculo",
         "result": "Resultado guardado", "by": "Guardado por", "at": "Guardado el", "settings": "Versión de ajustes",
         "changes": "Cambios de una corrida", "differences": "Ajustes distintos de los valores por defecto",
@@ -595,18 +598,34 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                                                 needed=_num(needed_of(a), 1)))
         area_live.append(L(x["area_line"], area=_area(a["area"], lang), units=(f"units_week_a{k}", 2),
                            hours=(f"h_unit_a{k}", 4), needed=(f"people_needed_a{k}", 1)))
+    # In the XLSX the limiting area is a formula too: whichever staffed area has the fewest units a week, so a change
+    # on the Inputs sheet that moves the limit moves the sentence with it.
+    staffed_k = [(a["area"], ks[a["area"]]) for a in areas if a.get("units_per_week") is not None
+                 and f"units_week_a{ks[a['area']]}" in v]
+
+    def at_limit(pick) -> str:
+        expr = pick(*staffed_k[-1])
+        for area_name, k in reversed(staffed_k[:-1]):
+            expr = f"IF(units_week_a{k}=limit_units,{pick(area_name, k)},{expr})"
+        return expr
+
     if limit is not None:
         la = next(a for a in areas if a["area"] == limit)
         lk = ks[limit]
+        if staffed_k and "limit_units" in v:
+            live_area = (at_limit(lambda name, k: '"' + _area(name, lang).replace('"', '""') + '"'), None)
+            live_needed = (at_limit(lambda name, k: f"people_needed_a{k}"), 1)
+        else:
+            live_area, live_needed = _area(limit, lang), (f"people_needed_a{lk}", 1)
         cap_value = v.get("limit_units", la["units_per_week"])
         cap_answer = K.Answer(x["capacity_label"], _num(cap_value, 2), x["capacity_unit"],
                               [x["capacity_line"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1),
                                                          demand=_g(demand))] + area_lines,
                               ticks=(demand, cap_value) if cap_value else None,
-                              live_lines=[L(x["capacity_line"], area=_area(limit, lang), needed=(f"people_needed_a{lk}", 1),
+                              live_lines=[L(x["capacity_line"], area=live_area, needed=live_needed,
                                             demand=("demand", None))] + area_live)
         cap_cover = x["cover_capacity"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1))
-        cap_cover_live = L(x["cover_capacity"], area=_area(limit, lang), needed=(f"people_needed_a{lk}", 1))
+        cap_cover_live = L(x["cover_capacity"], area=live_area, needed=live_needed)
         cap_cover_value, cap_cover_unit = _num(cap_value, 2), x["capacity_unit"]
     else:
         most = max(areas, key=needed_of)
@@ -810,6 +829,19 @@ def to_pdf(view: dict, units: str, lang: str, with_costs: bool, tz: str | None =
 
 
 # ----------------------------------------------------------------------------------------------- the workbook
+def default_codes(r: dict) -> set[str]:
+    """The math's input codes whose value came from "Defaults for a run" because the field was left blank."""
+    ks = {a["area"]: k for k, a in enumerate(r.get("areas") or [], start=1)}
+    out = set()
+    for d in r.get("defaults_used", []):
+        key = d["key"]
+        if key == "demand":
+            out.add("demand")
+        elif key.startswith("headcount:") and key.split(":", 1)[1] in ks:
+            out.add(f"people_a{ks[key.split(':', 1)[1]]}")
+    return out
+
+
 def _source(q: mathview.Q, lang: str) -> str:
     x = WORDS[lang]
     kind = q.src.split(":", 1)[0]
@@ -889,13 +921,14 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
     inputs.cell(2, 1, x["inputs_lead"]).font = muted
     header_row(inputs, 4, ["", x["name"], x["code"], x["value"], x["unit"], x["from"]])
     row = 5
+    defaulted = default_codes(r)
     for code, q in math.inputs.items():
         typed(inputs, row, 2, q.label).font = body
         inputs.cell(row, 3, code).font = code_font
         cell = inputs.cell(row, 4, q.value)
         cell.font = strong
         cell.number_format = _fmt(q.decimals)
-        inputs.cell(row, 6, _source(q, lang)).font = muted
+        inputs.cell(row, 6, x["source_default"] if code in defaulted else _source(q, lang)).font = muted
         define(code, inputs, row)
         row += 1
     for col, width in widths.items():

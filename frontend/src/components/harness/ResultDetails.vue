@@ -32,7 +32,7 @@ const value = (v: unknown) => (typeof v === 'number' ? plain(v, lang.value, 6) :
 // Every input that took a default, with the value it took, so a default is never mistaken for a typed value.
 const defaults = computed(() => r.value.defaults_used.map((d) => {
   if (d.key.startsWith('headcount:'))
-    return { key: d.key, label: t('defaults.people', { area: areaName(d.key.slice(10), lang.value) }), value: t('answer.people', { n: plain(Number(d.value), lang.value, 2) }, d.value === 1 ? 1 : 2) }
+    return { key: d.key, label: t('defaults.people', { area: areaName(d.key.slice(10), lang.value) }), value: t('defaults.assigned', { n: plain(Number(d.value), lang.value, 2) }, d.value === 1 ? 1 : 2) }
   if (d.key === 'demand')
     return { key: d.key, label: t('run.demand'), value: t('answer.demand', { n: plain(Number(d.value), lang.value, 2) }, d.value === 1 ? 1 : 2) }
   if (d.key === 'plan_year')

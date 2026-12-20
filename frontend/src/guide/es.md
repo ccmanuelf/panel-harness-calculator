@@ -20,12 +20,13 @@ Una fila por cable, o por grupo de cables iguales con una cantidad: dispositivo,
 
 Cada línea de trabajo es (conteo) × (minutos por ocurrencia) × (1 + (tolerancia ÷ 100)). El conteo sale de la lista de cables: cables, puntas, mazos, submazos, puentes, elevaciones, longitud de ruta o cinchos aplicados. Una línea dada como porcentaje toma ese porcentaje de los minutos estándar de una etapa. Las líneas de cada etapa pertenecen a un área, según el método del tipo de producto: punto a punto arma en el área de panel, formboard arma primero el arnés en el área de formboard.
 
-El ejemplo es la pequeña lista inventada que trae la aplicación, con los ajustes por defecto y 15 % de tolerancia.
+El ejemplo es la pequeña lista inventada que trae la aplicación, con los ajustes por defecto y 15 % de tolerancia. Todos los ejemplos de esta guía usan el año del plan 2027 (46 horas por persona a la semana): escriba 2027 en el campo Año del plan para seguirlos, porque si lo deja en blanco toma el año en curso.
 
 ```example
 Lista de cables: ejemplo
 Método: formboard
 Demanda: 4
+Año del plan: 2027
 Personas por área: 1
 Elevaciones estimadas: 2
 Esperado minutos por unidad: 224.9944
@@ -42,6 +43,7 @@ Las horas por unidad de un área son (minutos ÷ 60) ÷ (eficiencia meta ÷ 100)
 Lista de cables: ejemplo
 Método: formboard
 Demanda: 4
+Año del plan: 2027
 Personas por área: 1
 Elevaciones estimadas: 2
 Esperado unidades por semana del área de formboard: 29.81
@@ -55,6 +57,7 @@ Con punto a punto la misma lista se arma en el área de panel, e Ingeniería pas
 Lista de cables: ejemplo
 Método: punto a punto
 Demanda: 4
+Año del plan: 2027
 Personas por área: 1
 Elevaciones estimadas: 2
 Esperado minutos por unidad: 431.4823
@@ -74,6 +77,7 @@ El cable por calibre es (longitud de ruta) × (1 + (desperdicio de cable ÷ 100)
 Lista de cables: ejemplo
 Método: formboard
 Demanda: 4
+Año del plan: 2027
 Personas por área: 1
 Elevaciones estimadas: 2
 Esperado cable por unidad: 25.85 ft
@@ -107,6 +111,7 @@ Las tarifas por área y los precios de material solo los ve usted, como la secci
 Lista de cables: ejemplo
 Método: formboard
 Demanda: 4
+Año del plan: 2027
 Personas por área: 1
 Elevaciones estimadas: 2
 Esperado costo de mano de obra por unidad: 45.00
@@ -120,6 +125,7 @@ El gabinete de muestra, con los ajustes por defecto, toma un poco menos de 17 mi
 Lista de cables: muestra
 Método: formboard
 Demanda: 2
+Año del plan: 2027
 Personas por área: 1
 Esperado minutos por unidad: 8460.6
 Esperado personas necesarias en el área de formboard: 4.3

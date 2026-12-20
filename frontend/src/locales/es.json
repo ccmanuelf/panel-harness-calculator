@@ -139,7 +139,8 @@
   "defaults": {
     "title": "Con valores por defecto",
     "lead": "quedaron en blanco, así que el cálculo usó estos",
-    "people": "Personas, {area}"
+    "people": "Personas, {area}",
+    "assigned": "{n} persona asignada | {n} personas asignadas"
   },
   "result": {
     "meta": "Resultado {id}, {name} · versión de ajustes {version} · {by} · {at}",

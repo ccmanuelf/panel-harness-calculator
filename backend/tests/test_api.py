@@ -232,6 +232,19 @@ def test_a_csv_cell_never_starts_a_formula(server):
     assert "'=HYPERLINK" in body.decode() and ",=HYPERLINK" not in body.decode()
 
 
+def test_only_the_wire_list_is_required(server):
+    """A blank field takes "Defaults for a run", the result names each one, and the saved list names the product."""
+    body = {"wire_list": run_body()["wire_list"]}
+    status, view = call(server, "POST", "/api/runs", body)
+    assert status == 201
+    used = {d["key"]: d["value"] for d in view["result"]["defaults_used"]}
+    assert used["product_type"] == "standard" and used["demand"] == 1 and used["labeling"] == "customer_file"
+    assert used["headcount:Formboard area"] == 1 and isinstance(used["plan_year"], int)
+    assert view["name"] == "Untitled run"
+    status, listed = call(server, "GET", "/api/results")
+    assert next(r for r in listed if r["id"] == view["id"])["product_type"] == "standard"
+
+
 def test_team_mode_needs_a_first_admin(server):
     status, body = call(server, "POST", "/api/mode", {"mode": "team"})
     assert status == 422

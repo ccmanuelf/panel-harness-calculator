@@ -37,7 +37,8 @@ watchEffect(() => {
       <div class="shell-wrap flex flex-wrap items-center gap-x-3.5 gap-y-2 py-2 @min-[701px]:min-h-15">
         <div class="mr-auto flex min-w-0 items-center gap-3">
           <div class="min-w-0">
-            <h1 class="truncate text-heading-compact">{{ t('app.title') }}</h1>
+            <!-- On a phone the title wraps to a second line instead of being cut. -->
+            <h1 class="truncate text-heading-compact @max-[700px]:whitespace-normal @max-[700px]:leading-tight">{{ t('app.title') }}</h1>
             <p v-if="subtitle" class="truncate text-label font-normal text-subtle-foreground @max-[700px]:hidden">{{ subtitle }}</p>
           </div>
           <!-- Always present, so a screen reader announces the words when they arrive: a live region that appears

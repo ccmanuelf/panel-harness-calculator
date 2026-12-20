@@ -191,6 +191,12 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 - D20 (Dec 19 rebuild) Shown numbers round the way a spreadsheet does (the value read to 15 significant digits, halves
   away from zero), so the page, the math, the PDF and a recalculated XLSX agree to the last digit shown.
 
+- D21 (Dec 19 hands-on test) In the XLSX the limiting area and its people needed are formulas, so a change on the
+  Inputs sheet that moves the limit moves the sentences with it. The ramp-up stays the one for the area that limited
+  the run as saved, and its caption says so.
+- D22 (Dec 19 hands-on test) A numbers line writes each value with as many more decimals as a hand check needs (at
+  most six more) to land on the result it writes.
+
 ## Open questions
 
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
@@ -205,5 +211,5 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 ## Approval
 
 Approved on 2026-12-16 by the owner's recorded approval of the spec (revision 22) and the conventions note v1.1.
-Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building; D16 to D20, recorded in
+Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building; D16 to D22, recorded in
 the Dec 19 rebuild onto the shared foundation, which the owner approved on 2026-12-19.

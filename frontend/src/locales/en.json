@@ -139,7 +139,8 @@
   "defaults": {
     "title": "Filled with defaults",
     "lead": "left blank, so the calculation used these",
-    "people": "People, {area}"
+    "people": "People, {area}",
+    "assigned": "{n} person assigned | {n} people assigned"
   },
   "result": {
     "meta": "Result {id}, {name} · settings version {version} · {by} · {at}",
