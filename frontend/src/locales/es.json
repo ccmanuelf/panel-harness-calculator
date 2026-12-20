@@ -105,7 +105,7 @@
     "label": "Unidades por semana, en el área que limita",
     "unit": "unidad por semana | unidades por semana",
     "empty": "Pegue una lista de cables para ver las unidades por semana",
-    "second": "Limita {area}: {people} ahí para {demand}.",
+    "second": "Área que limita: {area}; {people} ahí para {demand}.",
     "people": "{n} persona necesaria | {n} personas necesarias",
     "demand": "{n} unidad por semana | {n} unidades por semana",
     "meter": "Demanda de {demand} contra una capacidad de {capacity} por semana"

@@ -3,6 +3,7 @@ import type { SettingsAnswer } from '@/api'
 import { IconRuler2 } from '@tabler/icons-vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { productNames } from '@/lib/names'
 import AppShell from '@/components/shared/AppShell.vue'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { api } from '@/api'
@@ -15,7 +16,7 @@ import SettingsScreen from '@/screens/SettingsScreen.vue'
 import SignIn from '@/screens/SignIn.vue'
 import { canRun, isAdmin, isConfigurator, me, refreshMe } from '@/session'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const settings = ref<SettingsAnswer | null>(null)
 const failed = ref(false)
 const tab = ref('')
@@ -104,7 +105,7 @@ const who = computed(() => {
         <RunScreen :settings="settings" :configurator="isConfigurator" @saved="savedScreen?.refresh()" @settings-changed="loadSettings" />
       </TabsContent>
       <TabsContent value="saved">
-        <SavedScreen ref="savedScreen" :product-types="settings.settings.product_types?.value" />
+        <SavedScreen ref="savedScreen" :product-types="productNames(settings.settings.product_types?.value, locale)" />
       </TabsContent>
       <TabsContent value="settings">
         <div class="shell-wrap pt-5"><SettingsScreen :answer="settings" @saved="loadSettings" /></div>

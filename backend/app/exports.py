@@ -57,7 +57,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "capacity_line": "Limited by {area}: {needed} people needed there for {demand} a week.",
         "area_line": "{area}: {units} a week, {hours} h per unit, {needed} people needed",
         "no_limit_label": "People needed for the demand, most of any area", "people_unit": "people",
-        "tile_area": "{hours} h per unit · {needed} people needed",
+        "tile_area": "units a week · {hours} h per unit · {needed} people needed",
         "chart_areas": "Units a week, by area", "chart_areas_caption":
             "With the people entered. The limiting area, the one with the fewest units a week, is in blue.",
         "area_axis": "Area", "units_axis": "Units a week",
@@ -159,10 +159,10 @@ WORDS: dict[str, dict[str, Any]] = {
         "q_capacity": "¿Cuántas unidades a la semana puede hacer cada área con las personas indicadas, qué área limita "
                       "la producción y cuántas personas necesita una demanda de {demand} a la semana?",
         "capacity_label": "Unidades a la semana, en el área que limita", "capacity_unit": "unidades a la semana",
-        "capacity_line": "Limita {area}: se necesitan {needed} personas ahí para {demand} a la semana.",
+        "capacity_line": "Área que limita: {area}; ahí se necesitan {needed} personas para {demand} a la semana.",
         "area_line": "{area}: {units} a la semana, {hours} h por unidad, {needed} personas necesarias",
         "no_limit_label": "Personas necesarias para la demanda, lo más de cualquier área", "people_unit": "personas",
-        "tile_area": "{hours} h por unidad · {needed} personas necesarias",
+        "tile_area": "unidades a la semana · {hours} h por unidad · {needed} personas necesarias",
         "chart_areas": "Unidades a la semana, por área", "chart_areas_caption":
             "Con las personas indicadas. El área que limita, la de menos unidades a la semana, va en azul.",
         "area_axis": "Área", "units_axis": "Unidades a la semana",
@@ -211,7 +211,7 @@ WORDS: dict[str, dict[str, Any]] = {
                                                                                           "ajustes.",
         "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
         "rate_value": "{v} por h",
-        "cover_capacity": "Limita {area}; se necesitan {needed} personas ahí",
+        "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
         "cover_capacity_none": "No se indicaron personas, así que ningún área se nombra como límite",
         "cover_labor": "{hours} h por unidad", "cover_material": "Terminales {terminals} pz; cinchos {ties} pz",
         "cover_cost": "Mano de obra {labor}; material {material}",
@@ -451,6 +451,16 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
 
 
 # ----------------------------------------------------------------------------------------------- CSV
+PRODUCTS_ES = {"Standard panel": "Tablero estándar", "Back panel": "Panel trasero", "Swing door": "Puerta abatible",
+               "Side panel": "Panel lateral", "Other": "Otro"}
+
+
+def product_name(r: dict, lang: str) -> str:
+    """The product type by its name, never its key; a shipped name in Spanish, a name a configurator wrote as is."""
+    name = r.get("product_type_name") or str(r["product_type"])
+    return PRODUCTS_ES.get(name, name) if lang == "es" else name
+
+
 def solo(view: dict) -> bool:
     """Solo mode has no accounts: the run was made by whoever uses this computer, so the reports say that."""
     return view.get("created_by") == SOLO.name
@@ -499,6 +509,9 @@ def _defaults(r: dict, lang: str) -> list[tuple[str, str]]:
             out.append((names[key], x["labeling"].get(value, value)))
         elif key == "cutting":
             out.append((names[key], x["cutting"].get(value, value)))
+        elif key == "product_type":
+            out.append((names[key], product_name({"product_type": value, "product_type_name":
+                                                   r.get("product_type_name") if value == r.get("product_type") else None}, lang)))
         elif key == "plan_year":
             out.append((names[key], str(int(value))))
         elif key in names:
@@ -544,7 +557,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     limit = r.get("limit_area")
     cap_conditions = []
     tags, warn = chip("product_type")
-    cap_conditions.append(K.Condition(x["c_product"], str(r["product_type"]), tags, warn))
+    cap_conditions.append(K.Condition(x["c_product"], product_name(r, lang), tags, warn))
     cap_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
     tags, warn = chip("demand")
     cap_conditions.append(K.Condition(x["c_demand"], demand_text, tags, warn, live=demand_live))
@@ -603,7 +616,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         cap_cover_live = None
         cap_cover_value, cap_cover_unit = _num(needed_of(most), 1), x["people_unit"]
     cap_tiles = [K.Tile("users", _area(a["area"], lang),
-                        f'{_num(v.get(f"units_week_a{ks[a["area"]]}", a["units_per_week"]), 2)} {x["a_week"]}'
+                        _num(v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]), 2)
                         if a.get("units_per_week") is not None else _num(needed_of(a), 1),
                         x["tile_area"].format(hours=_num(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"]), 4),
                                               needed=_num(needed_of(a), 1)))
@@ -706,7 +719,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                     length=(f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}", 2), week=(f"wire_week_w{k}", 2))
                   for k, m in enumerate(wires, start=1)]
     parts_line = x["parts_line"].format(terminals=_g(terminal_total), ties=_g(tie_total))
-    parts_live = L(x["parts_line"], terminals=("terms_total", None), ties=(tie_expr, None))
+    parts_live = L(x["parts_line"], terminals=("terms_total", 0), ties=(tie_expr, 0))
     mat_tiles = [K.Tile("plug", f'{m["gauge"]} AWG', f"{_num(wire_len(k, m), 2)} {lu}",
                         x["tile_gauge"].format(week=_num(wire_week(k, m), 2), u=lu))
                  for k, m in enumerate(wires, start=1)]
@@ -742,7 +755,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         K.CoverLine("package", x["material"], _num(wire_total, 2),
                     x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
                     x["cover_material"].format(terminals=_g(terminal_total), ties=_g(tie_total)), "material",
-                    live_detail=L(x["cover_material"], terminals=("terms_total", None), ties=(tie_expr, None))),
+                    live_detail=L(x["cover_material"], terminals=("terms_total", 0), ties=(tie_expr, 0))),
     ]
 
     # ---- the cost, for PowerUser and Admin only, and only when a rate is set

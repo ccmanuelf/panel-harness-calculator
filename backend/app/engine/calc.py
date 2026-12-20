@@ -332,6 +332,7 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
     by_stage = {s: sum(line["minutes"] for line in lines if line["stage"] == s) for s in STAGES}
     result = {
         "mode": "legacy" if legacy else "corrected", "method": method, "product_type": product_type,
+        "product_type_name": names.get(product_type, product_type),
         "demand": demand, "plan_year": plan_year, "labeling": labeling, "cutting": cutting,
         "allowance_percent": allowance_percent,
         "drivers": {k: {"value": d.value, "source": d.source, "note": d.note} for k, d in counted.drivers.items()},

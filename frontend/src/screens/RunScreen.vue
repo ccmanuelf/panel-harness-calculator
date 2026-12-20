@@ -27,7 +27,7 @@ import { useGuide } from '@/composables/useGuide'
 import { useUndoNote } from '@/composables/useUndoNote'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
-import { areaName } from '@/lib/names'
+import { areaName, productNames } from '@/lib/names'
 import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
@@ -39,13 +39,13 @@ import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 const props = defineProps<{ settings: SettingsAnswer, configurator: boolean }>()
 const emit = defineEmits<{ saved: [], settingsChanged: [] }>()
 
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 const guide = useGuide('panel-harness-calculator')
 const undoNote = useUndoNote()
 
 const s = computed(() => props.settings.settings)
 const runDefaults = computed(() => (s.value.run_defaults?.value ?? {}) as Record<string, any>)
-const productTypes = computed(() => (s.value.product_types?.value ?? {}) as Record<string, string>)
+const productTypes = computed(() => productNames(s.value.product_types?.value as Record<string, string> | undefined, locale.value))
 const methodWord = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.${key}`) : words(key))
 const labelings = computed(() => Object.keys(s.value.labeling_methods?.value ?? {}))
 const cuttings = computed(() => Object.keys(s.value.cutting_methods?.value ?? {}))

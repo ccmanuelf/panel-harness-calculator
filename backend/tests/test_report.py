@@ -18,12 +18,13 @@ from app.engine.wirelist import parse_text
 from app.settings_store import seed_settings
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
+SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample-control-cabinet.csv"
 
 
-def saved_view(defaults_used: list | None = None) -> dict:
+def saved_view(defaults_used: list | None = None, wire_list: Path = EXAMPLE) -> dict:
     s = seed_settings()
     s["method_by_product"]["value"]["standard"] = "formboard"
-    r = calculate(parse_text(EXAMPLE.read_text()), s, product_type="standard", demand=4, plan_year=2027,
+    r = calculate(parse_text(wire_list.read_text()), s, product_type="standard", demand=4, plan_year=2027,
                   labeling="customer_file", cutting="manual",
                   headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1}, estimated_elevations=2)
     r["defaults_used"] = defaults_used if defaults_used is not None else [
@@ -137,8 +138,10 @@ def test_a_changed_table_setting_lists_only_what_changed() -> None:
 
 @pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
 @pytest.mark.parametrize("units", ["us", "metric"])
-def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: Path, units: str) -> None:
-    view = saved_view()
+@pytest.mark.parametrize("wire_list", [EXAMPLE, SAMPLE], ids=["example", "sample"])
+def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: Path, units: str, wire_list: Path) -> None:
+    """The sample's counts pass a thousand, so the sentences' thousands separators are checked too."""
+    view = saved_view(wire_list=wire_list)
     source = tmp_path / "result.xlsx"
     source.write_bytes(export("xlsx", units=units, view=view))
     out = tmp_path / "out"

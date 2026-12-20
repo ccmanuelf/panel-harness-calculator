@@ -41,7 +41,7 @@ describe('the answer', () => {
     await nextTick()
     expect(host.querySelector('.unit')?.textContent).toBe('unidades por semana')
     expect(host.querySelector('[data-testid=answer-second]')?.textContent)
-      .toBe('Limita Área de formboard: 0.2 personas necesarias ahí para 4 unidades por semana.')
+      .toBe('Área que limita: Área de formboard; 0.2 personas necesarias ahí para 4 unidades por semana.')
     i18n.global.locale.value = 'en'
   })
 })

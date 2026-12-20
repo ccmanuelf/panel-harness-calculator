@@ -131,3 +131,16 @@ export const areaName = (area: string, lang: string) => (lang === 'es' ? AREAS_E
 export const stepName = (step: string, lang: string) => (lang === 'es' ? STEPS_ES[step] ?? step : step)
 export const stageName = (stage: string, lang: string) => STAGES[stage]?.[lang === 'es' ? 1 : 0] ?? words(stage)
 export const driverName = (driver: string, lang: string) => DRIVERS[driver]?.[lang === 'es' ? 1 : 0] ?? words(driver)
+
+export const PRODUCTS_ES: Record<string, string> = {
+  'Standard panel': 'Tablero estándar',
+  'Back panel': 'Panel trasero',
+  'Swing door': 'Puerta abatible',
+  'Side panel': 'Panel lateral',
+  'Other': 'Otro'
+}
+export const productName = (name: string, lang: string) => (lang === 'es' ? PRODUCTS_ES[name] ?? name : name)
+/** The product types by key, each name in the page's language (a shipped name in Spanish; a name a configurator wrote
+ * stays as written). The same words as backend/app/exports.py. */
+export const productNames = (types: Record<string, string> | undefined, lang: string): Record<string, string> =>
+  Object.fromEntries(Object.entries(types ?? {}).map(([key, name]) => [key, productName(name, lang)]))
