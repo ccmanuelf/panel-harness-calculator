@@ -68,7 +68,7 @@ test('a product type with no method stops the run; the Admin picks the method ri
   await open(page)
   await startEmpty(page)
   await page.getByTestId('wire-list').fill(EXAMPLE)
-  await page.getByLabel('Product type').selectOption({ label: 'Back panel' })
+  await page.getByTestId('run-form').getByLabel('Product type', { exact: true }).selectOption({ label: 'Back panel' })
   const problems = page.getByTestId('problems')
   await expect(problems).toContainText('Method per product type for Back panel is not set.')
   await expect(page.getByTestId('answer-empty')).toBeVisible()
@@ -222,7 +222,7 @@ test('the defaults a run used are named, with their values, and a blank field sh
 test('solo mode asks no one to sign in, and the reports say the run was made on this computer', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Password')).toHaveCount(0)
+  await expect(page.getByTestId('sign-in')).toHaveCount(0)
   await expect(page.getByTestId('who')).toHaveText('Solo mode: you are Admin')
 })
 
