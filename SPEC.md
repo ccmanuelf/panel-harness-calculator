@@ -110,7 +110,7 @@ time for the same inputs and settings version.
 | AC15 | The PDF opens on a cover of one line per answer linked to sections that stand alone, then the full tables; the XLSX math is live formulas on named cells, and a spreadsheet program lands on the page's numbers | `test_report.py` (LibreOffice recalculation) |
 | AC16 | The page opens on the sample; its note changes to the configurable-system line after any change | e2e `calculator.spec.ts`; `sample.test.ts` |
 | AC17 | Save reads "Saved" and stays off until something changes; at 390 px wide nothing scrolls sideways; "See the math" lands below the sticky bar | e2e `calculator.spec.ts` |
-| AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 A fold lasts while its result is shown, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
+| AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 On the Run screen a fold stays as set while the inputs change, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
 
 ## Known-answer checks
 
@@ -213,4 +213,5 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 
 Approved on 2026-12-16 by the owner's recorded approval of the spec (revision 22) and the conventions note v1.1.
 Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building; D16 to D22, recorded in
-the Dec 19 rebuild onto the shared foundation, which the owner approved on 2026-12-19.
+the Dec 19 rebuild onto the shared foundation, which the owner approved on 2026-12-19; AC18, added on 2026-12-21 at
+the owner's request.

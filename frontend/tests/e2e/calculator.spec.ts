@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
@@ -123,7 +123,7 @@ test('the answer leads and the working detail starts folded, each section one pr
   await expect(page.getByTestId('answer-value')).toHaveText('29.81')
   // The answer and the areas beside it stay in view
   await expect(page.getByTestId('areas-panel')).toBeVisible()
-  for (const section of ['math', 'areas-section', 'lines-section', 'material-section', 'counts-section']) {
+  for (const section of ['math', 'areas-section', 'lines-section', 'material-section', 'counts-section', 'ramp-section']) {
     const toggle = page.getByTestId(section).getByTestId('fold-toggle')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`)).toBeHidden()
@@ -140,6 +140,26 @@ test('the answer leads and the working detail starts folded, each section one pr
   await expect(page.getByTestId('material')).toBeHidden()
   // Opening one leaves the others as they were
   await expect(page.getByTestId('lines-section').getByTestId('fold-toggle')).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('with every section folded, the defaults taken, every warning and what the run changed stay in view', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  // The guide's list with one row whose terminal code is not in the lookup, and one setting changed for this run
+  await page.getByTestId('wire-list').fill(`${EXAMPLE.trimEnd()}\nTB1,5,XYZ-99,K3,A1,FERR-18,18,BLU,1,3,0,G1,,\n`)
+  await page.getByTestId('add-change').click()
+  await page.locator('#one-key-0').selectOption({ label: 'Tie waste' })
+  await page.locator('#one-value-0').fill('12')
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  const toggles = page.getByTestId('fold-toggle')
+  expect(await toggles.count()).toBe(6)
+  for (const toggle of await toggles.all())
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(page.getByTestId('defaults-used')).toBeVisible()
+  await expect(page.getByTestId('warnings')).toBeVisible()
+  await expect(page.getByTestId('warnings').getByText(/XYZ-99/)).toBeVisible()
+  await expect(page.getByTestId('differences')).toBeVisible()
+  await expect(page.getByTestId('differences').getByText(/Tie waste.*12.*this run only/)).toBeVisible()
 })
 
 test('the units switch shows wire in meters, and a new list and its example follow it', async ({ page }) => {
@@ -339,6 +359,15 @@ async function overflowing(page: Page) {
   })
 }
 
+// Opens every folded section inside where, so a width check also covers the open math and tables.
+async function openEveryFold(where: Locator) {
+  for (const toggle of await where.getByTestId('fold-toggle').all()) {
+    if (await toggle.getAttribute('aria-expanded') === 'false')
+      await toggle.click()
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  }
+}
+
 test.describe('at phone width', () => {
   test.use({ viewport: { width: 390, height: 900 } })
 
@@ -351,6 +380,10 @@ test.describe('at phone width', () => {
       await expect(page.getByTestId('answer-value')).toBeVisible()
       await page.getByTestId('save').click()
       await expect(page.getByTestId('exports')).toBeVisible()
+      expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+      // Opened, the math and the tables fit too, with the buttons now reading Hide
+      await openEveryFold(page.getByTestId('result'))
+      await expect(page.getByTestId('math').getByTestId('fold-toggle')).toHaveText(language === 'English' ? 'Hide how this was calculated' : 'Ocultar cómo se calculó')
       expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
       // The product type's shown choice fits inside its box, whole.
       const cut = await page.locator('#run-product').evaluate((el: HTMLSelectElement) => {
@@ -380,6 +413,8 @@ test.describe('at phone width', () => {
     expect((await openButton.boundingBox())!.x + (await openButton.boundingBox())!.width).toBeLessThanOrEqual(390)
     await openButton.click()
     await expect(page.getByTestId('saved-result')).toBeVisible()
+    expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
+    await openEveryFold(page.getByTestId('saved-result'))
     expect(await overflowing(page)).toEqual({ over: 0, buttons: [] })
     await page.getByRole('tab', { name: 'Settings' }).click()
     await expect(page.getByTestId('settings-version')).toBeVisible()

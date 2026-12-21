@@ -8,7 +8,7 @@ import { onBeforeUnmount, reactive, watchEffect } from 'vue'
 
 const openers = new Map<string, () => void>()
 
-/** Opens the folded section with this id, if one is on the page. Returns whether one was found. */
+/** Opens the folded section with this id, if a component has registered it. Returns whether one had. */
 export function reveal(id: string): boolean {
   const open = openers.get(id)
   if (!open)
