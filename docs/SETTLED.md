@@ -62,8 +62,9 @@ Dec 19, 2026.
    Since Dec 21 the note follows the sibling calculators' style: "Based on a published industry study of control
    cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500
    wires; the devices, gauges, lengths and terminals are made up." The study gives the cabinet's size; the device
-   list, gauges, lengths and terminals were generated for the sample. The check: the sample's minutes to cut, mark,
-   strip, crimp and connect a wire, before allowance, land within 1% of a second published estimating guide. That
+   list, gauges, lengths and terminals were generated for the sample. The check: on the formboard method table with
+   the first labeling method, the sample's minutes to kit and cut, mark, trim, fit and crimp, and connect and torque a
+   wire (two terminations) come to 5.97 before allowance, within 1% of a second published estimating guide's 6. That
    guide counts direct wiring only, so it says nothing of formboard forming, engineering or the allowance.
 2. Only the wire list is required. A blank field takes the "Defaults for a run" setting (one unit a week, one person
    per area, the first product type and the first labeling and cutting methods; the plan year is the current year),
