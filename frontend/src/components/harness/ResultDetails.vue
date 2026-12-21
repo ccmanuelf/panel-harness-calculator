@@ -4,10 +4,12 @@ import type { Formula } from '@/lib/formula'
 import { IconAlertTriangle, IconListDetails, IconMathFunction, IconSettings, IconTable } from '@tabler/icons-vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import FoldButton from '@/components/calc/FoldButton.vue'
 import FormulaLine from '@/components/calc/FormulaLine.vue'
 import MathStep from '@/components/calc/MathStep.vue'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
+import { useFolds } from '@/lib/folds'
 import { areaName, driverName, stageName, stepName } from '@/lib/names'
 import { lengthOf, plain, shown } from '@/lib/units'
 import { leafChanges } from '@/lib/view'
@@ -15,9 +17,19 @@ import { words } from '@/lib/words'
 
 // Under the answer: the inputs that took a default, the math behind every number (rule 16), the warnings by row,
 // the full tables, and what this run changed. Rates and costs show only when the server sent them (PowerUser and
-// Admin).
+// Admin). The math and the five full tables start folded, each behind its own button, so the answer leads; the inputs
+// that took a default, every warning and what this run changed always show.
 const props = defineProps<{ view: SavedView, mathId: string, productTypes?: Record<string, string> }>()
 const { t, te } = useI18n()
+const ids = computed(() => ({
+  math: props.mathId,
+  areas: `${props.mathId}-areas`,
+  lines: `${props.mathId}-lines`,
+  material: `${props.mathId}-material`,
+  counts: `${props.mathId}-counts`,
+  ramp: `${props.mathId}-ramp`,
+}))
+const fold = useFolds(() => Object.values(ids.value))
 
 const r = computed(() => props.view.result)
 const lang = computed(() => language.value)
@@ -77,15 +89,18 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </ul>
     </section>
 
-    <section v-if="view.math?.length" :id="mathId" class="panel math-panel" :aria-labelledby="`${mathId}-heading`" data-testid="math">
+    <section v-if="view.math?.length" :id="ids.math" class="panel math-panel" :class="{ folded: !fold[ids.math] }" :aria-labelledby="`${mathId}-heading`" data-testid="math">
       <div class="ph">
         <h3 :id="`${mathId}-heading`" class="hic" tabindex="-1"><IconMathFunction class="ic" aria-hidden="true" />{{ t('calc.mathTitle') }}</h3>
         <span class="muted">{{ t('calc.mathLead') }}</span>
+        <FoldButton v-model:open="fold[ids.math]" :controls="`${ids.math}-body`" :show="t('calc.fold.showMath')" :hide="t('calc.fold.hideMath')" />
       </div>
-      <p class="mread">{{ t('calc.mathRead') }}</p>
-      <MathStep v-for="(step, i) in view.math" :key="`${step.ref}-${i}`" :index="i + 1" :title="step.title" :result="step.result">
-        <FormulaLine v-for="f in step.formulas" :key="f.code" :formula="asFormula(f)" />
-      </MathStep>
+      <div v-show="fold[ids.math]" :id="`${ids.math}-body`" data-testid="math-body">
+        <p class="mread">{{ t('calc.mathRead') }}</p>
+        <MathStep v-for="(step, i) in view.math" :key="`${step.ref}-${i}`" :index="i + 1" :title="step.title" :result="step.result">
+          <FormulaLine v-for="f in step.formulas" :key="f.code" :formula="asFormula(f)" />
+        </MathStep>
+      </div>
     </section>
 
     <section v-if="r.warnings.length || r.ignored_rows.length" class="panel warn" aria-labelledby="warnings-heading" data-testid="warnings">
@@ -100,12 +115,13 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </ul>
     </section>
 
-    <section class="panel" aria-labelledby="areas-table-heading">
+    <section :id="ids.areas" class="panel" :class="{ folded: !fold[ids.areas] }" aria-labelledby="areas-table-heading" data-testid="areas-section">
       <div class="ph">
         <h3 id="areas-table-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.capacity') }}</h3>
         <span class="muted">{{ t('result.methodLine', { method: method(r.method), product: product(r.product_type), mode: t(`result.mode.${r.mode}`) }) }}</span>
+        <FoldButton v-model:open="fold[ids.areas]" :controls="`${ids.areas}-body`" :name="t('result.capacity')" />
       </div>
-      <div class="scroll">
+      <div v-show="fold[ids.areas]" :id="`${ids.areas}-body`" class="scroll">
         <table data-testid="areas">
           <thead>
             <tr>
@@ -137,12 +153,13 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="lines-heading">
+    <section :id="ids.lines" class="panel" :class="{ folded: !fold[ids.lines] }" aria-labelledby="lines-heading" data-testid="lines-section">
       <div class="ph">
         <h3 id="lines-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.lines') }}</h3>
         <span class="muted">{{ t('result.allowance', { pct: plain(r.allowance_percent, lang, 2) }) }}</span>
+        <FoldButton v-model:open="fold[ids.lines]" :controls="`${ids.lines}-body`" :name="t('result.lines')" />
       </div>
-      <div class="scroll">
+      <div v-show="fold[ids.lines]" :id="`${ids.lines}-body`" class="scroll">
         <table data-testid="lines">
           <thead>
             <tr>
@@ -180,11 +197,12 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="material-heading">
+    <section :id="ids.material" class="panel" :class="{ folded: !fold[ids.material] }" aria-labelledby="material-heading" data-testid="material-section">
       <div class="ph">
         <h3 id="material-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.material') }}</h3>
+        <FoldButton v-model:open="fold[ids.material]" :controls="`${ids.material}-body`" :name="t('result.material')" />
       </div>
-      <div class="scroll">
+      <div v-show="fold[ids.material]" :id="`${ids.material}-body`" class="scroll">
         <table data-testid="material">
           <thead>
             <tr>
@@ -220,11 +238,12 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
-    <section class="panel" aria-labelledby="counts-heading">
+    <section :id="ids.counts" class="panel" :class="{ folded: !fold[ids.counts] }" aria-labelledby="counts-heading" data-testid="counts-section">
       <div class="ph">
         <h3 id="counts-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.drivers') }}</h3>
+        <FoldButton v-model:open="fold[ids.counts]" :controls="`${ids.counts}-body`" :name="t('result.drivers')" />
       </div>
-      <div class="scroll">
+      <div v-show="fold[ids.counts]" :id="`${ids.counts}-body`" class="scroll">
         <table data-testid="counts">
           <thead>
             <tr>
@@ -246,12 +265,13 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
-    <section v-if="ramp.length" class="panel" aria-labelledby="ramp-heading">
+    <section v-if="ramp.length" :id="ids.ramp" class="panel" :class="{ folded: !fold[ids.ramp] }" aria-labelledby="ramp-heading" data-testid="ramp-section">
       <div class="ph">
         <h3 id="ramp-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.ramp') }}</h3>
         <span class="muted">{{ t('result.rampLead', { weeks: r.ramp_settings.weeks, curve: t(`result.curve.${r.ramp_settings.curve}`), target: plain(r.ramp_settings.target_percent, lang, 2) }, r.ramp_settings.weeks === 1 ? 1 : 2) }}</span>
+        <FoldButton v-model:open="fold[ids.ramp]" :controls="`${ids.ramp}-body`" :name="t('result.ramp')" />
       </div>
-      <div class="scroll">
+      <div v-show="fold[ids.ramp]" :id="`${ids.ramp}-body`" class="scroll">
         <table data-testid="ramp">
           <thead>
             <tr>
@@ -295,6 +315,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
 .details { display: flex; flex-direction: column; gap: 20px; padding-top: 28px; padding-bottom: 28px; }
 .panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-xl); padding: 20px; min-width: 0; }
 .panel.warn { border-color: var(--warning-line); }
+.folded > .ph { margin-bottom: 0; }
 .ph { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .ph h3 { font-size: 17px; font-weight: 700; }
 .hic { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }

@@ -7,6 +7,7 @@ import AnswerCard from '@/components/calc/AnswerCard.vue'
 import TickBar from '@/components/calc/TickBar.vue'
 import { motionAllowed } from '@/composables/useMotion'
 import { language } from '@/i18n'
+import { reveal } from '@/lib/folds'
 import { areaName } from '@/lib/names'
 import { plain, shown } from '@/lib/units'
 import { mathValue, pluralOf } from '@/lib/view'
@@ -38,6 +39,8 @@ const meter = computed(() => r.value && capacity.value
 function seeTheMath() {
   if (!props.mathId)
     return
+  // The math starts folded under the answer: open it, then take the reader to it.
+  reveal(props.mathId)
   document.getElementById(props.mathId)?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'start' })
   document.getElementById(`${props.mathId}-heading`)?.focus({ preventScroll: true })
 }

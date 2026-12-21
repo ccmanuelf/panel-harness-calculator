@@ -89,6 +89,8 @@ Expect tie wraps per unit: 69
 
 **See the math** opens each formula with every value named and every group in brackets, then the same formula with this run's numbers. Long formulas are split into named steps. The math, the tables and the exports carry the full value and round only for display, so they agree to the last digit shown.
 
+The math and the five full tables under the answer (capacity by area, work lines, material per unit, counts from the wire list and the ramp-up) start folded, so the answer comes first: the math opens with **Show how this was calculated** or **See the math**, each table with **Show**, and each closes with **Hide**. The inputs that took a default, every warning and what this run changed always show.
+
 ## Saved results and exports
 
 **Save** keeps the run with who ran it, when, the settings version and any one-run changes; a saved run is never changed. Open it under **Saved results**. Export it as a PDF report, an XLSX workbook whose math is live formulas on named cells, a CSV, or the JSON hand-off file for a capacity plan, which never carries rates or costs. Times print on your clock, with the zone.

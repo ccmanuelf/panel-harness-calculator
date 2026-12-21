@@ -89,6 +89,8 @@ Esperado cinchos por unidad: 69
 
 **Ver el cálculo** abre cada fórmula con cada valor nombrado y cada grupo entre paréntesis, y luego la misma fórmula con los números de esta corrida. Las fórmulas largas se dividen en pasos con nombre. El cálculo, las tablas y las exportaciones llevan el valor completo y redondean solo al mostrar, así que coinciden hasta el último dígito que se ve.
 
+El cálculo y las cinco tablas completas bajo la respuesta (capacidad por área, líneas de trabajo, material por unidad, conteos de la lista de cables y el arranque) empiezan plegados, para que la respuesta vaya primero: el cálculo se abre con **Ver cómo se calculó** o **Ver el cálculo**, cada tabla con **Mostrar**, y cada uno se cierra con **Ocultar**. Las entradas que tomaron un valor por defecto, cada advertencia y lo que esta corrida cambió siempre se muestran.
+
 ## Resultados guardados y exportaciones
 
 **Guardar** conserva la corrida con quién la hizo, cuándo, la versión de ajustes y cualquier cambio de una sola corrida; una corrida guardada nunca cambia. Ábrala en **Resultados guardados**. Expórtela como informe PDF, como libro XLSX cuyo cálculo son fórmulas vivas sobre celdas con nombre, como CSV, o como el archivo JSON de entrega para un plan de capacidad, que nunca lleva tarifas ni costos. Las horas se imprimen en su reloj, con la zona.
