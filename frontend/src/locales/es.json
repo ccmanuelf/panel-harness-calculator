@@ -295,6 +295,12 @@
     "atLeast": "Al menos",
     "undo": "Deshacer",
     "seeTheMath": "Ver el cálculo",
+    "fold": {
+      "show": "Mostrar",
+      "hide": "Ocultar",
+      "showMath": "Ver cómo se calculó",
+      "hideMath": "Ocultar cómo se calculó"
+    },
     "mathTitle": "El cálculo detrás de cada número",
     "mathLead": "cada fórmula y luego los números de esta corrida en ella, para que pueda comprobarla con una calculadora",
     "mathRead": "Los nombres entre paréntesis son entradas o resultados anteriores. Resuelva primero los paréntesis más internos. \"Redondear hacia arriba a la décima\" significa la siguiente décima.",

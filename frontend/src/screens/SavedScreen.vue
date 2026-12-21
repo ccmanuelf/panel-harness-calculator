@@ -98,7 +98,8 @@ defineExpose({ refresh })
         <AreasPanel :view="open" />
       </template>
       <div class="shell-wrap">
-        <ResultDetails :view="open" math-id="saved-math" :product-types="productTypes" />
+        <!-- Keyed by the result, so each saved result opens with its detail folded. -->
+        <ResultDetails :key="open.id ?? ''" :view="open" math-id="saved-math" :product-types="productTypes" />
       </div>
     </CalcLayout>
   </div>

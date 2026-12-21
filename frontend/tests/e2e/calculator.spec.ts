@@ -101,14 +101,45 @@ test('the math view writes out every number, and See the math lands below the sl
   await startEmpty(page)
   await typeTheGuideExample(page)
   await expect(page.getByTestId('answer-value')).toHaveText('29.81')
-  await page.getByTestId('see-math').click()
   const math = page.getByTestId('math')
+  // Folded until asked for; See the math opens it and takes the reader there
+  await expect(math.getByTestId('fold-toggle')).toHaveAttribute('aria-expanded', 'false')
+  await expect(math.getByTestId('math-body')).toBeHidden()
+  await page.getByTestId('see-math').click()
+  await expect(math.getByTestId('fold-toggle')).toHaveAttribute('aria-expanded', 'true')
+  await expect(math.getByTestId('math-body')).toBeVisible()
   const heading = math.getByRole('heading', { name: 'The math behind every number' })
   await expect(heading).toBeFocused()
   await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(44)
   expect(await math.getByTestId('math-step').count()).toBeGreaterThan(10)
   await expect(math).toContainText('Units per week, limiting area = smaller of ((Units per week, Engineering), (Units per week, Formboard area), (Units per week, Panel area))')
   await expect(math).toContainText('= smaller of ((31.14), (29.81), (40.69)) = 29.81')
+})
+
+test('the answer leads and the working detail starts folded, each section one press away', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  await expect(page.getByTestId('answer-value')).toHaveText('29.81')
+  // The answer and the areas beside it stay in view
+  await expect(page.getByTestId('areas-panel')).toBeVisible()
+  for (const section of ['math', 'areas-section', 'lines-section', 'material-section', 'counts-section']) {
+    const toggle = page.getByTestId(section).getByTestId('fold-toggle')
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await expect(page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`)).toBeHidden()
+  }
+  // The button names its section for a screen reader, and opens and closes from the keyboard
+  await expect(page.getByRole('button', { name: 'Show Material per unit' })).toHaveCount(1)
+  const material = page.getByTestId('material-section').getByTestId('fold-toggle')
+  await material.focus()
+  await page.keyboard.press('Enter')
+  await expect(material).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByTestId('material').locator('tbody tr').first()).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hide Material per unit' })).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(page.getByTestId('material')).toBeHidden()
+  // Opening one leaves the others as they were
+  await expect(page.getByTestId('lines-section').getByTestId('fold-toggle')).toHaveAttribute('aria-expanded', 'false')
 })
 
 test('the units switch shows wire in meters, and a new list and its example follow it', async ({ page }) => {
@@ -144,6 +175,28 @@ test('a field that is not a number is named, and nothing is sent', async ({ page
   await expect(page.getByTestId('problems')).toContainText('Demand, units a week is not a number.')
   await expect(page.getByTestId('answer-empty')).toBeVisible()
   expect(calls).toBe(0)
+})
+
+test('each saved result opens with its detail folded, whatever was open on the one before', async ({ page }) => {
+  await open(page)
+  await startEmpty(page)
+  await typeTheGuideExample(page)
+  for (const [i, name] of ['Fold check A', 'Fold check B'].entries()) {
+    // A change to an input as well as the name, so the second run is a new result to save
+    await page.getByLabel('Demand, units a week').fill(['4', '5'][i])
+    await page.getByLabel('Name of this run').fill(name)
+    await page.getByTestId('save').click()
+    await expect(page.getByTestId('save')).toHaveText('Saved')
+  }
+  await page.getByRole('tab', { name: 'Saved results' }).click()
+  const list = page.getByTestId('saved-list')
+  const saved = page.getByTestId('saved-result')
+  await list.locator('tr', { hasText: 'Fold check A' }).getByRole('button', { name: /^Open result/ }).click()
+  await saved.getByTestId('math').getByTestId('fold-toggle').click()
+  await expect(saved.getByTestId('math-body')).toBeVisible()
+  await list.locator('tr', { hasText: 'Fold check B' }).getByRole('button', { name: /^Open result/ }).click()
+  await expect(saved.getByTestId('math').getByTestId('fold-toggle')).toHaveAttribute('aria-expanded', 'false')
+  await expect(saved.getByTestId('math-body')).toBeHidden()
 })
 
 test('a run is saved once, listed, opens again from Saved results and exports copies of itself', async ({ page }) => {

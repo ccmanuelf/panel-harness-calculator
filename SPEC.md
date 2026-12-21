@@ -110,6 +110,7 @@ time for the same inputs and settings version.
 | AC15 | The PDF opens on a cover of one line per answer linked to sections that stand alone, then the full tables; the XLSX math is live formulas on named cells, and a spreadsheet program lands on the page's numbers | `test_report.py` (LibreOffice recalculation) |
 | AC16 | The page opens on the sample; its note changes to the configurable-system line after any change | e2e `calculator.spec.ts`; `sample.test.ts` |
 | AC17 | Save reads "Saved" and stays off until something changes; at 390 px wide nothing scrolls sideways; "See the math" lands below the sticky bar | e2e `calculator.spec.ts` |
+| AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 A fold lasts while its result is shown, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
 
 ## Known-answer checks
 
