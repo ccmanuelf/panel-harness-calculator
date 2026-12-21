@@ -55,7 +55,7 @@ test('a new person meets the sample with its note, and any change makes it their
   await open(page)
   await toSample(page)
   await expect(page.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
-  await expect(page.getByTestId('sample-note')).toContainText('a published study of control cabinet manufacturing')
+  await expect(page.getByTestId('sample-note')).toContainText('Based on a published industry study of control cabinet manufacturing')
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(page.getByTestId('guide-hint')).toContainText('sample wire list')
 

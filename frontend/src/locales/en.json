@@ -125,7 +125,7 @@
   },
   "sample": {
     "name": "Sample control cabinet",
-    "source": "Shaped like the average control cabinet in a published study of control cabinet manufacturing: 500 wires and about 30 devices. The gauges, lengths and terminals are made up."
+    "source": "Based on a published industry study of control cabinet manufacturing, shaped like its average cabinet of about 500 wires. The devices, gauges, lengths and terminals are made up."
   },
   "guideHint": {
     "sample": "This is a sample wire list. Change any value to make it yours, or press Start my own.",

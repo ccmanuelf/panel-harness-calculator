@@ -14,8 +14,13 @@ describe('the sample', () => {
 
   it('names its source in general words and, once changed, says the settings adapt to the shop', () => {
     expect(en.calc.sample.label).toBe('Sample: a 500-wire control cabinet.')
-    expect(en.sample.source).toContain('a published study of control cabinet manufacturing')
-    expect(en.sample.source).not.toMatch(/https?:|\b(19|20)\d\d\b|et al|University|Institut/)
+    expect(en.sample.source).toContain('Based on a published industry study of control cabinet manufacturing')
+    expect(es.sample.source).toContain('Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control')
+    for (const note of [en.sample.source, es.sample.source]) {
+      expect(note).not.toMatch(/https?:|\b(19|20)\d\d\b|et al|Universit|Institut/)
+      // The sample was not compared with other published examples, so the note does not say it was.
+      expect(note).not.toMatch(/checked against|comparada con/)
+    }
     expect(en.calc.sample.own).toBe('The system is configurable to be adapted to your custom requirements and shop conditions.')
     expect(es.calc.sample.own).toBe('El sistema se puede configurar para adaptarse a sus propios requisitos y a las condiciones de su taller.')
   })

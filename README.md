@@ -36,8 +36,8 @@ three sibling calculators; the decisions it is built on are listed in [`docs/SET
   each value that came from there. The answer, units a week at the limiting area, updates while you type; nothing is
   saved until you press Save.
 - **A sample to start from.** The page opens on a 500-wire control cabinet (`examples/sample-control-cabinet.csv`),
-  shaped like the average cabinet in a published study of control cabinet manufacturing; its gauges, lengths and
-  terminals are made up.
+  shaped like the average cabinet in a published study of control cabinet manufacturing; its devices, gauges,
+  lengths and terminals are made up.
 - **The math behind every number.** Each formula names every value and brackets every group, then repeats with the
   run's numbers; long formulas are split into named steps. Numbers carry full precision and round only for display,
   so the page, the math and the exports agree to the last digit shown.
