@@ -125,7 +125,7 @@
   },
   "sample": {
     "name": "Gabinete de control de muestra",
-    "source": "Con la forma del gabinete de control promedio de un estudio publicado sobre la fabricación de gabinetes de control: 500 cables y unos 30 dispositivos. Los calibres, longitudes y terminales son inventados."
+    "source": "Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control, con la forma de su gabinete promedio de unos 500 cables. Los dispositivos, calibres, longitudes y terminales son inventados."
   },
   "guideHint": {
     "sample": "Esta es una lista de cables de muestra. Cambie cualquier valor para hacerla suya, o pulse Empezar la mía.",
