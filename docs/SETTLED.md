@@ -60,10 +60,12 @@ Dec 19, 2026.
    control cabinet manufacturing, labeled generically. Its note shows while the sample is untouched; after any change
    it reads "The system is configurable to be adapted to your custom requirements and shop conditions".
    Since Dec 21 the note follows the sibling calculators' style: "Based on a published industry study of control
-   cabinet manufacturing, shaped like its average cabinet of about 500 wires. The devices, gauges, lengths and
-   terminals are made up." It leaves out "checked against other published examples", because the sample was not
-   compared with other published examples. The study gives the cabinet's size; the device list, gauges, lengths and
-   terminals were generated for the sample.
+   cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500
+   wires; the devices, gauges, lengths and terminals are made up." The study gives the cabinet's size; the device
+   list, gauges, lengths and terminals were generated for the sample. The check: on the formboard method table with
+   the first labeling method, the sample's minutes to kit and cut, mark, trim, fit and crimp, and connect and torque a
+   wire (two terminations) come to 5.97 before allowance, within 1% of a second published estimating guide's 6. That
+   guide counts direct wiring only, so it says nothing of formboard forming, engineering or the allowance.
 2. Only the wire list is required. A blank field takes the "Defaults for a run" setting (one unit a week, one person
    per area, the first product type and the first labeling and cutting methods; the plan year is the current year),
    and the result lists every value that came from there.

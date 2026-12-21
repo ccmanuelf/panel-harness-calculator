@@ -18,9 +18,10 @@ describe('the sample', () => {
     expect(es.sample.source).toContain('Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control')
     for (const note of [en.sample.source, es.sample.source]) {
       expect(note).not.toMatch(/https?:|\b(19|20)\d\d\b|et al|Universit|Institut/)
-      // The sample was not compared with other published examples, so the note does not say it was.
-      expect(note).not.toMatch(/checked against|comparada con/)
     }
+    // The sample's wire-handling minutes were checked against another published source (owner, Dec 21).
+    expect(en.sample.source).toContain('and checked against other published examples.')
+    expect(es.sample.source).toContain('y comparada con otros ejemplos publicados.')
     expect(en.calc.sample.own).toBe('The system is configurable to be adapted to your custom requirements and shop conditions.')
     expect(es.calc.sample.own).toBe('El sistema se puede configurar para adaptarse a sus propios requisitos y a las condiciones de su taller.')
   })
