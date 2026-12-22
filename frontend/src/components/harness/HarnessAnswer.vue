@@ -32,6 +32,13 @@ const second = computed(() => {
     demand: t('answer.demand', { n: plain(r.value.demand, language.value, 2) }, pluralOf(r.value.demand)),
   })
 })
+// What the numbers are for (Dec 22): the panel or product and its description, as the run names them.
+const subject = computed(() => {
+  if (!r.value)
+    return ''
+  const named = [r.value.product, r.value.description].filter(Boolean).join(' · ')
+  return named ? t('answer.for', { product: named }) : t('answer.noProduct')
+})
 const meter = computed(() => r.value && capacity.value
   ? t('answer.meter', { demand: plain(r.value.demand, language.value, 2), capacity: value.value })
   : '')
@@ -60,6 +67,7 @@ function seeTheMath() {
         <p class="meter num" data-testid="answer-meter">{{ meter }}</p>
       </template>
     </template>
+    <p v-if="subject" class="subject" data-testid="answer-product">{{ subject }}</p>
     <slot />
     <template #actions>
       <button v-if="value && mathId" type="button" class="hbtn" data-testid="see-math" @click="seeTheMath">
@@ -72,4 +80,5 @@ function seeTheMath() {
 
 <style scoped>
 .meter { font-size: 14px; color: var(--muted-foreground); margin: 0 0 4px; }
+.subject { font-size: 14px; color: var(--muted-foreground); margin: 8px 0 0; overflow-wrap: anywhere; }
 </style>

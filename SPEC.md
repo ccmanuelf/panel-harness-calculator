@@ -26,7 +26,7 @@ ramp-up). Cost (hours × rates) is a by-product for the people who own rates.
 | | Everyday user | Configurator |
 |---|---|---|
 | Account roles | Creator (enters jobs), Reader (views them) | PowerUser, Admin (Admin also manages accounts) |
-| Enters | Wire list, product type, demand, plan year, headcount, estimated elevations and jumpers, labeling and cutting method, crew (learning or experienced), units in this job | Every setting, the master data, the method per product type and the legacy switch |
+| Enters | Wire list, panel or product and description (named, never calculated with), product type, demand, plan year, headcount, estimated elevations and jumpers, labeling and cutting method, crew (learning or experienced), units in this job | Every setting, the master data, the method per product type and the legacy switch |
 | Sees | Units per week and per hour by area, headcount, the hours behind them, ramp-up, material, warnings, settings read-only | Everything, including rates and cost per line |
 
 Two ways to run: solo (no sign-in; the one person is Admin) and team (sign-in; the four roles).
@@ -118,6 +118,8 @@ time for the same inputs and settings version.
 | AC17 | Save reads "Saved" and stays off until something changes; at 390 px wide nothing scrolls sideways; "See the math" lands below the sticky bar | e2e `calculator.spec.ts` |
 | AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 On the Run screen a fold stays as set while the inputs change, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
 | AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
+| AC20 | 【M】 (Dec 22) The app shows its own mark, a multi-pin connector with three wires gathered by a tie on a gold tile (`frontend/public/logo.svg`, with PNG copies for browsers and home screens that take no SVG icon): beside the app's name in the app bar, above the sign-in fields and as the browser tab's icon, served by the backend; no number and no export changes | e2e `shell.spec.ts` |
+| AC21 | 【M】 (Dec 22) A run takes an optional panel or product (up to 120 characters) and description (up to 240), one line each, never calculated with; the answer, the PDF's cover, the CSV and the XLSX summary name them (or say the run names none), and a named one follows the result's name on each PDF section's footer, cut to its half of the footer, and atop each XLSX section sheet; a second line or too many characters stop the run with the field's name (the page sends a pasted tab or line break as a space); the sample carries a made-up product; no number and no hand-off field changes | `test_api.py::test_a_run_names_the_panel_or_product_it_is_for`, `test_report.py` (product tests), `frontend/tests/unit/run-inputs.test.ts`, e2e `calculator.spec.ts` |
 
 ## Known-answer checks
 
@@ -156,7 +158,9 @@ the formboard method; live links to other apps (version 1 links are files); one 
 Follows Calculator conventions note v1.3 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
 Delivery rung: 1 user space, no admin.
 Licence: MIT (D8).
-Interface language: English and Spanish, switchable on screen. Backend messages and step names are in English.
+Interface language: English and Spanish, switchable on screen. Since Dec 22 the backend writes the messages the app
+itself raises, the field checks and the result's texts, and the page and reports show settings, in the page's
+language (`backend/app/words.py`); the hand-off file stays English.
 Platforms: Linux (tried); macOS (the owner's machine, not tried here).
 Web interface: follows the visual standard, from the web starter.
 Ports: 8714 for the backend, 5714 for the page (the conventions note's fourth pair).
@@ -194,7 +198,7 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   unit a week, one person per area, the first product type and the first labeling and cutting methods; the plan year
   is the current year. The result lists every value that came from there.
 - D18 (Dec 19 rebuild) The report sections are capacity, labor per unit, material per unit, and cost per unit (labor
-  plus material) for PowerUser and Admin. The answer is units a week at the limiting area.
+  plus material) for PowerUser and Admin. The answer is units a week at the limiting area. (Order since Dec 22: D26.)
 - D19 (Dec 19 rebuild) A table setting that differs from its default is listed in the reports one changed entry per
   row, by its path, instead of the whole table twice.
 - D20 (Dec 19 rebuild) Shown numbers round the way a spreadsheet does (the value read to 15 significant digits, halves
@@ -219,6 +223,13 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   note's next version.
 - D25 (Dec 22) A long formula in the PDF's math that reaches the foot of a page goes on at the next page's top
   instead of breaking inside a word.
+
+- D26 (Dec 22, the calculator's own face, the owner's Dec 20 plan) The page's per-unit facts and the reports run in the
+  order a harness area plans: does the week hold the demand (capacity, with the people needed and the ramp-up), then
+  the wire, terminals and tie wraps to kit, then the minutes per unit (engineering marked once per job), then the cost
+  for PowerUser and Admin. 【C】 The alternative was the Dec 19 order (minutes before material); kitting and cutting
+  wire is the first floor step and the purchase list, so material comes first. Cost per unit's labor and material
+  parts are shown so they add up to the cost as shown, as the cutting room's crew hours are; no figure changes.
 
 ## Open questions
 

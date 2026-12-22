@@ -31,6 +31,7 @@ import { areaName, productNames } from '@/lib/names'
 import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
+import { settingName } from '@/lib/settingWords'
 import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 
 // The Run screen in the calculator look: the answer leads and updates while the person types (nothing is saved until
@@ -62,7 +63,7 @@ const defaultIs = (value: unknown) => t('run.defaultIs', { value })
 const listPlaceholder = computed(() => fields.value.listUnit === 'm' ? t('run.listExampleM') : t('run.listExampleFt'))
 
 function loadSampleInto() {
-  fields.value = { ...blankFields('ft'), name: t('sample.name'), pasted: sampleList }
+  fields.value = { ...blankFields('ft'), name: t('sample.name'), product: t('sample.product'), description: t('sample.description'), pasted: sampleList }
   changes.value = []
   sample.value = true
 }
@@ -83,7 +84,7 @@ watch(units, () => {
 
 // ----------------------------------------------------------------- one-run changes (PowerUser and Admin)
 const settingChoices = computed(() => Object.entries(s.value).filter(([key]) => key !== 'run_defaults')
-  .map(([value, entry]) => ({ value, label: entry.name })))
+  .map(([value, entry]) => ({ value, label: settingName(value, entry) })))
 function addChange() {
   const first = settingChoices.value[0]
   if (!first)
@@ -106,7 +107,7 @@ function overrides(): Record<string, unknown> | string {
       out[c.key] = JSON.parse(c.text)
     }
     catch {
-      return t('run.badJson', { name: s.value[c.key]?.name ?? '' })
+      return t('run.badJson', { name: s.value[c.key] ? settingName(c.key, s.value[c.key]!) : '' })
     }
   }
   return out
@@ -151,12 +152,11 @@ watch([fields, changes, language, units], () => {
 }, { deep: true })
 onBeforeUnmount(() => clearTimeout(timer))
 
-const METHOD_STOP = /^Method per product type for .+ is not set\.$/
-
 function failed(error: unknown) {
   view.value = null
   const list = error instanceof ApiError ? error.problems : [String(error)]
-  stopped.value = list.length === 1 && METHOD_STOP.test(list[0]!) ? { productType: productInEffect.value } : null
+  // Known by the server's code, not its words, which come in the page's language.
+  stopped.value = error instanceof ApiError && error.problem === 'method-not-set' ? { productType: productInEffect.value } : null
   problems.value = list
 }
 
@@ -261,7 +261,7 @@ function restore(saved: ReturnType<typeof snapshot>) {
 }
 const isEmpty = computed(() => {
   const f = fields.value
-  return !hasList(f) && !f.name && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
+  return !hasList(f) && !f.name && !f.product && !f.description && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
     && !f.labeling && !f.cutting && !f.crew && !f.jobUnits && !Object.values(f.headcount).some(v => v.trim()) && !changes.value.length
 })
 
@@ -415,6 +415,14 @@ function dropFile() {
             <div class="f wide">
               <label for="run-name">{{ t('run.name') }}</label>
               <input id="run-name" v-model="fields.name" maxlength="200" :placeholder="t('run.nameHint')" @input="edited">
+            </div>
+            <div class="f wide">
+              <label for="run-what">{{ t('run.what') }}</label>
+              <input id="run-what" v-model="fields.product" maxlength="120" :placeholder="t('run.whatHint')" @input="edited">
+            </div>
+            <div class="f wide">
+              <label for="run-description">{{ t('run.description') }}</label>
+              <input id="run-description" v-model="fields.description" maxlength="240" @input="edited">
             </div>
             <div class="f span-narrow">
               <label for="run-product">{{ t('run.productType') }}</label>

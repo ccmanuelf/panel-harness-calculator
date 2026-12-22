@@ -104,7 +104,10 @@
     "clearQuestion": "Clear every field?",
     "keepEditing": "Keep editing",
     "cleared": "Your inputs were cleared.",
-    "undoClear": "Undo clearing"
+    "undoClear": "Undo clearing",
+    "what": "Panel or product",
+    "whatHint": "What the numbers are for",
+    "description": "Description"
   },
   "answer": {
     "label": "Units a week, at the limiting area",
@@ -113,7 +116,9 @@
     "second": "Limited by {area}: {people} there for {demand}.",
     "people": "{n} person needed | {n} people needed",
     "demand": "{n} unit a week | {n} units a week",
-    "meter": "Demand {demand} against a capacity of {capacity} a week"
+    "meter": "Demand {demand} against a capacity of {capacity} a week",
+    "for": "For: {product}",
+    "noProduct": "The run names no panel or product"
   },
   "side": {
     "title": "Areas",
@@ -130,7 +135,9 @@
   },
   "sample": {
     "name": "Sample control cabinet",
-    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires; the devices, gauges, lengths and terminals are made up."
+    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires; the devices, gauges, lengths and terminals are made up.",
+    "product": "Control cabinet, model CC-500",
+    "description": "Made-up product for the published sample cabinet"
   },
   "guideHint": {
     "sample": "This is a sample wire list. Change any value to make it yours, or press Start my own.",
@@ -233,6 +240,7 @@
     "estimated_count": "estimated count",
     "level_column": "level column",
     "mounting_layout": "mounting layout",
+    "derived_legacy": "derived (legacy)",
     "none": "none"
   },
   "saved": {
@@ -334,5 +342,154 @@
         "admin": "Admin"
       }
     }
+  },
+  "words": {
+    "setting": {
+      "allowance_percent": {
+        "name": "Allowance (PF&D)",
+        "unit": "% of standard minutes",
+        "note": "Shipped default for personal, fatigue and delay allowance; replace with your own."
+      },
+      "rates": {
+        "name": "Labor rate per area",
+        "unit": "$/h",
+        "note": "Placeholder only. Rates are set per prospect or project; no real rate ships."
+      },
+      "product_types": {
+        "name": "Product types",
+        "unit": "list"
+      },
+      "method_by_product": {
+        "name": "Method per product type",
+        "unit": "pick",
+        "note": "No single default: a configurator picks point-to-point or formboard per product type. A run stops until it is set."
+      },
+      "area_map": {
+        "name": "Area per line",
+        "unit": "pick",
+        "note": "Proposed mapping, editable."
+      },
+      "labeling_methods": {
+        "name": "Labeling method minutes",
+        "unit": "min per wire"
+      },
+      "cutting_methods": {
+        "name": "Cutting method minutes",
+        "unit": "min per wire",
+        "note": "Shipped defaults; replace with your own measured minutes."
+      },
+      "engineering_per_cable_foot": {
+        "name": "Engineering per cable foot",
+        "unit": "min per ft",
+        "note": "Set for people still learning the diagrams, symbols and routing paths."
+      },
+      "experienced_crew_percent": {
+        "name": "Experienced crew pace",
+        "unit": "% of the table minutes",
+        "note": "An experienced crew works the steps with a learning cushion in this share of the table minutes. The table minutes are set for people not yet fully proficient and run about 3 times a published study's, so a third is the starting estimate. Replace it with your own measured pace."
+      },
+      "experienced_crew_steps": {
+        "name": "Steps with a learning cushion",
+        "unit": "step ids per method",
+        "note": "The per-wire handling steps an experienced crew does faster. Engineering, mounting and the wiring step are left out until a published or measured figure checks them. Add a step's id to include it."
+      },
+      "hours_per_week": {
+        "name": "Hours per headcount week",
+        "unit": "h",
+        "note": "Blank = the legal maximum in Mexico for the plan year."
+      },
+      "legal_max_hours": {
+        "name": "Legal maximum hours per week, Mexico",
+        "unit": "h",
+        "note": "2026 labor reform: 48 h in 2026 falling to 40 h in 2030. Years before 2026 use 48; years after 2030 use 40."
+      },
+      "target_efficiency_percent": {
+        "name": "Target efficiency",
+        "unit": "%",
+        "note": "Shipped default; replace with your own."
+      },
+      "ramp_weeks": {
+        "name": "Ramp weeks",
+        "unit": "weeks"
+      },
+      "ramp_curve": {
+        "name": "Ramp curve",
+        "unit": "pick",
+        "note": "linear, slow, quick or none."
+      },
+      "wire_waste_percent": {
+        "name": "Wire waste and service loop",
+        "unit": "% of route length",
+        "note": "Set per product type: slack at each end plus cutting loss."
+      },
+      "mounting_layout_elevations": {
+        "name": "Mounting layout elevations",
+        "unit": "count per product type",
+        "note": "None shipped."
+      },
+      "tie_spacing_in": {
+        "name": "Tie spacing",
+        "unit": "in",
+        "note": "Proposed; replace with your own standard."
+      },
+      "tie_waste_percent": {
+        "name": "Tie waste",
+        "unit": "% of ties applied",
+        "note": "Proposed; material only."
+      },
+      "tie_split_percent": {
+        "name": "Tie-wrap size split",
+        "unit": "% medium / small / long",
+        "note": "Proposed; replace with your own split."
+      },
+      "spare_terminals": {
+        "name": "Spare terminals",
+        "unit": "per terminal type",
+        "note": "Spare terminals added per terminal type used."
+      },
+      "import_export_declaration": {
+        "name": "Import/export declaration",
+        "unit": "on/off"
+      },
+      "run_defaults": {
+        "name": "Defaults for a run",
+        "unit": "used when the Run screen leaves a field blank",
+        "note": "A blank field on the Run screen takes these: one unit a week, one person per area, the first product type, the first labeling and cutting methods, a learning crew and one unit in the job. The result lists every value that came from here."
+      },
+      "legacy": {
+        "name": "Legacy switch",
+        "unit": "on/off",
+        "note": "On reproduces the old sheets' rules, for the pass-bar check only."
+      },
+      "methods": {
+        "name": "Method tables",
+        "unit": "min per occurrence"
+      },
+      "terminal_lookup": {
+        "name": "Terminal lookup",
+        "unit": "table",
+        "note": "Generic examples; replace with your own parts."
+      },
+      "wire_master": {
+        "name": "Wire master",
+        "unit": "table",
+        "note": "Generic examples; replace with your own parts."
+      },
+      "tie_wraps": {
+        "name": "Tie-wrap parts",
+        "unit": "table"
+      },
+      "consumables": {
+        "name": "Consumables per unit",
+        "unit": "table",
+        "note": "Generic examples; quantities per panel are placeholders."
+      }
+    },
+    "versionNote": {
+      "shipped": "Shipped defaults"
+    }
+  },
+  "errors": {
+    "requestFailed": "The request failed ({status})"
   }
 }

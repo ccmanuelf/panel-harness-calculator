@@ -2,10 +2,16 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import words
 from .api import build_router
 from .store import Store
 
@@ -77,6 +83,27 @@ def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = N
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    def page_language(request: Request) -> str:
+        return words.request_language(request.query_params.get("lang"), request.headers.get("x-page-language"))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def in_the_page_language(request: Request, exc: StarletteHTTPException):
+        """A refusal the app writes, in the language the page asks for with ?lang= or its X-Page-Language header
+        (words.py); English as written. A text words.py does not know, such as the framework's own "Not Found",
+        stays as written."""
+        if isinstance(exc.detail, str):
+            exc = StarletteHTTPException(exc.status_code, words.say(exc.detail, page_language(request)), exc.headers)
+        return await http_exception_handler(request, exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def fields_in_the_page_language(request: Request, exc: RequestValidationError):
+        """A value of the wrong shape, named by its field, with the check's message in the page's language."""
+        lang = page_language(request)
+        if lang != "es":
+            return await request_validation_exception_handler(request, exc)
+        errors = [e | {"msg": words.field_problem(e, lang)} for e in exc.errors()]
+        return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
     app.include_router(build_router(Store(database_url)))
 

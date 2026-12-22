@@ -117,7 +117,7 @@ def crew_pace(settings: dict, method: str, crew: str, steps: list[dict]) -> tupl
     known = {step["id"] for step in steps if step.get("kind") != "percent"}
     unknown = sorted(ids - known)
     if unknown:
-        raise MissingSetting(f"Steps with a learning cushion names a step the method table does not have as a "
+        raise MissingSetting(f"The setting Steps with a learning cushion names a step the method table does not have as a "
                              f"per-count line: "
                              f"{', '.join(unknown)}.")
     return percent / 100, ids
@@ -327,7 +327,7 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
     legacy = bool(value(settings, "legacy")) if legacy is None else legacy
     method = value(settings, "method_by_product").get(product_type)
     if method is None:
-        raise MissingSetting(f"Method per product type for {names[product_type]} is not set.")
+        raise MissingSetting(f"Method per product type for {names[product_type]} is not set.", "method-not-set")
     allowance_percent = value(settings, "allowance_percent")
     if allowance_percent is None:
         raise MissingSetting("Allowance (PF&D) is not set.")

@@ -104,7 +104,10 @@
     "clearQuestion": "¿Limpiar todos los campos?",
     "keepEditing": "Seguir editando",
     "cleared": "Sus datos se limpiaron.",
-    "undoClear": "Deshacer la limpieza"
+    "undoClear": "Deshacer la limpieza",
+    "what": "Tablero o producto",
+    "whatHint": "Para qué son los números",
+    "description": "Descripción"
   },
   "answer": {
     "label": "Unidades por semana, en el área que limita",
@@ -113,7 +116,9 @@
     "second": "Área que limita: {area}; {people} ahí para {demand}.",
     "people": "{n} persona necesaria | {n} personas necesarias",
     "demand": "{n} unidad por semana | {n} unidades por semana",
-    "meter": "Demanda de {demand} contra una capacidad de {capacity} por semana"
+    "meter": "Demanda de {demand} contra una capacidad de {capacity} por semana",
+    "for": "Para: {product}",
+    "noProduct": "La corrida no nombra tablero ni producto"
   },
   "side": {
     "title": "Áreas",
@@ -130,7 +135,9 @@
   },
   "sample": {
     "name": "Gabinete de control de muestra",
-    "source": "Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control, y comparada con otros ejemplos publicados. Con la forma de su gabinete promedio de unos 500 cables; los dispositivos, calibres, longitudes y terminales son inventados."
+    "source": "Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control, y comparada con otros ejemplos publicados. Con la forma de su gabinete promedio de unos 500 cables; los dispositivos, calibres, longitudes y terminales son inventados.",
+    "product": "Gabinete de control, modelo CC-500",
+    "description": "Producto inventado para el gabinete de muestra publicado"
   },
   "guideHint": {
     "sample": "Esta es una lista de cables de muestra. Cambie cualquier valor para hacerla suya, o pulse Empezar la mía.",
@@ -233,6 +240,7 @@
     "estimated_count": "conteo estimado",
     "level_column": "columna de nivel",
     "mounting_layout": "distribución de montaje",
+    "derived_legacy": "derivado (legado)",
     "none": "ninguna"
   },
   "saved": {
@@ -334,5 +342,154 @@
         "admin": "Admin."
       }
     }
+  },
+  "words": {
+    "setting": {
+      "allowance_percent": {
+        "name": "Tolerancia (personal, fatiga y demora)",
+        "unit": "% de los minutos estándar",
+        "note": "Valor de fábrica para la tolerancia por necesidades personales, fatiga y demoras; reemplácelo con el suyo."
+      },
+      "rates": {
+        "name": "Tarifa de mano de obra por área",
+        "unit": "$/h",
+        "note": "Solo un valor de ejemplo. Las tarifas se fijan por prospecto o por proyecto; no viene ninguna tarifa real."
+      },
+      "product_types": {
+        "name": "Tipos de producto",
+        "unit": "lista"
+      },
+      "method_by_product": {
+        "name": "Método por tipo de producto",
+        "unit": "elección",
+        "note": "Sin un valor por defecto único: un Usuario avanzado o un Administrador elige punto a punto o formboard para cada tipo de producto. Una corrida se detiene hasta que se fije."
+      },
+      "area_map": {
+        "name": "Área por línea",
+        "unit": "elección",
+        "note": "Asignación propuesta; se puede editar."
+      },
+      "labeling_methods": {
+        "name": "Minutos por método de etiquetado",
+        "unit": "min por cable"
+      },
+      "cutting_methods": {
+        "name": "Minutos por método de corte",
+        "unit": "min por cable",
+        "note": "Valores de fábrica; reemplácelos con sus propios minutos medidos."
+      },
+      "engineering_per_cable_foot": {
+        "name": "Ingeniería por pie de cable",
+        "unit": "min por ft",
+        "note": "Fijado para personas que todavía aprenden los diagramas, los símbolos y las rutas."
+      },
+      "experienced_crew_percent": {
+        "name": "Ritmo de la cuadrilla con experiencia",
+        "unit": "% de los minutos de la tabla",
+        "note": "Una cuadrilla con experiencia hace los pasos con margen de aprendizaje en esta parte de los minutos de la tabla. Los minutos de la tabla están fijados para personas que aún no dominan el trabajo y son unas 3 veces los de un estudio publicado, así que un tercio es el estimado inicial. Reemplácelo con el ritmo que usted mida."
+      },
+      "experienced_crew_steps": {
+        "name": "Pasos con margen de aprendizaje",
+        "unit": "ids de paso por método",
+        "note": "Los pasos de manejo por cable que una cuadrilla con experiencia hace más rápido. La ingeniería, el montaje y el paso de cableado quedan fuera hasta que una cifra publicada o medida los compruebe. Para incluir un paso, agregue su id."
+      },
+      "hours_per_week": {
+        "name": "Horas por persona a la semana",
+        "unit": "h",
+        "note": "En blanco = el máximo legal en México para el año del plan."
+      },
+      "legal_max_hours": {
+        "name": "Máximo legal de horas por semana, México",
+        "unit": "h",
+        "note": "Reforma laboral de 2026: 48 h en 2026, bajando a 40 h en 2030. Los años antes de 2026 usan 48; los años después de 2030 usan 40."
+      },
+      "target_efficiency_percent": {
+        "name": "Eficiencia meta",
+        "unit": "%",
+        "note": "Valor de fábrica; reemplácelo con el suyo."
+      },
+      "ramp_weeks": {
+        "name": "Semanas de arranque",
+        "unit": "semanas"
+      },
+      "ramp_curve": {
+        "name": "Curva de arranque",
+        "unit": "elección",
+        "note": "linear (lineal), slow (inicio lento), quick (inicio rápido) o none (sin arranque)."
+      },
+      "wire_waste_percent": {
+        "name": "Desperdicio de cable y reserva",
+        "unit": "% del largo de ruta",
+        "note": "Por tipo de producto: la holgura en cada punta más la pérdida al cortar."
+      },
+      "mounting_layout_elevations": {
+        "name": "Elevaciones de la distribución de montaje",
+        "unit": "cantidad por tipo de producto",
+        "note": "No viene ninguna."
+      },
+      "tie_spacing_in": {
+        "name": "Espaciado de cinchos",
+        "unit": "in",
+        "note": "Propuesto; reemplácelo con su propio estándar."
+      },
+      "tie_waste_percent": {
+        "name": "Desperdicio de cinchos",
+        "unit": "% de los cinchos aplicados",
+        "note": "Propuesto; solo material."
+      },
+      "tie_split_percent": {
+        "name": "Reparto de cinchos por tamaño",
+        "unit": "% mediano / chico / largo",
+        "note": "Propuesto; reemplácelo con su propio reparto."
+      },
+      "spare_terminals": {
+        "name": "Terminales de repuesto",
+        "unit": "por tipo de terminal",
+        "note": "Terminales de repuesto que se suman por cada tipo de terminal usado."
+      },
+      "import_export_declaration": {
+        "name": "Declaración de importación y exportación",
+        "unit": "encendido/apagado"
+      },
+      "run_defaults": {
+        "name": "Valores por defecto para una corrida",
+        "unit": "se usan cuando la pantalla Calcular deja un campo en blanco",
+        "note": "Un campo en blanco en la pantalla Calcular toma estos: una unidad a la semana, una persona por área, el primer tipo de producto, los primeros métodos de etiquetado y de corte, una cuadrilla en aprendizaje y una unidad en el trabajo. El resultado lista cada valor que salió de aquí."
+      },
+      "legacy": {
+        "name": "Interruptor de reglas anteriores",
+        "unit": "encendido/apagado",
+        "note": "Encendido reproduce las reglas de las hojas anteriores, solo para la comprobación contra esas hojas."
+      },
+      "methods": {
+        "name": "Tablas de métodos",
+        "unit": "min por ocurrencia"
+      },
+      "terminal_lookup": {
+        "name": "Tabla de terminales",
+        "unit": "tabla",
+        "note": "Ejemplos genéricos; reemplácelos con sus propias partes."
+      },
+      "wire_master": {
+        "name": "Catálogo de cables",
+        "unit": "tabla",
+        "note": "Ejemplos genéricos; reemplácelos con sus propias partes."
+      },
+      "tie_wraps": {
+        "name": "Partes de cinchos",
+        "unit": "tabla"
+      },
+      "consumables": {
+        "name": "Consumibles por unidad",
+        "unit": "tabla",
+        "note": "Ejemplos genéricos; las cantidades por tablero son valores de ejemplo."
+      }
+    },
+    "versionNote": {
+      "shipped": "Valores de fábrica"
+    }
+  },
+  "errors": {
+    "requestFailed": "La solicitud falló ({status})"
   }
 }

@@ -10,7 +10,12 @@ from .wirelist import Row
 
 
 class MissingSetting(ValueError):
-    """A required setting or input is blank; the message names it. Never read as 0."""
+    """A required setting or input is blank; the message names it. Never read as 0. `problem` is a short code the
+    page reads in place of the message's words, which come in the page's language."""
+
+    def __init__(self, message: str, problem: str | None = None):
+        super().__init__(message)
+        self.problem = problem
 
 
 SPECIAL_DEVICES = ("JUMPER", "GND")

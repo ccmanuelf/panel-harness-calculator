@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 
-from . import APP_VERSION, mathview
+from . import APP_VERSION, mathview, words
 from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sign_in, password_matches, require,
                      settings_for, strip_costs, token_hash, users, who_is_asking)
 from .engine.calc import MissingSetting, calculate
@@ -36,10 +36,16 @@ Headcount = Annotated[float, Field(ge=0, le=10_000, allow_inf_nan=False)]
 AreaName = Annotated[str, Field(max_length=100)]
 
 
+ONE_LINE = r"^[^\x00-\x1f\x7f]*$"  # one line of text: a line break would break the PDF footer and sheet headings
+
+
 class RunIn(BaseModel):
     """One run's inputs. Only the wire list is required: a blank field takes its default from the run defaults (and
     the plan year from today's date), and the result lists every value that came from a default."""
     name: str = Field(default="", max_length=200)
+    # What the numbers are for (the owner, Dec 22): optional, never calculated with, named on the answer and exports.
+    product: str = Field(default="", max_length=120, pattern=ONE_LINE)
+    description: str = Field(default="", max_length=240, pattern=ONE_LINE)
     product_type: str | None = Field(default=None, max_length=100)
     demand: float | None = Field(default=None, gt=0, le=1_000_000, allow_inf_nan=False)
     plan_year: int | None = Field(default=None, ge=2000, le=2100)
@@ -200,8 +206,8 @@ def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
 
 
 def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "us", *, preview: dict | None = None) -> dict:
-    """A result as this person may see it, with the math behind every number in their language and units. A preview
-    (calculated while typing, never saved) has no id and no saved time."""
+    """A result as this person may see it, with the math behind every number and the engine's own texts in their
+    language and units. A preview (calculated while typing, never saved) has no id and no saved time."""
     if preview is not None:
         view = {"id": None, "created_at": None, **preview}
     else:
@@ -214,7 +220,7 @@ def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "u
                                         and strip_costs(d["value"]) != strip_costs(d["default"])]
         view = strip_costs(view)
     view["math"] = mathview.steps(view["result"], lang, units, who.configurator)
-    return view
+    return words.localize(view, lang)  # the engine's warnings, notes and rules in the page's language
 
 
 def result_view(row: SavedResult, who: Who) -> dict:
@@ -423,7 +429,9 @@ def build_router(store: Store) -> APIRouter:
             run, used = resolve(body, settings)
             result = calculate(rows, settings, **run)
         except (MissingSetting, WireListError) as exc:
-            raise HTTPException(422, str(exc)) from None
+            # The page knows a stop by its code, not its words, which come in the page's language.
+            problem = getattr(exc, "problem", None)
+            raise HTTPException(422, str(exc), headers={"X-Problem": problem} if problem else None) from None
         except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError, OverflowError):
             # A setting of the right kind can still hold a value the rules can't use (a zero divisor, a
             # missing product type in a table). Say so instead of failing the request.
@@ -433,6 +441,7 @@ def build_router(store: Store) -> APIRouter:
         except binascii.Error:
             raise HTTPException(422, "The uploaded file could not be read.") from None
         result["defaults_used"] = used
+        result["product"], result["description"] = body.product.strip(), body.description.strip()
         inputs = body.model_dump(exclude={"overrides"})
         inputs["wire_list"] = {"format": body.wire_list.format, "filename": body.wire_list.filename,
                                "rows": len(rows)}
@@ -510,7 +519,10 @@ def build_router(store: Store) -> APIRouter:
                 raise HTTPException(404, "No such result.")
             if kind not in EXPORTS:
                 raise HTTPException(404, "Export as csv, xlsx, pdf or json.")
-            body, media, ext = export(kind, result_view(row, who), units=units, lang=lang,
+            # The reports read in the page's language; the hand-off file stays in English, as its readers are programs.
+            view = result_view(row, who)
+            body, media, ext = export(kind, view if kind == "json" else words.localize(view, lang), units=units,
+                                      lang=lang,
                                       with_costs=who.configurator, tz=tz)
             safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in row.name)[:60] or "result"
             return Response(body, media_type=media, headers={

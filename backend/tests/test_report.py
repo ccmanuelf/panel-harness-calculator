@@ -75,7 +75,7 @@ def test_an_everyday_user_gets_no_cost_section() -> None:
     text = pdf_text(export("pdf", costs=False))
     assert "Cost per unit" not in text and "cost" not in text.lower() and "rate" not in text.lower()
     book = load_workbook(io.BytesIO(export("xlsx", costs=False)))
-    assert book.sheetnames[:5] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Inputs"]
+    assert book.sheetnames[:5] == ["Summary", "Capacity", "Material per unit", "Labor per unit", "Inputs"]
     assert not any("cost" in n or "rate" in n or "price" in n for n in book.defined_names)
 
 
@@ -88,11 +88,11 @@ def test_the_pdf_speaks_spanish_in_usted() -> None:
 
 def test_the_xlsx_has_a_sheet_per_section_with_live_formulas_on_named_cells() -> None:
     book = load_workbook(io.BytesIO(export("xlsx")))
-    assert book.sheetnames[:6] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Cost per unit",
+    assert book.sheetnames[:6] == ["Summary", "Capacity", "Material per unit", "Labor per unit", "Cost per unit",
                                    "Inputs"]
     assert all(len(n) <= 31 for n in book.sheetnames) and "Settings changed" in book.sheetnames
     summary = book["Summary"]
-    assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=total_min", "=wire_total",
+    assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=wire_total", "=total_min",
                                                                "=unit_cost"]
     assert summary.cell(7, 5).hyperlink.location == "'Capacity'!A1"
     for code in ("demand", "people_a1", "h_unit_a1", "units_week_a2", "limit_units", "total_min", "wire_total",
@@ -247,3 +247,86 @@ def test_the_reports_name_the_crew_and_mark_engineering_once_per_job() -> None:
     job = next(f for f in hand["flags"] if f.startswith("Engineering is done once per job"))
     assert f"{view['result']['engineering_job_minutes']:.4f} min" in job and "its 3 unit(s)" in job
     assert any(f.startswith("Experienced crew: ") and "33 %" in f for f in hand["flags"])
+
+
+def _named(product: str = "Cabinet CC-7", description: str = "Pump skid") -> dict:
+    view = saved_view()
+    view["result"].update(product=product, description=description)
+    return view
+
+
+def test_every_report_names_the_panel_or_product_it_is_for() -> None:
+    view = _named()
+    text = " ".join(pdf_text(export("pdf", view=view)).split())
+    assert "For: Cabinet CC-7 · Pump skid" in text
+    assert "Example order 1 · Cabinet CC-7" in text  # each section's footer
+    assert "Para: Cabinet CC-7 · Pump skid" in " ".join(pdf_text(export("pdf", lang="es", view=view)).split())
+    rows = export("csv", view=view).decode().splitlines()
+    assert rows[1] == "Panel or product,For: Cabinet CC-7 · Pump skid"
+    book = load_workbook(io.BytesIO(export("xlsx", view=view)))
+    assert book["Summary"]["A4"].value == "For: Cabinet CC-7 · Pump skid"
+    assert book.worksheets[1]["A1"].value.endswith("· Example order 1 · Cabinet CC-7")
+    assert exports.handoff({**view, "created_at": view["created_at"]}) == exports.handoff(saved_view())
+
+
+def test_a_run_with_no_product_says_so() -> None:
+    view = _named("", "")
+    assert "The run names no panel or product" in " ".join(pdf_text(export("pdf", view=view)).split())
+    book = load_workbook(io.BytesIO(export("xlsx", view=view)))
+    assert book["Summary"]["A4"].value == "The run names no panel or product"
+    assert book.worksheets[1]["A1"].value.endswith("· Example order 1")
+
+
+def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
+    from app import report_kit
+    view = _named("P" * 120, "D " * 120)
+    layout = exports.pdf_report(view, "en", "us", True)
+    draw = report_kit._Draw(layout)
+    label = draw.fit("Section 1 of 4 · Capacity · Example order 1 · " + "P" * 120)
+    assert label.endswith("…")
+    draw.pdf.set_font("Sans", "", 8)
+    assert draw.pdf.get_string_width(label) <= draw.pdf.epw / 2
+    text = pdf_text(export("pdf", view=view))
+    assert text.count("What this report answers") == 1 and "Section 1 of 4" in text
+    # The footer itself is cut with an ellipsis, not run past the page's middle.
+    assert re.search(r"Example order 1 · P+…", text) and "P" * 120 not in text.replace("\n", "").split("Section 1")[1]
+
+
+
+@pytest.mark.parametrize("parts,total", [((6.494, 0.494), 6.988), ((1.005, 2.004), 3.009), ((0.333, 0.333, 0.334), 1.0),
+                                         ((88.6305, 78.70485, 57.659091), 224.994441)])
+def test_parts_are_shown_so_they_add_up_to_the_total_as_shown(parts, total) -> None:
+    """The cutting room's rule: each part is rounded, and the hundredths the rounded parts miss go to the parts whose
+    rounding moved them furthest the other way, so a reader adding the parts lands on the total."""
+    shown = [p for p, _ in exports.shown_parts(total, None, [(p, None) for p in parts])]
+    assert round(sum(shown), 2) == mathview.rounded(total, 2)
+    assert all(abs(s - p) < 0.0101 for s, p in zip(shown, parts))
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+def test_the_cost_parts_add_up_in_the_report_and_the_recalculated_workbook(tmp_path: Path) -> None:
+    view = saved_view()
+    layout = exports.pdf_report(view, "en", "us", True)
+    cost = next(s for s in layout.sections if s.key == "cost")
+    labor, material = (float(m) for m in re.findall(r"\d+(?:\.\d+)?", cost.answer.lines[0].replace(",", "")))
+    assert round(labor + material, 2) == float(cost.answer.value.replace(",", ""))
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx", view=view))
+    # The workbook writes the line and the chart's parts as formulas, not as the typed figures.
+    typed = load_workbook(source)["Cost per unit"]
+    cells = {(c.row, c.column): c.value for row in typed.iter_rows() for c in row}
+    line_at = next(k for k, val in cells.items() if isinstance(val, str) and val.startswith('="Labor '))
+    parts_at = [(r_, c_ + 2) for (r_, c_), val in cells.items() if val in ("Labor", "Material") and c_ == 2]
+    assert line_at and len(parts_at) == 2
+    assert all(str(cells[k]).startswith("=") for k in parts_at)
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    book = load_workbook(out / "result.xlsx", data_only=True)
+    sheet = book["Cost per unit"]
+    lines = [c.value for row in sheet.iter_rows() for c in row if isinstance(c.value, str)]
+    assert cost.answer.lines[0] in lines
+    # The chart's figures are the same parts, so they add up to the cost per unit as shown.
+    chart = [round(sheet.cell(*k).value, 2) for k in parts_at]
+    assert chart == [labor, material]
+    assert round(sum(chart), 2) == float(cost.answer.value.replace(",", ""))

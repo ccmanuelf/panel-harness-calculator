@@ -26,10 +26,10 @@ const perUnit = computed(() => {
   const ties = mathValue(v, 'ties_total') ?? mathSum(v, 'ties_size_')
   const cost = mathValue(v, 'unit_cost')
   return [
-    { key: 'minutes', icon: IconClock, label: t('side.minutes'), value: n(mathValue(v, 'total_min'), 2), unit: 'min' },
     { key: 'wire', icon: IconPackage, label: t('side.wire'), value: n(wire, 2), unit: lengthUnit(units.value) },
     { key: 'terminals', icon: IconPackage, label: t('side.terminals'), value: n(terms, 0), unit: t('side.pieces', pluralOf(terms)) },
     { key: 'ties', icon: IconPackage, label: t('side.ties'), value: n(ties, 0), unit: t('side.pieces', pluralOf(ties)) },
+    { key: 'minutes', icon: IconClock, label: t('side.minutes'), value: n(mathValue(v, 'total_min'), 2), unit: 'min' },
     ...(cost != null ? [{ key: 'cost', icon: IconCoin, label: t('side.cost'), value: n(cost, 2), unit: '' }] : []),
   ]
 })

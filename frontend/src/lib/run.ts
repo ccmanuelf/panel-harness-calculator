@@ -6,6 +6,8 @@ type Settings = Record<string, Setting>
 // field is sent as null and takes its default on the server; the result lists every default it used.
 export interface RunFields {
   name: string
+  product: string
+  description: string
   productType: string
   demand: string
   planYear: string
@@ -22,7 +24,7 @@ export interface RunFields {
 }
 
 export function blankFields(listUnit: 'ft' | 'm'): RunFields {
-  return { name: '', productType: '', demand: '', planYear: '', headcount: {}, elevations: '', jumpers: '', labeling: '', cutting: '', crew: '', jobUnits: '', listUnit, pasted: '', file: null }
+  return { name: '', product: '', description: '', productType: '', demand: '', planYear: '', headcount: {}, elevations: '', jumpers: '', labeling: '', cutting: '', crew: '', jobUnits: '', listUnit, pasted: '', file: null }
 }
 
 /**
@@ -57,10 +59,14 @@ export function unreadable(f: RunFields): string[] {
 export const hasList = (f: RunFields) => !!(f.file?.content || f.pasted.trim())
 
 const num = (text: string) => (text.trim() ? numberOf(text) : null)
+const oneLine = (text: string) => text.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim()
 
 export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunInputs {
   return {
     name: f.name.trim(),
+    // One line each: a tab or line break pasted from a spreadsheet becomes a space, which the server accepts.
+    product: oneLine(f.product),
+    description: oneLine(f.description),
     product_type: f.productType || null,
     demand: num(f.demand),
     plan_year: num(f.planYear),
@@ -85,6 +91,8 @@ export function fromInputs(last: Partial<RunInputs>, listUnit: 'ft' | 'm'): RunF
   const list = last.wire_list
   return {
     name: text(last.name),
+    product: text(last.product),
+    description: text(last.description),
     productType: text(last.product_type),
     demand: text(last.demand),
     planYear: text(last.plan_year),

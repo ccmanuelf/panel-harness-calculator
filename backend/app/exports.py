@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import APP_VERSION, mathview, report_kit
+from . import APP_VERSION, mathview, report_kit, words
 from .access import SOLO, strip_costs
 from .settings_store import seed_settings
 
@@ -43,6 +43,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "standalone": "Each section stands alone: its question, the conditions it used, its answer and its own math.",
         "standalone_xlsx": "Each sheet stands alone: its question, conditions, answer, chart and live math.",
         "footer": "Panel harness calculator · By Manuel Campos · Page {n}",
+        "product": "Panel or product", "for": "For: {product}", "no_product": "The run names no panel or product",
         "meta": "{result} · Saved by {by}, {at} · Settings version {version} · {units}",
         "meta_solo": "{result} · Run on this computer, {at} · Settings version {version} · {units}",
         "solo_by": "Run on this computer",
@@ -106,7 +107,9 @@ WORDS: dict[str, dict[str, Any]] = {
         "cost": "Cost per unit",
         "q_cost": "What does one unit cost in labor and material, at the rates and prices in the settings?",
         "cost_label": "Cost per unit", "cost_line": "Labor {labor}; material {material}.",
-        "chart_cost": "Cost per unit, labor and material", "chart_cost_caption": "Rates and prices from the settings.",
+        "chart_cost": "Cost per unit, labor and material",
+        "chart_cost_caption": "Rates and prices from the settings. The parts are rounded so they add up to the cost "
+                              "per unit.",
         "labor_part": "Labor", "material_part": "Material", "c_rate": "Labor rate, {area}", "rate_value": "{v} per h",
         "cover_capacity": "Limited by {area}; {needed} people needed there",
         "cover_capacity_none": "No headcount entered, so no area is named as the limit",
@@ -154,6 +157,8 @@ WORDS: dict[str, dict[str, Any]] = {
                       "cálculo.",
         "standalone_xlsx": "Cada hoja se sostiene sola: su pregunta, condiciones, respuesta, gráfica y cálculo vivo.",
         "footer": "Calculadora de arneses de tablero · Por Manuel Campos · Página {n}",
+        "product": "Tablero o producto", "for": "Para: {product}",
+        "no_product": "La corrida no nombra tablero ni producto",
         "meta": "{result} · Guardado por {by}, {at} · Versión de ajustes {version} · {units}",
         "meta_solo": "{result} · calculado en esta computadora, {at} · Versión de ajustes {version} · {units}",
         "solo_by": "calculado en esta computadora",
@@ -218,8 +223,9 @@ WORDS: dict[str, dict[str, Any]] = {
         "cost": "Costo por unidad",
         "q_cost": "¿Cuánto cuesta una unidad en mano de obra y material, con las tarifas y precios de los ajustes?",
         "cost_label": "Costo por unidad", "cost_line": "Mano de obra {labor}; material {material}.",
-        "chart_cost": "Costo por unidad, mano de obra y material", "chart_cost_caption": "Tarifas y precios de los "
-                                                                                          "ajustes.",
+        "chart_cost": "Costo por unidad, mano de obra y material",
+        "chart_cost_caption": "Tarifas y precios de los ajustes. Las partes se redondean para que sumen el costo "
+                              "por unidad.",
         "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
         "rate_value": "{v} por h",
         "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
@@ -294,6 +300,16 @@ def leaf_changes(name: str, before: Any, after: Any) -> list[tuple[str, Any, Any
         return []
     show = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v  # noqa: E731
     return [(name, show(before), show(after))]
+
+
+def _path(path: str, lang: str) -> str:
+    """A changed entry's path in the report's language: the setting's name (already in it) and each shipped area,
+    method and product type after it; a step id, row id or field key stays as the settings hold it."""
+    if lang != "es":
+        return path
+    keys = {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
+    first, *rest = path.split(" › ")
+    return " › ".join([first] + [keys.get(p) or words.term(p) for p in rest])
 
 
 def local_time(stamp: str, tz: str | None) -> str:
@@ -400,7 +416,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), step, driver,
                Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
                Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
-               Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), line["source"]]
+               Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), source_name(line["source"], lang)]
         if costs:
             row += [Num(line.get("rate"), 2), Num(line.get("cost"), 4)]
         line_rows.append(row)
@@ -427,7 +443,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
             qty, unit, code = m["quantity"], m["unit"], None
         row = [x["kinds"].get(kind, kind), m["item"], Num(qty, 2 if kind == "wire" else 0, code), unit,
                Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
-               Num(m.get("waste_percent", 0), 1), m["source"]]
+               Num(m.get("waste_percent", 0), 1), source_name(m["source"], lang)]
         if costs:
             row += [Num(m.get("cost_per_unit"), 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
         mat_rows.append(row)
@@ -435,7 +451,8 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
                                            x["source"]] + ([x["price"], x["cost_col"]] if costs else []),
                      mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else [])))
 
-    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), d["source"], d.get("note", "")]
+    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), source_name(d["source"], lang),
+               d.get("note", "")]
               for key, d in r["drivers"].items()]
     out.append(Table(x["counts_table"], [x["driver"], x["count"], x["source"], x["note"]], counts, [34, 14, 22, 60]))
 
@@ -452,7 +469,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[name, _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
+    differ = [[_path(name, lang), _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
@@ -472,10 +489,56 @@ PRODUCTS_ES = {"Standard panel": "Tablero estándar", "Back panel": "Panel trase
                "Side panel": "Panel lateral", "Other": "Otro"}
 
 
+# Where a figure came from, by the tag the engine writes; the page's locale files name them the same (es.json, source).
+SOURCES_ES = {"counted": "contado", "default": "por defecto", "derived": "derivado", "table": "tabla",
+              "entered": "capturado", "measured": "medido", "mapped": "asignado", "estimated": "estimado",
+              "estimated count": "conteo estimado", "level column": "columna de nivel",
+              "mounting layout": "distribución de montaje", "none": "ninguna", "derived (legacy)": "derivado (legado)"}
+
+
+def source_name(tag: str, lang: str) -> str:
+    """A source tag in the report's language; a tag the app does not ship stays as written."""
+    return SOURCES_ES.get(tag, tag) if lang == "es" else tag
+
+
 def product_name(r: dict, lang: str) -> str:
     """The product type by its name, never its key; a shipped name in Spanish, a name a configurator wrote as is."""
     name = r.get("product_type_name") or str(r["product_type"])
     return PRODUCTS_ES.get(name, name) if lang == "es" else name
+
+
+def shown_parts(total: float, total_expr: str | None, parts: list[tuple[float, str | None]],
+                places: int = 2) -> list[tuple[float, str | None]]:
+    """Parts of a total, shown so they add up to the total as shown: each part is rounded, and the hundredths the
+    rounded parts miss go one each to the parts whose rounding moved them furthest the other way (largest remainder).
+    The figures are not changed, only what is shown. With every expression given, each part also comes as a workbook
+    expression that gives the same with ROUND, so a recalculated sheet reads as the typed report."""
+    def rnd(x: float) -> float:
+        return mathview.rounded(x, places)
+    step = 10 ** -places
+    shown = [rnd(p) for p, _ in parts]
+    missing = round((rnd(total) - sum(shown)) / step)
+    order = sorted(range(len(parts)), key=lambda k: (parts[k][0] - shown[k]) * (1 if missing > 0 else -1),
+                   reverse=True)
+    for k in order[:abs(missing)]:
+        shown[k] = round(shown[k] + step * (1 if missing > 0 else -1), places)
+    exprs: list[str | None] = [None] * len(parts)
+    if total_expr is not None and len(parts) == 2 and all(e is not None for _, e in parts):
+        (a, ae), (b, be) = parts
+        r = lambda e: f"ROUND({e},{places})"  # noqa: E731
+        gap = f"ROUND({r(total_expr)}-{r(ae)}-{r(be)},{places})"
+        ka, kb = f"(({ae})-{r(ae)})", f"(({be})-{r(be)})"
+        exprs = [f"{r(ae)}+IF({gap}>0,IF({ka}>={kb},{gap},0),IF({gap}<0,IF({ka}<={kb},{gap},0),0))",
+                 f"{r(be)}+IF({gap}>0,IF({ka}>={kb},0,{gap}),IF({gap}<0,IF({ka}<={kb},0,{gap}),0))"]
+    return list(zip(shown, exprs, strict=True))
+
+
+def subject(r: dict, lang: str) -> str:
+    """What the numbers are for, as the run names it: the panel or product and its description, or a line saying the
+    run names none."""
+    x = WORDS[lang]
+    named = " · ".join(p for p in (r.get("product") or "", r.get("description") or "") if p)
+    return x["for"].format(product=named) if named else x["no_product"]
 
 
 def solo(view: dict) -> bool:
@@ -486,7 +549,8 @@ def solo(view: dict) -> bool:
 def header(view: dict, lang: str, tz: str | None = None) -> list[tuple[str, str]]:
     x = WORDS[lang]
     changes = "; ".join(d["name"] for d in view.get("differs_from_default", []) if d.get("one_run")) or x["none"]
-    return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["settings"], str(view["settings_version"])),
+    return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["product"], subject(view["result"], lang)),
+            (x["settings"], str(view["settings_version"])),
             (x["changes"], changes), (x["by"], x["solo_by"] if solo(view) else view["created_by"]),
             (x["at"], local_time(view["created_at"], tz))]
 
@@ -722,8 +786,9 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     split_colors = [K.CHART_1, K.CHART_2, K.TICK, K.BORDER_STRONG]
     lab_visuals = [
         K.Split(x["chart_split"], x["chart_split_caption"],
-                [(_area(a["area"], lang), a["minutes"], f'{_num(a["minutes"], 2)} min', split_colors[i % 4])
-                 for i, a in enumerate(areas)]),
+                [(_area(a["area"], lang), a["minutes"], f'{_num(shown, 2)} min', split_colors[i % 4])
+                 for i, (a, (shown, _e)) in enumerate(zip(areas, shown_parts(
+                     total_min, None, [(a["minutes"], None) for a in areas]), strict=True))]),
         K.BarChart(x["chart_stages"], x["chart_stages_caption"], [mathview.stage_name(s, lang) for s in stages],
                    [v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]) for s in stages],
                    [_num(v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]), 2) for s in stages],
@@ -782,26 +847,26 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     sections = [
         K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=f"{_g(demand)} {demand_q}"),
                   cap_conditions, answer=cap_answer, tiles=cap_tiles, visuals=cap_visuals),
-        K.Section("labor", "clock", x["labor"], x["q_labor"], lab_conditions,
-                  answer=K.Answer(x["labor_label"], _num(total_min, 2), x["labor_unit"], lab_lines, live_lines=lab_live),
-                  visuals=lab_visuals),
         K.Section("material", "package", x["material"], x["q_material"].format(demand=f"{_g(demand)} {demand_q}"),
                   mat_conditions,
                   answer=K.Answer(x["material_label"], _num(wire_total, 2),
                                   x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
                                   gauge_lines + [parts_line], live_lines=gauge_live + [parts_live]),
                   tiles=mat_tiles, visuals=mat_visuals),
+        K.Section("labor", "clock", x["labor"], x["q_labor"], lab_conditions,
+                  answer=K.Answer(x["labor_label"], _num(total_min, 2), x["labor_unit"], lab_lines, live_lines=lab_live),
+                  visuals=lab_visuals),
     ]
     cover = [
         K.CoverLine("gauge", x["capacity"], cap_cover_value, cap_cover_unit, cap_cover, "capacity",
                     live_detail=cap_cover_live),
-        K.CoverLine("clock", x["labor"], _num(total_min, 2), x["labor_unit"],
-                    x["cover_labor"].format(hours=_num(total_h, 4)), "labor",
-                    live_detail=L(x["cover_labor"], hours=("total_h", 4))),
         K.CoverLine("package", x["material"], _num(wire_total, 2),
                     x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
                     x["cover_material"].format(terminals=_g(terminal_total), ties=_g(tie_total)), "material",
                     live_detail=L(x["cover_material"], terminals=("terms_total", 0), ties=(tie_expr, 0))),
+        K.CoverLine("clock", x["labor"], _num(total_min, 2), x["labor_unit"],
+                    x["cover_labor"].format(hours=_num(total_h, 4)), "labor",
+                    live_detail=L(x["cover_labor"], hours=("total_h", 4))),
     ]
 
     # ---- the cost, for PowerUser and Admin only, and only when a rate is set
@@ -815,17 +880,22 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                            for a in areas if a.get("rate") is not None]
         cost_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
         material_expr = "material_cost" if "material_cost" in v else "0"
+        # Labor and material are shown so they add up to the cost per unit as shown (the cutting room's crew hours rule).
+        (labor_shown, labor_live), (material_shown, material_live) = shown_parts(
+            unit_cost, "unit_cost", [(labor, "labor_cost"), (material, material_expr)])
         sections.append(K.Section(
             "cost", "coin", x["cost"], x["q_cost"], cost_conditions,
             answer=K.Answer(x["cost_label"], _num(unit_cost, 2), "",
-                            [x["cost_line"].format(labor=_num(labor, 2), material=_num(material, 2))],
-                            live_lines=[L(x["cost_line"], labor=("labor_cost", 2), material=(material_expr, 2))]),
+                            [x["cost_line"].format(labor=_num(labor_shown, 2), material=_num(material_shown, 2))],
+                            live_lines=[L(x["cost_line"], labor=(labor_live, 2), material=(material_live, 2))]),
             visuals=[K.Split(x["chart_cost"], x["chart_cost_caption"],
-                             [(x["labor_part"], labor, _num(labor, 2), K.CHART_1),
-                              (x["material_part"], material, _num(material, 2), K.CHART_2)])]))
+                             [(x["labor_part"], labor, _num(labor_shown, 2), K.CHART_1),
+                              (x["material_part"], material, _num(material_shown, 2), K.CHART_2)],
+                             live=[labor_live, material_live])]))
         cover.append(K.CoverLine("coin", x["cost"], _num(unit_cost, 2), "",
-                                 x["cover_cost"].format(labor=_num(labor, 2), material=_num(material, 2)), "cost",
-                                 live_detail=L(x["cover_cost"], labor=("labor_cost", 2), material=(material_expr, 2))))
+                                 x["cover_cost"].format(labor=_num(labor_shown, 2), material=_num(material_shown, 2)),
+                                 "cost", live_detail=L(x["cover_cost"], labor=(labor_live, 2),
+                                                       material=(material_live, 2))))
 
     # Each section carries its own math, from the same tree the page shows.
     by_key = {s.key: s for s in sections}
@@ -848,7 +918,8 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     appendix = [K.Table(t.title, t.columns, [[_text(c) for c in row] for row in t.rows], t.widths,
                         {i for i, c in enumerate(t.rows[0]) if isinstance(c, (Num, int, float))} if t.rows else set())
                 for t in tables(view, units, lang, with_costs)]
-    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix)
+    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix,
+                    subject=subject(r, lang), product=r.get("product") or "")
 
 
 def to_pdf(view: dict, units: str, lang: str, with_costs: bool, tz: str | None = None) -> bytes:
@@ -978,7 +1049,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         ws = sheets[section.key]
         for col, width in widths.items():
             ws.column_dimensions[col].width = width
-        typed(ws, 1, 1, f'{x["section_of"].format(n=n, total=total)} · {x["app"]} · {layout.title}').font = muted
+        typed(ws, 1, 1, f'{x["section_of"].format(n=n, total=total)} · {x["app"]} · {layout.title}'
+              + (f' · {layout.product}' if layout.product else '')).font = muted
         ws.cell(2, 1, section.title).font = title_font
         q = typed(ws, 3, 1, section.question)
         q.font, q.alignment = Font(name=sans, size=12, color=K.INK), wrap
@@ -1041,8 +1113,12 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                 chart_rows.append((f'{m["gauge"]} AWG', "", live(code, _length(m["length_ft"], units)), "#,##0.00"))
         elif section.key == "cost":
             title, axis = x["chart_cost"], ("", "")
-            chart_rows.append((x["labor_part"], "", live("labor_cost", r.get("total_cost", 0)), "#,##0.00"))
-            chart_rows.append((x["material_part"], "", live("material_cost", 0), "#,##0.00"))
+            # The same parts the answer line shows, so the chart's figures add up to the cost per unit as shown.
+            split = next(vis for vis in section.visuals if isinstance(vis, K.Split))
+            for (label, _value, text, _color), expr in zip(split.parts, split.live or [None] * len(split.parts),
+                                                           strict=True):
+                formula = expr is not None and all(name in known for name in K._names_in(expr))
+                chart_rows.append((label, "", f"={expr}" if formula else float(text.replace(",", "")), "#,##0.00"))
         if chart_rows:
             header_row(ws, row, [axis[0] or x["item"], "", axis[1] or x["value"]], start=2)
             first = row + 1
@@ -1100,6 +1176,7 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
     ws.cell(1, 1, x["app"]).font = Font(name=display, bold=True, size=20, color=K.INK)
     typed(ws, 2, 1, layout.title).font = Font(name=display, bold=True, size=14, color=K.INK)
     typed(ws, 3, 1, layout.meta).font = muted
+    typed(ws, 4, 1, layout.subject).font = Font(name=sans, bold=True, size=11, color=K.INK)
     ws.cell(5, 1, x["answers"]).font = heading
     header_row(ws, 6, [x["answer"], x["value"], x["unit"], x["detail"], x["go_to_sheet"]])
     row = 6
