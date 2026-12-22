@@ -63,6 +63,9 @@
     "fromList": "From the wire list",
     "labeling": "Labeling method",
     "cutting": "Cutting method",
+    "crew": "Crew",
+    "jobUnits": "Units in this job",
+    "jobUnitsHint": "Engineering is done once per job and shared across its units.",
     "defaultIs": "Default: {value}",
     "useDefaultIs": "Default ({value})",
     "methods": {
@@ -72,7 +75,9 @@
       "manual": "Manual",
       "automatic": "Automatic",
       "formboard": "Formboard harness",
-      "point_to_point": "Point-to-point wiring"
+      "point_to_point": "Point-to-point wiring",
+      "learning": "Learning (table minutes)",
+      "experienced": "Experienced"
     },
     "oneRun": {
       "title": "Changes for this run only",
@@ -143,6 +148,8 @@
     "assigned": "{n} person assigned | {n} people assigned"
   },
   "result": {
+    "oneTime": "{step} (once per job)",
+    "paced": "{step} (experienced crew, {v} %)",
     "meta": "Result {id}, {name} · settings version {version} · {by} · {at}",
     "warnings": "Warnings",
     "row": "Row {row}",

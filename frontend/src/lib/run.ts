@@ -14,13 +14,15 @@ export interface RunFields {
   jumpers: string
   labeling: string
   cutting: string
+  crew: string
+  jobUnits: string
   listUnit: 'ft' | 'm'
   pasted: string
   file: { name: string, format: 'text' | 'xlsx', content: string } | null
 }
 
 export function blankFields(listUnit: 'ft' | 'm'): RunFields {
-  return { name: '', productType: '', demand: '', planYear: '', headcount: {}, elevations: '', jumpers: '', labeling: '', cutting: '', listUnit, pasted: '', file: null }
+  return { name: '', productType: '', demand: '', planYear: '', headcount: {}, elevations: '', jumpers: '', labeling: '', cutting: '', crew: '', jobUnits: '', listUnit, pasted: '', file: null }
 }
 
 /**
@@ -46,6 +48,7 @@ export function unreadable(f: RunFields): string[] {
   check('planYear', f.planYear)
   check('elevations', f.elevations)
   check('jumpers', f.jumpers)
+  check('jobUnits', f.jobUnits)
   for (const [area, text] of Object.entries(f.headcount))
     check(`headcount:${area}`, text)
   return out
@@ -66,6 +69,8 @@ export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunI
     estimated_jumpers: num(f.jumpers),
     labeling: f.labeling || null,
     cutting: f.cutting || null,
+    crew: (f.crew || null) as RunInputs['crew'],
+    job_units: num(f.jobUnits),
     length_unit: f.listUnit,
     wire_list: f.file
       ? { format: f.file.format, content: f.file.content, filename: f.file.name }
@@ -88,6 +93,8 @@ export function fromInputs(last: Partial<RunInputs>, listUnit: 'ft' | 'm'): RunF
     jumpers: text(last.estimated_jumpers),
     labeling: text(last.labeling),
     cutting: text(last.cutting),
+    crew: text(last.crew),
+    jobUnits: text(last.job_units),
     listUnit: last.length_unit === 'm' ? 'm' : last.length_unit === 'ft' ? 'ft' : listUnit,
     pasted: list && !list.filename ? list.content : '',
     file: list?.filename ? { name: list.filename, format: list.format, content: list.content } : null,

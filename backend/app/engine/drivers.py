@@ -110,7 +110,7 @@ def count(rows: list[Row], *, method: str, product_type: str, tie_spacing_in: di
         "wires": Driver(wires, "counted"),
         "grounds": Driver(grounds, "counted"),
         "devices": Driver(len(devices), "counted"),
-        "job": Driver(1, "counted", "once per unit"),
+        "job": Driver(1, "counted", "once per job"),
         "unit": Driver(1, "counted"),
     }
 

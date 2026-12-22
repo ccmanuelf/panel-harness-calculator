@@ -233,3 +233,79 @@ def test_a_new_sign_in_clears_sign_ins_that_ran_out(tmp_path):
         s.commit()
         kept = {x.token_hash for x in s.scalars(select(SignIn))}
     assert "ran-out" not in kept and "still-good" in kept and len(kept) == 2
+
+
+def _job(crew="learning", job_units=1, **changes):
+    s = settings(standard="formboard")
+    for key, val in changes.items():
+        s[key]["value"] = val
+    return calculate(rows(), s, product_type="standard", demand=4, plan_year=2027, labeling="customer_file",
+                     cutting="manual", estimated_elevations=2,
+                     headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1}, crew=crew, job_units=job_units)
+
+
+def test_the_learning_crew_and_one_unit_a_job_keep_the_known_answer(formboard):
+    assert formboard["crew"] == "learning" and formboard["job_units"] == 1
+    assert _job()["total_minutes"] == pytest.approx(224.994441, abs=1e-6)
+    assert not any("crew_percent" in line for line in formboard["lines"])
+
+
+def test_an_experienced_crew_works_the_cushioned_steps_at_its_pace():
+    r = _job("experienced")
+    paced = {line["step_id"]: line for line in r["lines"] if "crew_percent" in line}
+    assert set(paced) == {"kit_cut", "trim_excess", "fit_crimp", "lacing", "buzz_test"}
+    # Fit and crimp: 12 terminations × 0.99 min × 33 % = 3.9204 standard minutes.
+    assert paced["fit_crimp"]["standard_minutes"] == pytest.approx(12 * 0.99 * 0.33)
+    # The five steps come to 29.4 table minutes (5.28 + 2.64 + 11.88 + 1.5 + 8.1); at 33 % that is 19.698 less.
+    # Assembly: (65.18 − 19.698) = 45.482, inspection 5 % = 2.2741, × 1.15 = 54.919515.
+    assert r["minutes_by_stage"]["assembly"] == pytest.approx(54.919515, abs=1e-9)
+    # Mounting: weighed 1 % of 47.7561; four lines 43.84; inspection 5 % of (47.7561 + 43.84); × 1.15.
+    assert r["minutes_by_stage"]["mounting"] == pytest.approx((0.477561 + 43.84 + 4.579805) * 1.15, abs=1e-9)
+    assert r["minutes_by_stage"]["engineering"] == pytest.approx(88.6305)  # engineering keeps its minutes
+    assert r["crew_percent"] == 33
+
+
+def test_an_experienced_crew_at_100_percent_is_the_learning_crew():
+    assert _job("experienced", experienced_crew_percent=100)["total_minutes"] == pytest.approx(
+        _job()["total_minutes"], rel=1e-12)
+
+
+def test_engineering_is_done_once_per_job_and_spread_over_its_units():
+    one, four = _job(), _job(job_units=4)
+    assert four["engineering_job_minutes"] == pytest.approx(88.6305)
+    assert four["minutes_by_stage"]["engineering"] == pytest.approx(88.6305 / 4)
+    assert all(line["one_time"] for line in four["lines"] if line["stage"] == "engineering")
+    assert not any(line.get("one_time") for line in four["lines"] if line["stage"] != "engineering")
+    assert four["total_minutes"] == pytest.approx(224.994441 - 88.6305 * 3 / 4, abs=1e-6)
+    assert four["minutes_by_stage"]["assembly"] == one["minutes_by_stage"]["assembly"]
+
+
+def test_a_crew_or_job_setting_the_rules_cannot_use_stops_the_run():
+    with pytest.raises(MissingSetting, match="Experienced crew pace"):
+        _job("experienced", experienced_crew_percent=0)
+    with pytest.raises(MissingSetting, match="per-count line: nope"):
+        _job("experienced", experienced_crew_steps={"formboard": ["nope"]})
+    with pytest.raises(MissingSetting, match="Units in this job"):
+        _job(job_units=0)
+    with pytest.raises(MissingSetting, match="Unknown crew"):
+        _job("veteran")
+    with pytest.raises(MissingSetting, match="per-count line: visual_inspection"):
+        _job("experienced", experienced_crew_steps={"formboard": ["visual_inspection"]})
+    with pytest.raises(MissingSetting, match="whole number"):
+        _job(job_units=2.5)
+
+
+def test_the_pace_is_named_as_an_estimate_only_when_an_experienced_crew_uses_it():
+    def shipped(r):
+        return next(w["message"] for w in r["warnings"] if w["message"].startswith("Shipped estimates"))
+    assert "Experienced crew pace" not in shipped(_job())
+    assert "Experienced crew pace" in shipped(_job("experienced"))
+
+
+def test_percent_lines_follow_their_paced_base():
+    """Inspection takes 5 % of the assembly minutes, so it falls with the paced steps: once, not twice."""
+    learning, experienced = (next(x for x in _job(c)["lines"] if x["step_id"] == "visual_inspection")
+                             for c in ("learning", "experienced"))
+    assert learning["standard_minutes"] == pytest.approx(65.18 * 0.05)
+    assert experienced["standard_minutes"] == pytest.approx((65.18 - 29.4 * 0.67) * 0.05)
+    assert "crew_percent" not in experienced

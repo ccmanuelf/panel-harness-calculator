@@ -49,6 +49,8 @@ const defaults = computed(() => r.value.defaults_used.map((d) => {
     return { key: d.key, label: t('run.demand'), value: t('answer.demand', { n: plain(Number(d.value), lang.value, 2) }, d.value === 1 ? 1 : 2) }
   if (d.key === 'plan_year')
     return { key: d.key, label: t('run.planYear'), value: String(d.value) }
+  if (d.key === 'job_units')
+    return { key: d.key, label: t('run.jobUnits'), value: plain(Number(d.value), lang.value, 0) }
   if (d.key === 'product_type')
     return { key: d.key, label: t('run.productType'), value: product(String(d.value)) }
   return { key: d.key, label: t(`run.${d.key}`), value: method(String(d.value)) }
@@ -181,7 +183,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
             <tr v-for="(l, i) in r.lines" :key="i" :data-step="l.step_id">
               <td>{{ stageName(l.stage, lang) }}</td>
               <td>{{ areaName(l.area, lang) }}</td>
-              <td>{{ stepName(l.step, lang) }}</td>
+              <td>{{ l.one_time ? t('result.oneTime', { step: stepName(l.step, lang) }) : l.crew_percent != null ? t('result.paced', { step: stepName(l.step, lang), v: plain(l.crew_percent, lang, 2) }) : stepName(l.step, lang) }}</td>
               <td>{{ driverName(l.driver, lang) }}</td>
               <td class="r num">{{ plain(l.count, lang, 4) }}</td>
               <td class="r num">{{ plain(l.minutes_per_occurrence, lang, 4) }}</td>

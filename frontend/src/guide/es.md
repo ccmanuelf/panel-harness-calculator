@@ -35,6 +35,26 @@ Esperado minutos del área de formboard: 78.705
 Esperado minutos del área de panel: 57.6591
 ```
 
+## La cuadrilla y las unidades del trabajo
+
+Los minutos de la tabla están pensados para una cuadrilla que todavía aprende el trabajo. Si la cuadrilla tiene experiencia, elija Con experiencia: los pasos de manejo por cable (kit y corte, recorte, ajuste y engarce, amarre y prueba de continuidad en formboard; recorte, ajuste y engarce y prueba de continuidad en punto a punto) toman (minutos de la tabla) × (ritmo de la cuadrilla con experiencia ÷ 100), 33 % por defecto. Las demás líneas por conteo conservan sus minutos, las de porcentaje como la inspección siguen a su base, y la tolerancia, la eficiencia meta y el arranque se aplican una sola vez cada uno.
+
+La ingeniería se hace una vez por trabajo: sus líneas muestran (minutos del trabajo) ÷ (unidades en este trabajo), marcadas "una vez por trabajo", y el cálculo muestra los minutos de todo el trabajo. Con una unidad, esa unidad lleva todo.
+
+```example
+Lista de cables: ejemplo
+Método: formboard
+Demanda: 4
+Año del plan: 2027
+Personas por área: 1
+Elevaciones estimadas: 2
+Cuadrilla: con experiencia
+Unidades en este trabajo: 4
+Esperado minutos por unidad: 133.3091
+Esperado minutos de ingeniería: 22.1576
+Esperado minutos del área de formboard: 54.9195
+```
+
 ## Capacidad y el área que limita
 
 Las horas por unidad de un área son (minutos ÷ 60) ÷ (eficiencia meta ÷ 100); Ingeniería trabaja a eficiencia completa. Las unidades por semana son ((personas) × (horas por persona a la semana)) ÷ (horas por unidad), y el área con menos es el límite. Las personas necesarias son ((demanda) × (horas por unidad)) ÷ (horas por persona a la semana), redondeadas hacia arriba a la décima. Las horas por persona a la semana toman por defecto el máximo legal de México para el año del plan (48 en 2026, bajando 2 cada año hasta 40 en 2030).

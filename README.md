@@ -129,7 +129,8 @@ cost, whoever exports it.
 - `work_lines`: one per work line, with `area`, `step`, `resource`, `driver`, `count`, `minutes_per_unit`, `minutes`
   and `source`
 - `material_lines`: one per item, with `item`, `unit`, `quantity`, `waste_percent` and `source`
-- `flags`: the run's warnings by row, the values that are estimates, the legacy switch when on, and any one-run setting changes
+- `flags`: the run's warnings by row, the values that are estimates, the legacy switch when on, any one-run setting
+  changes, the experienced crew when picked, and the job's engineering minutes with the units that share them
 
 [`examples/example-handoff.json`](examples/example-handoff.json) is the file for the worked example.
 

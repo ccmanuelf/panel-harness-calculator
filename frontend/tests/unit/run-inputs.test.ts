@@ -35,6 +35,16 @@ describe('the Run screen inputs', () => {
     expect(f).toMatchObject({ name: 'A', demand: '4', headcount: { 'Panel area': '2' }, listUnit: 'm', pasted: 'x', file: null })
   })
 
+  it('sends the crew and the units in the job, and brings them back on the next visit', () => {
+    const f = { ...blankFields('ft'), pasted: 'a,b\n1,2', crew: 'experienced', jobUnits: '4' }
+    const inputs = toInputs(f, {})
+    expect(inputs.crew).toBe('experienced')
+    expect(inputs.job_units).toBe(4)
+    expect(toInputs(blankFields('ft'), {})).toMatchObject({ crew: null, job_units: null })
+    expect(fromInputs(inputs, 'ft')).toMatchObject({ crew: 'experienced', jobUnits: '4' })
+    expect(unreadable({ ...f, jobUnits: 'four' })).toEqual(['jobUnits'])
+  })
+
   it('asks for the people of the areas the product type\'s method builds in', () => {
     const settings = {
       method_by_product: { name: '', source: '', value: { standard: 'formboard', back: null } },
