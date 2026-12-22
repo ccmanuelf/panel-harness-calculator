@@ -23,11 +23,12 @@ const props = defineProps<{ view: SavedView, mathId: string, productTypes?: Reco
 const { t, te } = useI18n()
 const ids = computed(() => ({
   math: props.mathId,
+  // In the report's order: capacity (areas, then the ramp-up), material, labor (the work lines), then the counts.
   areas: `${props.mathId}-areas`,
-  lines: `${props.mathId}-lines`,
-  material: `${props.mathId}-material`,
-  counts: `${props.mathId}-counts`,
   ramp: `${props.mathId}-ramp`,
+  material: `${props.mathId}-material`,
+  lines: `${props.mathId}-lines`,
+  counts: `${props.mathId}-counts`,
 }))
 const fold = useFolds(() => Object.values(ids.value))
 
@@ -169,44 +170,26 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
-    <section :id="ids.lines" class="panel" :class="{ folded: !fold[ids.lines] }" aria-labelledby="lines-heading" data-testid="lines-section">
+    <section v-if="ramp.length" :id="ids.ramp" class="panel" :class="{ folded: !fold[ids.ramp] }" aria-labelledby="ramp-heading" data-testid="ramp-section">
       <div class="ph">
-        <h3 id="lines-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.lines') }}</h3>
-        <span class="muted">{{ t('result.allowance', { pct: plain(r.allowance_percent, lang, 2) }) }}</span>
-        <FoldButton v-model:open="fold[ids.lines]" :controls="`${ids.lines}-body`" :name="t('result.lines')" />
+        <h3 id="ramp-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.ramp') }}</h3>
+        <span class="muted">{{ t('result.rampLead', { weeks: r.ramp_settings.weeks, curve: t(`result.curve.${r.ramp_settings.curve}`), target: plain(r.ramp_settings.target_percent, lang, 2) }, r.ramp_settings.weeks === 1 ? 1 : 2) }}</span>
+        <FoldButton v-model:open="fold[ids.ramp]" :controls="`${ids.ramp}-body`" :name="t('result.ramp')" />
       </div>
-      <div v-show="fold[ids.lines]" :id="`${ids.lines}-body`" class="scroll">
-        <table data-testid="lines">
+      <div v-show="fold[ids.ramp]" :id="`${ids.ramp}-body`" class="scroll">
+        <table data-testid="ramp">
           <thead>
             <tr>
-              <th>{{ t('result.col.stage') }}</th>
-              <th>{{ t('result.col.area') }}</th>
-              <th>{{ t('result.col.step') }}</th>
-              <th>{{ t('result.col.driver') }}</th>
-              <th class="r">{{ t('result.col.count') }}</th>
-              <th class="r">{{ t('result.col.minPer') }}</th>
-              <th class="r">{{ t('result.col.minutes') }}</th>
-              <th>{{ t('result.col.source') }}</th>
-              <template v-if="hasCosts">
-                <th class="r">{{ t('result.col.rate') }}</th>
-                <th class="r">{{ t('result.col.cost') }}</th>
-              </template>
+              <th class="r">{{ t('result.col.week') }}</th>
+              <th class="r">{{ t('result.col.efficiency') }}</th>
+              <th v-for="a in rampAreas" :key="a" class="r">{{ t('result.col.unitsIn', { area: areaName(a, lang) }) }}</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(l, i) in r.lines" :key="i" :data-step="l.step_id">
-              <td>{{ stageName(l.stage, lang) }}</td>
-              <td>{{ areaName(l.area, lang) }}</td>
-              <td>{{ l.one_time ? t('result.oneTime', { step: stepName(l.step, lang) }) : l.crew_percent != null ? t('result.paced', { step: stepName(l.step, lang), v: plain(l.crew_percent, lang, 2) }) : stepName(l.step, lang) }}</td>
-              <td>{{ driverName(l.driver, lang) }}</td>
-              <td class="r num">{{ plain(l.count, lang, 4) }}</td>
-              <td class="r num">{{ plain(l.minutes_per_occurrence, lang, 4) }}</td>
-              <td class="r num">{{ n(l.minutes, 4) }}</td>
-              <td>{{ source(l.source) }}</td>
-              <template v-if="hasCosts">
-                <td class="r num">{{ n(l.rate, 2) }}</td>
-                <td class="r num">{{ n(l.cost, 4) }}</td>
-              </template>
+            <tr v-for="w in ramp" :key="w.week">
+              <td class="r">{{ w.week }}</td>
+              <td class="r num">{{ n(w.efficiency * 100, 2) }} %</td>
+              <td v-for="a in rampAreas" :key="a" class="r num">{{ n(w.areas[a]?.units_per_week, 2) }}</td>
             </tr>
           </tbody>
         </table>
@@ -254,6 +237,50 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
     </section>
 
+    <section :id="ids.lines" class="panel" :class="{ folded: !fold[ids.lines] }" aria-labelledby="lines-heading" data-testid="lines-section">
+      <div class="ph">
+        <h3 id="lines-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.lines') }}</h3>
+        <span class="muted">{{ t('result.allowance', { pct: plain(r.allowance_percent, lang, 2) }) }}</span>
+        <FoldButton v-model:open="fold[ids.lines]" :controls="`${ids.lines}-body`" :name="t('result.lines')" />
+      </div>
+      <div v-show="fold[ids.lines]" :id="`${ids.lines}-body`" class="scroll">
+        <table data-testid="lines">
+          <thead>
+            <tr>
+              <th>{{ t('result.col.stage') }}</th>
+              <th>{{ t('result.col.area') }}</th>
+              <th>{{ t('result.col.step') }}</th>
+              <th>{{ t('result.col.driver') }}</th>
+              <th class="r">{{ t('result.col.count') }}</th>
+              <th class="r">{{ t('result.col.minPer') }}</th>
+              <th class="r">{{ t('result.col.minutes') }}</th>
+              <th>{{ t('result.col.source') }}</th>
+              <template v-if="hasCosts">
+                <th class="r">{{ t('result.col.rate') }}</th>
+                <th class="r">{{ t('result.col.cost') }}</th>
+              </template>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(l, i) in r.lines" :key="i" :data-step="l.step_id">
+              <td>{{ stageName(l.stage, lang) }}</td>
+              <td>{{ areaName(l.area, lang) }}</td>
+              <td>{{ l.one_time ? t('result.oneTime', { step: stepName(l.step, lang) }) : l.crew_percent != null ? t('result.paced', { step: stepName(l.step, lang), v: plain(l.crew_percent, lang, 2) }) : stepName(l.step, lang) }}</td>
+              <td>{{ driverName(l.driver, lang) }}</td>
+              <td class="r num">{{ plain(l.count, lang, 4) }}</td>
+              <td class="r num">{{ plain(l.minutes_per_occurrence, lang, 4) }}</td>
+              <td class="r num">{{ n(l.minutes, 4) }}</td>
+              <td>{{ source(l.source) }}</td>
+              <template v-if="hasCosts">
+                <td class="r num">{{ n(l.rate, 2) }}</td>
+                <td class="r num">{{ n(l.cost, 4) }}</td>
+              </template>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
     <section :id="ids.counts" class="panel" :class="{ folded: !fold[ids.counts] }" aria-labelledby="counts-heading" data-testid="counts-section">
       <div class="ph">
         <h3 id="counts-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.drivers') }}</h3>
@@ -275,32 +302,6 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
               <td class="r num">{{ c.value }}</td>
               <td>{{ c.unit }}</td>
               <td>{{ source(c.source) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section v-if="ramp.length" :id="ids.ramp" class="panel" :class="{ folded: !fold[ids.ramp] }" aria-labelledby="ramp-heading" data-testid="ramp-section">
-      <div class="ph">
-        <h3 id="ramp-heading" class="hic"><IconTable class="ic" aria-hidden="true" />{{ t('result.ramp') }}</h3>
-        <span class="muted">{{ t('result.rampLead', { weeks: r.ramp_settings.weeks, curve: t(`result.curve.${r.ramp_settings.curve}`), target: plain(r.ramp_settings.target_percent, lang, 2) }, r.ramp_settings.weeks === 1 ? 1 : 2) }}</span>
-        <FoldButton v-model:open="fold[ids.ramp]" :controls="`${ids.ramp}-body`" :name="t('result.ramp')" />
-      </div>
-      <div v-show="fold[ids.ramp]" :id="`${ids.ramp}-body`" class="scroll">
-        <table data-testid="ramp">
-          <thead>
-            <tr>
-              <th class="r">{{ t('result.col.week') }}</th>
-              <th class="r">{{ t('result.col.efficiency') }}</th>
-              <th v-for="a in rampAreas" :key="a" class="r">{{ t('result.col.unitsIn', { area: areaName(a, lang) }) }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="w in ramp" :key="w.week">
-              <td class="r">{{ w.week }}</td>
-              <td class="r num">{{ n(w.efficiency * 100, 2) }} %</td>
-              <td v-for="a in rampAreas" :key="a" class="r num">{{ n(w.areas[a]?.units_per_week, 2) }}</td>
             </tr>
           </tbody>
         </table>

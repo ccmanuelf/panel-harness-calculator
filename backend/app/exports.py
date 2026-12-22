@@ -481,7 +481,10 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
                          [[d["item"], d["legacy"] if not isinstance(d["legacy"], float) else Num(d["legacy"], 4),
                            d["corrected"] if not isinstance(d["corrected"], float) else Num(d["corrected"], 4),
                            d["rule"]] for d in r["legacy_differences"]], [36, 18, 18, 90], x["legacy_sheet"]))
-    return out
+    # The order a harness area plans, as the report's sections: capacity (areas, then the ramp-up), material, labor
+    # (the work lines), then the counts both come from; warnings, settings and legacy rules close.
+    order = [x["areas_table"], x["ramp_table"], x["material_table"], x["lines_table"], x["counts_table"]]
+    return sorted(out, key=lambda t: order.index(t.title) if t.title in order else len(order))
 
 
 # ----------------------------------------------------------------------------------------------- CSV

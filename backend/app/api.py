@@ -163,10 +163,26 @@ LANGS = Literal["en", "es"]
 NAMELESS = "Untitled run"
 
 
+# Shipped wordings a later version replaced, by setting and field. A store saved before the change still holds the
+# old wording; it is shown in the current one, so the page and the reports can show it in either language. A wording
+# a PowerUser or Admin wrote is never in this list, so it stays as written.
+RETIRED_WORDS = {
+    "run_defaults": {"note": ["A blank field on the Run screen takes these: one unit a week, one person per area, the "
+                              "first product type and the first labeling and cutting methods. The result lists every "
+                              "value that came from here."]},
+}
+
+
 def with_seed(settings: dict) -> dict:
-    """A store made before a setting was added gets that setting's shipped default, so a run never meets a gap."""
-    for key, entry in seed_settings().items():
+    """A store made before a setting was added gets that setting's shipped default, so a run never meets a gap; a
+    shipped name, unit or note a later version reworded reads in its current wording."""
+    seed = seed_settings()
+    for key, entry in seed.items():
         settings.setdefault(key, entry)
+    for key, fields in RETIRED_WORDS.items():
+        for field, old in fields.items():
+            if key in settings and settings[key].get(field) in old:
+                settings[key][field] = seed[key][field]
     return settings
 
 

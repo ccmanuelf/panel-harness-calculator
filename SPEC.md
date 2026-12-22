@@ -231,6 +231,14 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   wire is the first floor step and the purchase list, so material comes first. Cost per unit's labor and material
   parts are shown so they add up to the cost as shown, as the cutting room's crew hours are; no figure changes.
 
+- D27 (Dec 22, the owner's check on his own database, his "Fix all") The full tables (page, PDF, XLSX, CSV) follow
+  D26: areas, ramp-up, material, labor lines, then the wire list's counts. 【C】 The ramp-up sits with capacity, as D26
+  puts it; the counts come last because both material and labor come from them. The math's cost ends with a step that
+  shows labor and material as the answer shows them: each rounded to two decimals, and the part that takes the
+  missing hundredth worked as the cost as shown less the other part. A shipped note a later version reworded reads in
+  today's wording (`RETIRED_WORDS`, api.py), and the words inside a setting's value read in Spanish on the Spanish
+  page (`frontend/src/lib/settingValueWords.ts`). No figure changes.
+
 ## Open questions
 
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a

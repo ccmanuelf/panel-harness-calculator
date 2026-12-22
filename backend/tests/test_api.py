@@ -422,3 +422,19 @@ def test_repeated_failed_sign_ins_make_that_username_wait(server):
     status, _ = call(server, "POST", "/api/sign-in", {"username": "admin1", "password": "example-pass-1"})
     assert status == 200
 
+
+
+def test_a_store_saved_before_a_note_was_reworded_shows_the_current_wording():
+    """His store kept the run defaults' note from before the crew and job units: it reads in today's wording, which the
+    Spanish page translates; a note someone wrote stays as written."""
+    from app.api import RETIRED_WORDS, with_seed
+    from app.settings_store import seed_settings
+    old = seed_settings()
+    old["run_defaults"]["note"] = RETIRED_WORDS["run_defaults"]["note"][0]
+    del old["experienced_crew_percent"]
+    shown = with_seed(old)
+    assert shown["run_defaults"]["note"] == seed_settings()["run_defaults"]["note"]
+    assert "experienced_crew_percent" in shown
+    mine = seed_settings()
+    mine["run_defaults"]["note"] = "Our own note."
+    assert with_seed(mine)["run_defaults"]["note"] == "Our own note."

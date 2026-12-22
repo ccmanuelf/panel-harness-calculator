@@ -69,6 +69,7 @@ def div(a, b): return _group("÷", (a, b))
 def round_up(t): return Term("fn", op="roundUp", terms=[_leaf(t)])
 def round_up_tenth(t): return Term("fn", op="roundUpTenth", terms=[_leaf(t)])
 def smaller(*t): return Term("fn", op="smaller", terms=[_leaf(x) for x in t])
+def to_cents(t): return Term("fn", op="toCents", terms=[_leaf(t)])  # noqa: E302
 
 
 def leaf(q: Q) -> Term:
@@ -110,6 +111,8 @@ def evaluate(term: Term) -> float:
             return _ceil(values[0])
         if term.op == "roundUpTenth":
             return math.ceil(round(values[0] * 10, 9)) / 10
+        if term.op == "toCents":
+            return rounded(values[0], 2)
         return min(values)
     if term.op == "+":
         return sum(values)
@@ -127,9 +130,10 @@ def evaluate(term: Term) -> float:
 
 
 FN_WORDS = {
-    "en": {"roundUp": "round up of", "roundUpTenth": "round up to a tenth of", "smaller": "smaller of"},
+    "en": {"roundUp": "round up of", "roundUpTenth": "round up to a tenth of", "smaller": "smaller of",
+           "toCents": "rounded to two decimals of"},
     "es": {"roundUp": "redondeo hacia arriba de", "roundUpTenth": "redondeo hacia arriba a una décima de",
-           "smaller": "el menor de"},
+           "smaller": "el menor de", "toCents": "redondeo a dos decimales de"},
 }
 
 
@@ -190,6 +194,8 @@ def excel(term: Term, names: dict[str, str]) -> str:
             return f"ROUNDUP(ROUND({inner[0]},9),0)"
         if term.op == "roundUpTenth":
             return f"(ROUNDUP(ROUND({inner[0]}*10,9),0)/10)"
+        if term.op == "toCents":
+            return f"ROUND({inner[0]},2)"
         return f"MIN({','.join(inner)})"
     return "(" + XL_OPS[term.op].join(inner) + ")"
 
@@ -318,6 +324,8 @@ N = {
     "mat_cost_i": ("Material cost per unit, {item}", "Costo de material por unidad, {item}"),
     "material_cost": ("Material cost per unit", "Costo de material por unidad"),
     "unit_cost": ("Cost per unit", "Costo por unidad"),
+    "labor_shown": ("Labor cost per unit, as shown", "Costo de mano de obra por unidad, como se muestra"),
+    "material_shown": ("Material cost per unit, as shown", "Costo de material por unidad, como se muestra"),
 }
 
 DRIVERS = {
@@ -377,6 +385,7 @@ STEP_TITLES = {
     "labor_cost": ("Labor cost", "Costo de mano de obra"),
     "material_cost": ("Material cost", "Costo de material"),
     "cost": ("Cost per unit", "Costo por unidad"),
+    "shown": ("Labor and material as the answer shows them", "Mano de obra y material como los muestra la respuesta"),
 }
 
 UNITS = {"min": ("min", "min"), "h": ("h", "h"), "units": ("units", "unidades"), "units_h": ("units/h", "unidades/h"),
@@ -754,7 +763,36 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
         else:
             unit_cost = b.f("unit_cost", leaf(labor.result), 2, "", labor.exact)
         b.step("cost", STEP_TITLES["cost"][i], [unit_cost], unit_cost, ref="cost")
+        if mat_parts:
+            # Each part rounded to two decimals; when the two then miss the cost per unit as shown by a hundredth, the
+            # part whose rounding moved it furthest takes it: it is the cost as shown less the other part as shown.
+            total = rounded(unit_cost.value, 2)
+            cut = [rounded(p.value, 2) for p in (labor, mat)]
+            takes = taking_part(unit_cost.value, labor.value, mat.value)
+            shown: list[Formula] = []
+            for k, (key, part) in enumerate((("labor_shown", labor), ("material_shown", mat))):
+                if k == takes:
+                    continue
+                shown.append(b.f(key, to_cents(part.result), 2, "", cut[k]))
+            if takes is not None:
+                key, other = ("labor_shown", shown[0]) if takes == 0 else ("material_shown", shown[0])
+                shown.insert(takes, b.f(key, sub(to_cents(unit_cost.result), other.result), 2, "",
+                                        rounded(total - other.value, 2)))
+            b.step("cost", STEP_TITLES["shown"][i], shown, shown[-1], ref="cost_shown")
     return b
+
+
+def taking_part(total: float, a: float, b: float) -> int | None:
+    """Which of two parts takes the hundredth their rounded values miss of the rounded total (0 or 1), or None when
+    they add up already: the one whose rounding moved it furthest the other way, the reports' rule
+    (exports.shown_parts)."""
+    gap = round(rounded(total, 2) - rounded(a, 2) - rounded(b, 2), 2)
+    if gap == 0:
+        return None
+    moved_a, moved_b = a - rounded(a, 2), b - rounded(b, 2)
+    if gap > 0:
+        return 0 if moved_a >= moved_b else 1
+    return 0 if moved_a <= moved_b else 1
 
 
 def steps(result: dict, lang: str, units: str, shows_costs: bool) -> list[dict]:

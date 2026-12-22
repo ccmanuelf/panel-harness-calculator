@@ -2,11 +2,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { language } from '@/i18n'
+import { keyWord, valueWord } from '@/lib/settingValueWords'
 import { plain } from '@/lib/units'
-import { words } from '@/lib/words'
 
 // A setting's value as people read it: a number with no float tail, a pick or a table as labeled lines, never JSON.
-// Rows of a table read "name: value · name: value", one row a line.
+// Rows of a table read "name: value · name: value", one row a line. On the Spanish page the shipped keys and names
+// inside read in Spanish (lib/settingValueWords.ts).
 const props = defineProps<{ value: unknown, depth?: number }>()
 const { t } = useI18n()
 const depth = computed(() => props.depth ?? 0)
@@ -18,11 +19,12 @@ function scalar(v: unknown): string {
     return plain(v, language.value, 6)
   if (typeof v === 'boolean')
     return v ? t('settings.yes') : t('settings.no')
-  return words(String(v))
+  return valueWord(String(v), language.value)
 }
+const key = (k: string) => keyWord(k, language.value)
 const isScalar = (v: unknown) => v === null || typeof v !== 'object'
 function inline(v: Record<string, unknown>): string {
-  return Object.entries(v).map(([k, x]) => `${words(k)}: ${isScalar(x) ? scalar(x) : Array.isArray(x) ? x.map(y => isScalar(y) ? scalar(y) : '…').join(', ') : Object.entries(x as object).map(([a, b]) => `${words(a)} ${isScalar(b) ? scalar(b) : '…'}`).join(', ')}`).join(' · ')
+  return Object.entries(v).map(([k, x]) => `${key(k)}: ${isScalar(x) ? scalar(x) : Array.isArray(x) ? x.map(y => isScalar(y) ? scalar(y) : '…').join(', ') : Object.entries(x as object).map(([a, b]) => `${key(a)} ${isScalar(b) ? scalar(b) : '…'}`).join(', ')}`).join(' · ')
 }
 </script>
 
@@ -35,7 +37,7 @@ function inline(v: Record<string, unknown>): string {
   </ol>
   <dl v-else class="sv-map">
     <template v-for="(v, k) in (value as Record<string, unknown>)" :key="k">
-      <dt>{{ words(String(k)) }}</dt>
+      <dt>{{ key(String(k)) }}</dt>
       <dd>
         <SettingValue v-if="depth < 3 && !isScalar(v)" :value="v" :depth="depth + 1" />
         <template v-else>{{ isScalar(v) ? scalar(v) : '…' }}</template>

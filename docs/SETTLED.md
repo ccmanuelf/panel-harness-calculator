@@ -99,6 +99,17 @@ Dec 22, 2026.
 4. Order: the week (capacity and people), then material to kit, then minutes (engineering once per job), then cost.
 5. Parts shown beside a total add up to the total as shown.
 
+## Settled Dec 22 (the owner's check on his own data)
+
+His check on his own database found four gaps that a fresh database hides or the browser tests did not look for:
+1. A shipped note a later version reworded reads in today's wording, so the Spanish page can translate it; a note a
+   PowerUser or Admin wrote stays as written.
+2. The field names and shipped keys and names inside a setting's value (product types, areas, methods, steps, stages,
+   counts, sizes) read in Spanish on the Spanish page; the catalog's parts, items, codes and gauges stay as written.
+3. The full tables follow the sections: capacity (areas, then the ramp-up), material, labor, then the wire list's
+   counts both come from.
+4. The math ends with labor and material as the answer shows them, so a reader sees how 22.985 becomes 22.98.
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under
