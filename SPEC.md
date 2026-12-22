@@ -119,7 +119,7 @@ time for the same inputs and settings version.
 | AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 On the Run screen a fold stays as set while the inputs change, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
 | AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
 | AC20 | 【M】 (Dec 22) The app shows its own mark, a multi-pin connector with three wires gathered by a tie on a gold tile (`frontend/public/logo.svg`, with PNG copies for browsers and home screens that take no SVG icon): beside the app's name in the app bar, above the sign-in fields and as the browser tab's icon, served by the backend; no number and no export changes | e2e `shell.spec.ts` |
-| AC21 | 【M】 (Dec 22) A run takes an optional panel or product (up to 120 characters) and description (up to 240), one line each, never calculated with; the answer, the PDF's cover, the CSV and the XLSX summary name them (or say the run names none), and a named one follows the result's name on each PDF section's footer, cut to its half of the footer, and atop each XLSX section sheet; a second line or too many characters stop the run with the field's name; the sample carries a made-up product; no number and no hand-off field changes | `test_api.py::test_a_run_names_the_panel_or_product_it_is_for`, `test_report.py` (product tests), `frontend/tests/unit/run-inputs.test.ts`, e2e `calculator.spec.ts` |
+| AC21 | 【M】 (Dec 22) A run takes an optional panel or product (up to 120 characters) and description (up to 240), one line each, never calculated with; the answer, the PDF's cover, the CSV and the XLSX summary name them (or say the run names none), and a named one follows the result's name on each PDF section's footer, cut to its half of the footer, and atop each XLSX section sheet; a second line or too many characters stop the run with the field's name (the page sends a pasted tab or line break as a space); the sample carries a made-up product; no number and no hand-off field changes | `test_api.py::test_a_run_names_the_panel_or_product_it_is_for`, `test_report.py` (product tests), `frontend/tests/unit/run-inputs.test.ts`, e2e `calculator.spec.ts` |
 
 ## Known-answer checks
 
@@ -158,8 +158,9 @@ the formboard method; live links to other apps (version 1 links are files); one 
 Follows Calculator conventions note v1.3 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
 Delivery rung: 1 user space, no admin.
 Licence: MIT (D8).
-Interface language: English and Spanish, switchable on screen. Since Dec 22 the backend writes its messages, and
-the page and reports show settings, in the page's language (`backend/app/words.py`); the hand-off file stays English.
+Interface language: English and Spanish, switchable on screen. Since Dec 22 the backend writes the messages the app
+itself raises, the field checks and the result's texts, and the page and reports show settings, in the page's
+language (`backend/app/words.py`); the hand-off file stays English.
 Platforms: Linux (tried); macOS (the owner's machine, not tried here).
 Web interface: follows the visual standard, from the web starter.
 Ports: 8714 for the backend, 5714 for the page (the conventions note's fourth pair).

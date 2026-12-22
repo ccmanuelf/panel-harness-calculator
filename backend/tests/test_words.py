@@ -39,6 +39,8 @@ def _sample(node: ast.expr) -> str:
     """A message as it reads with plausible values in its holes."""
     if isinstance(node, ast.Constant):
         return node.value if isinstance(node.value, str) else ""
+    if isinstance(node, ast.IfExp):  # a catalog's own name, else the engine's words
+        return _sample(node.body) or _sample(node.orelse)
     if isinstance(node, ast.BinOp):
         left = _sample(node.left)
         if isinstance(node.right, ast.Call) or isinstance(node.left, ast.Call):  # ", ".join(names)
@@ -96,6 +98,10 @@ def messages() -> list[tuple[str, str]]:
                         texts.append(value)  # a legacy difference that is words, not a number
             if isinstance(node, ast.Assign) and path.parent.name == "engine" and ast.unparse(node.targets[0]) == "text":
                 texts.append(node.value)  # a warning built before it is stored
+            if isinstance(node, ast.Assign) and path.parent.name == "engine" and \
+                    isinstance(node.targets[0], ast.Tuple) and isinstance(node.value, ast.Tuple):
+                texts.extend(v for t, v in zip(node.targets[0].elts, node.value.elts, strict=True)
+                             if ast.unparse(t) == "name")  # a material line's name, set with its unit and quantity
             if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "RULES":
                 texts.extend(node.value.values)
             for text in texts:
@@ -112,7 +118,8 @@ def test_the_sweep_finds_the_messages():
 
 @pytest.mark.parametrize(("where", "text"), messages())
 def test_every_message_has_its_spanish(where, text):
-    spanish = words.say(text, "es")
+    # A material line's name goes through part_name, so a catalog's own name is never taken for a message.
+    spanish = words.part_name(text, "es") if words.part_name(text, "es") != text else words.say(text, "es")
     assert spanish != text, f"{where}: no Spanish for {text!r}"
     assert words.say(text, "en") == text
     leftover = re.findall(r"\b(the|is|are|must|missing|than|and|or|set|not|per|Row|Rows|ignored|minutes)\b", spanish)
@@ -225,7 +232,8 @@ def run_body():
 
 def test_a_refusal_comes_in_the_language_the_page_asks_for(server):
     english = "Method per product type for Standard panel is not set."
-    # The browser's own Accept-Language never decides: only the page's ?lang= does, so English stays as it was.
+    # The browser's own Accept-Language never decides: only the page's ?lang= or its X-Page-Language header does, so
+    # English stays as it was.
     assert call(server, "POST", "/api/preview", run_body()) == (422, {"detail": english})
     assert call(server, "POST", "/api/preview?lang=en", run_body()) == (422, {"detail": english})
     assert call(server, "POST", "/api/preview?lang=es", run_body()) == \
@@ -271,6 +279,71 @@ def test_a_result_reads_in_spanish_and_stays_english_when_saved(server):
     handoff = json.loads(conn.getresponse().read())
     conn.close()
     assert any(f.startswith("Shipped estimates in use") for f in handoff["flags"])
+
+
+def raw(server, method, path, body=None, lang=None):
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=30)
+    headers = {"content-type": "application/json"} | ({"x-page-language": lang} if lang else {})
+    try:
+        conn.request(method, path, body=None if body is None else json.dumps(body), headers=headers)
+        response = conn.getresponse()
+        return response.status, response.getheader("x-problem"), json.loads(response.read() or b"null")
+    finally:
+        conn.close()
+
+
+def test_a_run_stopped_for_its_method_says_so_by_a_code_in_either_language(server):
+    """The page shows the method pick from the code, since the words come in the page's language."""
+    unset = run_body() | {"overrides": {"method_by_product": {"standard": None, "back": None, "swing_door": None,
+                                                          "side": None, "other": None}}}
+    for lang in (None, "es"):
+        status, problem, body = raw(server, "POST", "/api/preview", unset, lang)
+        assert (status, problem) == (422, "method-not-set")
+    assert body == {"detail": "Falta el método para el tipo de producto Tablero estándar."}
+    status, problem, body = raw(server, "POST", "/api/preview", unset | {"labeling": "glue"}, "es")
+    assert status == 422 and problem is None
+
+
+def test_a_value_of_the_wrong_shape_names_its_field_with_the_check_in_spanish(server):
+    """The framework's own field checks keep the field's key and say what is wrong in the page's language; English
+    stays as the framework wrote it."""
+    english = raw(server, "POST", "/api/preview", run_body() | {"product": "Cabinet\tCC-7", "job_units": 0})
+    spanish = raw(server, "POST", "/api/preview", run_body() | {"product": "Cabinet\tCC-7", "job_units": 0}, "es")
+    assert english[0] == spanish[0] == 422
+    assert [(e["loc"], e["msg"]) for e in english[2]["detail"]] == [
+        (["body", "product"], "String should match pattern '^[^\\x00-\\x1f\\x7f]*$'"),
+        (["body", "job_units"], "Input should be greater than or equal to 1")]
+    assert [(e["loc"], e["msg"]) for e in spanish[2]["detail"]] == [
+        (["body", "product"], "tiene un carácter que no se admite aquí (como un tabulador o un salto de línea)"),
+        (["body", "job_units"], "debe ser 1 o más")]
+    long = raw(server, "POST", "/api/preview", run_body() | {"description": "x" * 241, "crew": "z"}, "es")[2]
+    assert [e["msg"] for e in long["detail"]] == ["admite como máximo 240 caracteres",
+                                                  "debe ser una de estas opciones: 'learning' o 'experienced'"]
+
+
+def test_engine_part_names_and_sources_read_in_spanish_in_the_reports():
+    """A part the catalog lacks is named by the engine; its name, and every source tag, read in Spanish in a Spanish
+    report, while a catalog's own name stays as written."""
+    assert words.part_name("Wire, 10 AWG (not in the wire master)", "es") == \
+        "Cable, 10 AWG (no está en el maestro de cables)"
+    assert words.part_name("Terminal X-9 (not in the lookup)", "es") == "Terminal X-9 (no está en la tabla de terminales)"
+    assert words.part_name("Terminal X-9 (not in the lookup)", "en") == "Terminal X-9 (not in the lookup)"
+    assert words.part_name("Wire, 10 AWG", "es") == "Wire, 10 AWG"
+    from app import exports
+    page = json.loads((LOCALES / "es.json").read_text(encoding="utf-8"))["source"]
+    assert {re.sub(r"[ ()]+", "_", k).strip("_"): v for k, v in exports.SOURCES_ES.items()} == page
+    assert exports.source_name("derived", "en") == "derived" and exports.source_name("mine", "es") == "mine"
+
+
+def test_a_changed_entry_reads_in_spanish_past_its_setting_name():
+    from app import exports
+    assert exports._path("Tarifa de mano de obra por área › Panel area", "es") == \
+        "Tarifa de mano de obra por área › Área de panel"
+    assert exports._path("Método por tipo de producto › back", "es") == "Método por tipo de producto › Panel trasero"
+    assert exports._path("Tablas de métodos › formboard › buzz_test › minutes", "es") == \
+        "Tablas de métodos › Arnés en formboard › buzz_test › minutes"
+    assert exports._path("Labor rate per area › Panel area", "en") == "Labor rate per area › Panel area"
 
 
 def test_the_page_language_header_turns_every_refusal_spanish(server):

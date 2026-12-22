@@ -152,12 +152,11 @@ watch([fields, changes, language, units], () => {
 }, { deep: true })
 onBeforeUnmount(() => clearTimeout(timer))
 
-const METHOD_STOP = /^Method per product type for .+ is not set\.$/
-
 function failed(error: unknown) {
   view.value = null
   const list = error instanceof ApiError ? error.problems : [String(error)]
-  stopped.value = list.length === 1 && METHOD_STOP.test(list[0]!) ? { productType: productInEffect.value } : null
+  // Known by the server's code, not its words, which come in the page's language.
+  stopped.value = error instanceof ApiError && error.problem === 'method-not-set' ? { productType: productInEffect.value } : null
   problems.value = list
 }
 

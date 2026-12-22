@@ -36,9 +36,23 @@ const lang = computed(() => language.value)
 const n = (v: number | null | undefined, d: number) => shown(v, d, lang.value)
 const hasCosts = computed(() => r.value.total_cost !== undefined)
 const asFormula = (f: unknown) => f as Formula
-const source = (tag: string) => (te(`source.${tag.replace(/ /g, '_')}`) ? t(`source.${tag.replace(/ /g, '_')}`) : words(tag))
+// "estimated count" → source.estimated_count, "derived (legacy)" → source.derived_legacy.
+const sourceKey = (tag: string) => `source.${tag.replace(/[ ()]+/g, '_').replace(/^_|_$/g, '')}`
+const source = (tag: string) => (te(sourceKey(tag)) ? t(sourceKey(tag)) : words(tag))
 const method = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.${key}`) : words(key))
 const product = (key: string) => props.productTypes?.[key] ?? words(key)
+// A changed entry's path: the setting's name, then each key under it; on the Spanish page a shipped area, method or
+// product type reads in Spanish, as the reports print it. English keeps the keys as plain words.
+function path(name: string) {
+  const [first, ...rest] = name.split(' › ')
+  const part = (p: string) => {
+    if (lang.value !== 'es')
+      return words(p)
+    const area = areaName(p, lang.value)
+    return area !== p ? area : te(`run.methods.${p}`) ? t(`run.methods.${p}`) : props.productTypes?.[p] ?? words(p)
+  }
+  return [words(first!), ...rest.map(part)].join(' › ')
+}
 const value = (v: unknown) => (typeof v === 'number' ? plain(v, lang.value, 6) : v === null || v === undefined ? t('settings.notSet') : typeof v === 'string' ? words(v) : JSON.stringify(v))
 
 // Every input that took a default, with the value it took, so a default is never mistaken for a typed value.
@@ -299,7 +313,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
       <ul class="wl">
         <li v-for="(c, i) in changes" :key="i">
-          {{ c.name.split(' › ').map(words).join(' › ') }}: {{ value(c.before) }} → {{ value(c.after) }}<template v-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
+          {{ path(c.name) }}: {{ value(c.before) }} → {{ value(c.after) }}<template v-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
         </li>
       </ul>
     </section>

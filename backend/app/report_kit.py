@@ -138,6 +138,7 @@ class Split:
     caption: str
     parts: list[tuple[str, float, str, str]]         # (label, value, value text, color)
     breakdown: list[tuple[str, str]] = field(default_factory=list)  # (label, value text) under the legend
+    live: list[str | None] = field(default_factory=list)  # each part as a workbook expression, where it has one
 
 
 @dataclass

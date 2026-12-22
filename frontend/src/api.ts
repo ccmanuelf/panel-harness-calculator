@@ -2,7 +2,7 @@
 // so a route nobody calls, or a call to a route that does not exist, fails the build. In team mode the sign-in token
 // is kept for this browser tab only and sent as a Bearer header.
 
-import { language } from '@/i18n'
+import { i18n, language } from '@/i18n'
 
 export type Role = 'Reader' | 'Creator' | 'PowerUser' | 'Admin'
 export type Units = 'us' | 'metric'
@@ -199,8 +199,10 @@ export interface RunInputs {
   overrides: Record<string, unknown>
 }
 
+// `problem` is a short code the server adds to a refusal the page acts on (such as "method-not-set"), since the
+// words come in the page's language.
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly problems: string[]) {
+  constructor(readonly status: number, readonly problems: string[], readonly problem: string | null = null) {
     super(problems.join('; '))
   }
 }
@@ -241,7 +243,7 @@ function headers(json: boolean): Record<string, string> {
     out.Authorization = `Bearer ${token}`
   if (json)
     out['Content-Type'] = 'application/json'
-  // Every refusal the server writes reads in the page's language (backend/app/words.py).
+  // A refusal the app writes reads in the page's language (backend/app/words.py), and so do the field checks.
   out['X-Page-Language'] = language.value
   return out
 }
@@ -253,7 +255,7 @@ function problemsOf(body: any, status: number): string[] {
     return [detail]
   if (Array.isArray(detail))
     return detail.map((d: any) => (typeof d === 'string' ? d : `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`))
-  return [`The request failed (${status})`]
+  return [i18n.global.t('errors.requestFailed', { status })]
 }
 
 async function failed(response: Response): Promise<never> {
@@ -268,7 +270,7 @@ async function failed(response: Response): Promise<never> {
     saveToken(null)
     signedOut?.()
   }
-  throw new ApiError(response.status, problemsOf(parsed, response.status))
+  throw new ApiError(response.status, problemsOf(parsed, response.status), response.headers?.get('X-Problem') ?? null)
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {

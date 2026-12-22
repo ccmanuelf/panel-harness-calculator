@@ -21,7 +21,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import APP_VERSION, mathview, report_kit
+from . import APP_VERSION, mathview, report_kit, words
 from .access import SOLO, strip_costs
 from .settings_store import seed_settings
 
@@ -107,7 +107,9 @@ WORDS: dict[str, dict[str, Any]] = {
         "cost": "Cost per unit",
         "q_cost": "What does one unit cost in labor and material, at the rates and prices in the settings?",
         "cost_label": "Cost per unit", "cost_line": "Labor {labor}; material {material}.",
-        "chart_cost": "Cost per unit, labor and material", "chart_cost_caption": "Rates and prices from the settings.",
+        "chart_cost": "Cost per unit, labor and material",
+        "chart_cost_caption": "Rates and prices from the settings. The parts are rounded so they add up to the cost "
+                              "per unit.",
         "labor_part": "Labor", "material_part": "Material", "c_rate": "Labor rate, {area}", "rate_value": "{v} per h",
         "cover_capacity": "Limited by {area}; {needed} people needed there",
         "cover_capacity_none": "No headcount entered, so no area is named as the limit",
@@ -221,8 +223,9 @@ WORDS: dict[str, dict[str, Any]] = {
         "cost": "Costo por unidad",
         "q_cost": "¿Cuánto cuesta una unidad en mano de obra y material, con las tarifas y precios de los ajustes?",
         "cost_label": "Costo por unidad", "cost_line": "Mano de obra {labor}; material {material}.",
-        "chart_cost": "Costo por unidad, mano de obra y material", "chart_cost_caption": "Tarifas y precios de los "
-                                                                                          "ajustes.",
+        "chart_cost": "Costo por unidad, mano de obra y material",
+        "chart_cost_caption": "Tarifas y precios de los ajustes. Las partes se redondean para que sumen el costo "
+                              "por unidad.",
         "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
         "rate_value": "{v} por h",
         "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
@@ -297,6 +300,16 @@ def leaf_changes(name: str, before: Any, after: Any) -> list[tuple[str, Any, Any
         return []
     show = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v  # noqa: E731
     return [(name, show(before), show(after))]
+
+
+def _path(path: str, lang: str) -> str:
+    """A changed entry's path in the report's language: the setting's name (already in it) and each shipped area,
+    method and product type after it; a step id, row id or field key stays as the settings hold it."""
+    if lang != "es":
+        return path
+    keys = {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
+    first, *rest = path.split(" › ")
+    return " › ".join([first] + [keys.get(p) or words.term(p) for p in rest])
 
 
 def local_time(stamp: str, tz: str | None) -> str:
@@ -403,7 +416,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), step, driver,
                Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
                Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
-               Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), line["source"]]
+               Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), source_name(line["source"], lang)]
         if costs:
             row += [Num(line.get("rate"), 2), Num(line.get("cost"), 4)]
         line_rows.append(row)
@@ -430,7 +443,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
             qty, unit, code = m["quantity"], m["unit"], None
         row = [x["kinds"].get(kind, kind), m["item"], Num(qty, 2 if kind == "wire" else 0, code), unit,
                Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
-               Num(m.get("waste_percent", 0), 1), m["source"]]
+               Num(m.get("waste_percent", 0), 1), source_name(m["source"], lang)]
         if costs:
             row += [Num(m.get("cost_per_unit"), 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
         mat_rows.append(row)
@@ -438,7 +451,8 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
                                            x["source"]] + ([x["price"], x["cost_col"]] if costs else []),
                      mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else [])))
 
-    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), d["source"], d.get("note", "")]
+    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), source_name(d["source"], lang),
+               d.get("note", "")]
               for key, d in r["drivers"].items()]
     out.append(Table(x["counts_table"], [x["driver"], x["count"], x["source"], x["note"]], counts, [34, 14, 22, 60]))
 
@@ -455,7 +469,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[name, _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
+    differ = [[_path(name, lang), _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
@@ -473,6 +487,18 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
 # ----------------------------------------------------------------------------------------------- CSV
 PRODUCTS_ES = {"Standard panel": "Tablero estándar", "Back panel": "Panel trasero", "Swing door": "Puerta abatible",
                "Side panel": "Panel lateral", "Other": "Otro"}
+
+
+# Where a figure came from, by the tag the engine writes; the page's locale files name them the same (es.json, source).
+SOURCES_ES = {"counted": "contado", "default": "por defecto", "derived": "derivado", "table": "tabla",
+              "entered": "capturado", "measured": "medido", "mapped": "asignado", "estimated": "estimado",
+              "estimated count": "conteo estimado", "level column": "columna de nivel",
+              "mounting layout": "distribución de montaje", "none": "ninguna", "derived (legacy)": "derivado (legado)"}
+
+
+def source_name(tag: str, lang: str) -> str:
+    """A source tag in the report's language; a tag the app does not ship stays as written."""
+    return SOURCES_ES.get(tag, tag) if lang == "es" else tag
 
 
 def product_name(r: dict, lang: str) -> str:
@@ -864,7 +890,8 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                             live_lines=[L(x["cost_line"], labor=(labor_live, 2), material=(material_live, 2))]),
             visuals=[K.Split(x["chart_cost"], x["chart_cost_caption"],
                              [(x["labor_part"], labor, _num(labor_shown, 2), K.CHART_1),
-                              (x["material_part"], material, _num(material_shown, 2), K.CHART_2)])]))
+                              (x["material_part"], material, _num(material_shown, 2), K.CHART_2)],
+                             live=[labor_live, material_live])]))
         cover.append(K.CoverLine("coin", x["cost"], _num(unit_cost, 2), "",
                                  x["cover_cost"].format(labor=_num(labor_shown, 2), material=_num(material_shown, 2)),
                                  "cost", live_detail=L(x["cover_cost"], labor=(labor_live, 2),
@@ -1086,8 +1113,12 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                 chart_rows.append((f'{m["gauge"]} AWG', "", live(code, _length(m["length_ft"], units)), "#,##0.00"))
         elif section.key == "cost":
             title, axis = x["chart_cost"], ("", "")
-            chart_rows.append((x["labor_part"], "", live("labor_cost", r.get("total_cost", 0)), "#,##0.00"))
-            chart_rows.append((x["material_part"], "", live("material_cost", 0), "#,##0.00"))
+            # The same parts the answer line shows, so the chart's figures add up to the cost per unit as shown.
+            split = next(vis for vis in section.visuals if isinstance(vis, K.Split))
+            for (label, _value, text, _color), expr in zip(split.parts, split.live or [None] * len(split.parts),
+                                                           strict=True):
+                formula = expr is not None and all(name in known for name in K._names_in(expr))
+                chart_rows.append((label, "", f"={expr}" if formula else float(text.replace(",", "")), "#,##0.00"))
         if chart_rows:
             header_row(ws, row, [axis[0] or x["item"], "", axis[1] or x["value"]], start=2)
             first = row + 1

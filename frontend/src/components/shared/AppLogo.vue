@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The app's own mark: one file, public/logo.svg, which is also the browser tab's icon (index.html). The app's name
+// The app's own mark: public/logo.svg, with PNG copies for the browser tab's icon (index.html). The app's name
 // always sits beside or near it, so the mark is decoration and screen readers skip it.
 withDefaults(defineProps<{ size?: number }>(), { size: 32 })
 </script>

@@ -288,6 +288,8 @@ def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
     assert draw.pdf.get_string_width(label) <= draw.pdf.epw / 2
     text = pdf_text(export("pdf", view=view))
     assert text.count("What this report answers") == 1 and "Section 1 of 4" in text
+    # The footer itself is cut with an ellipsis, not run past the page's middle.
+    assert re.search(r"Example order 1 · P+…", text) and "P" * 120 not in text.replace("\n", "").split("Section 1")[1]
 
 
 
@@ -310,9 +312,21 @@ def test_the_cost_parts_add_up_in_the_report_and_the_recalculated_workbook(tmp_p
     assert round(labor + material, 2) == float(cost.answer.value.replace(",", ""))
     source = tmp_path / "result.xlsx"
     source.write_bytes(export("xlsx", view=view))
+    # The workbook writes the line and the chart's parts as formulas, not as the typed figures.
+    typed = load_workbook(source)["Cost per unit"]
+    cells = {(c.row, c.column): c.value for row in typed.iter_rows() for c in row}
+    line_at = next(k for k, val in cells.items() if isinstance(val, str) and val.startswith('="Labor '))
+    parts_at = [(r_, c_ + 2) for (r_, c_), val in cells.items() if val in ("Labor", "Material") and c_ == 2]
+    assert line_at and len(parts_at) == 2
+    assert all(str(cells[k]).startswith("=") for k in parts_at)
     out = tmp_path / "out"
     subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
                    check=True, capture_output=True, timeout=180)
     book = load_workbook(out / "result.xlsx", data_only=True)
-    lines = [c.value for row in book["Cost per unit"].iter_rows() for c in row if isinstance(c.value, str)]
+    sheet = book["Cost per unit"]
+    lines = [c.value for row in sheet.iter_rows() for c in row if isinstance(c.value, str)]
     assert cost.answer.lines[0] in lines
+    # The chart's figures are the same parts, so they add up to the cost per unit as shown.
+    chart = [round(sheet.cell(*k).value, 2) for k in parts_at]
+    assert chart == [labor, material]
+    assert round(sum(chart), 2) == float(cost.answer.value.replace(",", ""))

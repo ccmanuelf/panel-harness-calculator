@@ -429,7 +429,9 @@ def build_router(store: Store) -> APIRouter:
             run, used = resolve(body, settings)
             result = calculate(rows, settings, **run)
         except (MissingSetting, WireListError) as exc:
-            raise HTTPException(422, str(exc)) from None
+            # The page knows a stop by its code, not its words, which come in the page's language.
+            problem = getattr(exc, "problem", None)
+            raise HTTPException(422, str(exc), headers={"X-Problem": problem} if problem else None) from None
         except (KeyError, IndexError, TypeError, ValueError, ZeroDivisionError, OverflowError):
             # A setting of the right kind can still hold a value the rules can't use (a zero divisor, a
             # missing product type in a table). Say so instead of failing the request.

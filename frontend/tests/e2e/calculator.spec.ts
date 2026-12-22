@@ -11,10 +11,11 @@ import { expect, test } from '@playwright/test'
 const EXAMPLE = readFileSync(fileURLToPath(new URL('../../../examples/example-wire-list.csv', import.meta.url)), 'utf8')
 
 // Spec S1: no product type has a default method, so a run stops until one is set. The tests set it for the standard
-// panel through the API, as a PowerUser or Admin would in Settings, and leave the back panel unset for the S1 test.
+// panel through the API, as a PowerUser or Admin would in Settings, and leave the back and side panels unset for the
+// S1 tests (English and Spanish).
 async function setMethod(page: Page) {
   const { settings } = await (await page.request.get('/api/settings')).json()
-  const methods = { ...settings.method_by_product.value, standard: 'formboard', back: null }
+  const methods = { ...settings.method_by_product.value, standard: 'formboard', back: null, side: null }
   const answer = await page.request.put('/api/settings', { data: { changes: { method_by_product: { value: methods } }, note: 'Method for the browser tests' } })
   expect(answer.status()).toBe(200)
 }
@@ -81,6 +82,21 @@ test('a product type with no method stops the run; the Admin picks the method ri
   // on the same database at the same time, so the pick's version is looked for, not assumed to be the newest.
   const versions: { note?: string | null }[] = await (await page.request.get('/api/settings/versions')).json()
   expect(versions.some(v => (v.note ?? '').includes('Back panel'))).toBe(true)
+})
+
+test('on the Spanish page too, a product type with no method stops the run and the Admin picks it there', async ({ page }) => {
+  await setMethod(page)
+  await page.addInitScript(() => localStorage.setItem('language', 'es'))
+  await page.goto('/')
+  await expect(page.getByTestId('run-form')).toBeVisible()
+  await startEmpty(page)
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await page.locator('#run-product').selectOption('side')
+  await expect(page.getByTestId('problems')).toContainText('Falta el método para el tipo de producto Panel lateral.')
+  // The pick shows from the server's code, not its words, so it shows in Spanish as in English.
+  await page.getByTestId('method-pick').locator('[data-method="formboard"]').click()
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  await expect(page.getByTestId('problems')).toHaveCount(0)
 })
 
 test('the guide\'s first worked example, typed into the page, gives the guide\'s answers while typing', async ({ page }) => {

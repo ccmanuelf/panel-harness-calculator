@@ -49,6 +49,9 @@ describe('the Run screen inputs', () => {
     const inputs = toInputs({ ...blankFields('ft'), product: ' Cabinet CC-7 ', description: 'Pump skid ' }, {})
     expect(inputs).toMatchObject({ product: 'Cabinet CC-7', description: 'Pump skid' })
     expect(fromInputs(inputs, 'ft')).toMatchObject({ product: 'Cabinet CC-7', description: 'Pump skid' })
+    // Two cells pasted from a spreadsheet arrive with a tab, which the server refuses: it is sent as a space.
+    const pasted = toInputs({ ...blankFields('ft'), product: 'Cabinet\tCC-7\n', description: 'Pump\r\nskid' }, {})
+    expect(pasted).toMatchObject({ product: 'Cabinet CC-7', description: 'Pump skid' })
   })
 
   it('asks for the people of the areas the product type\'s method builds in', () => {

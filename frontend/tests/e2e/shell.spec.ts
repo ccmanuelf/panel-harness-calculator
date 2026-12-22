@@ -338,7 +338,7 @@ test.describe('at phone width', () => {
 })
 
 // The app's own mark: beside its name in the app bar, as the browser tab's icon, and on the sign-in page, all from
-// one file the backend serves.
+// public/logo.svg and its PNG copies, which the backend serves.
 test('the app\'s logo shows in the app bar and is the tab\'s icon', async ({ page, request }) => {
   await page.goto('/')
   const logo = page.locator('header').getByTestId('app-logo')

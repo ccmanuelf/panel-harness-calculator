@@ -115,6 +115,8 @@ El cálculo y las cinco tablas completas bajo la respuesta (capacidad por área,
 
 **Guardar** conserva la corrida con quién la hizo, cuándo, la versión de ajustes y cualquier cambio de una sola corrida; una corrida guardada nunca cambia. Ábrala en **Resultados guardados**. Expórtela como informe PDF, como libro XLSX cuyo cálculo son fórmulas vivas sobre celdas con nombre, como CSV, o como el archivo JSON de entrega para un plan de capacidad, que nunca lleva tarifas ni costos. Las horas se imprimen en su reloj, con la zona.
 
+En **Calcular** puede nombrar el tablero o producto para el que son los números, con una descripción corta, una línea cada uno. La respuesta y cada informe lo nombran, o dicen que la corrida no nombra ninguno; nunca cambia un número. El PDF, el XLSX y el CSV siguen el orden en que planea un área de arneses: capacidad, material, mano de obra y, al final, costo. Donde un informe muestra partes junto a un total, como la mano de obra y el material junto al costo por unidad, las partes se redondean para que sumen el total tal como se muestra, así que una parte puede diferir una centésima de su propio redondeo.
+
 ## Ajustes y quién puede cambiarlos
 
 **Ajustes** guarda cada valor que usa la calculadora: los métodos por tipo de producto, las tablas de métodos, los minutos de etiquetado y corte, la tolerancia, la eficiencia meta, el arranque, las horas por persona a la semana, el desperdicio de cable y de cinchos, la separación y el reparto de cinchos, las terminales de repuesto, la tabla de terminales y los consumibles. Los Lectores y Creadores ven los ajustes sin tarifas ni precios, solo para leer.

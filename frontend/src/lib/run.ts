@@ -59,12 +59,14 @@ export function unreadable(f: RunFields): string[] {
 export const hasList = (f: RunFields) => !!(f.file?.content || f.pasted.trim())
 
 const num = (text: string) => (text.trim() ? numberOf(text) : null)
+const oneLine = (text: string) => text.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim()
 
 export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunInputs {
   return {
     name: f.name.trim(),
-    product: f.product.trim(),
-    description: f.description.trim(),
+    // One line each: a tab or line break pasted from a spreadsheet becomes a space, which the server accepts.
+    product: oneLine(f.product),
+    description: oneLine(f.description),
     product_type: f.productType || null,
     demand: num(f.demand),
     plan_year: num(f.planYear),

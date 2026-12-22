@@ -269,6 +269,9 @@ def test_a_run_names_the_panel_or_product_it_is_for(server):
     assert view["result"]["product"] == "Cabinet CC-7" and view["result"]["description"] == "Pump skid"
     assert view["inputs"]["product"] == "  Cabinet CC-7 " and view["result"]["total_minutes"] == plain["result"]["total_minutes"]
     assert plain["result"]["product"] == "" and plain["result"]["description"] == ""
+    # They come back with the inputs on the next visit.
+    status, last = call(server, "GET", "/api/last-inputs")
+    assert (last["product"], last["description"]) == ("  Cabinet CC-7 ", "Pump skid")
     status, body = call(server, "POST", "/api/runs", run_body(product="Line one\nline two"))
     assert status == 422 and "product" in str(body)
     status, body = call(server, "POST", "/api/runs", run_body(description="x" * 241))

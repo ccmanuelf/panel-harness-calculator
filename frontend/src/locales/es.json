@@ -240,6 +240,7 @@
     "estimated_count": "conteo estimado",
     "level_column": "columna de nivel",
     "mounting_layout": "distribución de montaje",
+    "derived_legacy": "derivado (legado)",
     "none": "ninguna"
   },
   "saved": {
@@ -487,5 +488,8 @@
     "versionNote": {
       "shipped": "Valores de fábrica"
     }
+  },
+  "errors": {
+    "requestFailed": "La solicitud falló ({status})"
   }
 }

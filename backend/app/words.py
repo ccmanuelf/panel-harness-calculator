@@ -1,9 +1,11 @@
-"""Spanish for every text the backend writes: the settings' names, units and notes, the warnings, counts notes and
-legacy rules a result carries, and every error message.
+"""Spanish for the texts the app itself writes: the settings' names, units and notes, the warnings, counts notes,
+legacy rules and engine part names a result carries, the refusals raised through HTTPException, MissingSetting or
+WireListError, and the framework's field checks by their type. The framework's other words, such as "Not Found",
+stay English.
 
-The English stays where it is written (the seed file, the engine, the routes), so nothing English changes; `say` turns
-any of those texts into Spanish. The page shows the settings from its own locale files, which a test holds equal to
-the Spanish here, so the page and the reports never disagree. Step, area and product type names reuse the Spanish the
+The English stays where it is written (the seed file, the engine, the routes); `say` turns those texts into Spanish.
+The page shows the settings from its own locale files, which a test holds equal to the Spanish here, so the page and
+the reports never disagree on a setting's words. Step, area and product type names reuse the Spanish the
 math view and the reports already use (mathview.STEPS_ES, AREAS_ES; exports.PRODUCTS_ES).
 
 A text `say` does not know comes back unchanged: a name a configurator or the wire list wrote stays as written.
@@ -352,6 +354,64 @@ def say(text, lang: str):
     return term(text)
 
 
+# The framework's own field checks (a value of the wrong shape), by the check's type. The field keeps its key, as the
+# page shows it; an unknown check reads as an invalid value.
+VALIDATION = {
+    "missing": "falta",
+    "string_type": "debe ser texto",
+    "string_pattern_mismatch": "tiene un carácter que no se admite aquí (como un tabulador o un salto de línea)",
+    "string_too_long": "admite como máximo {max_length} caracteres",
+    "string_too_short": "necesita al menos {min_length} caracteres",
+    "greater_than_equal": "debe ser {ge} o más",
+    "greater_than": "debe ser mayor que {gt}",
+    "less_than_equal": "debe ser {le} o menos",
+    "less_than": "debe ser menor que {lt}",
+    "int_type": "debe ser un número entero",
+    "int_parsing": "debe ser un número entero",
+    "int_from_float": "debe ser un número entero",
+    "float_type": "debe ser un número",
+    "float_parsing": "debe ser un número",
+    "finite_number": "debe ser un número finito",
+    "bool_type": "debe ser verdadero o falso",
+    "bool_parsing": "debe ser verdadero o falso",
+    "literal_error": "debe ser una de estas opciones: {expected}",
+    "enum": "debe ser una de estas opciones: {expected}",
+    "dict_type": "debe ser un objeto",
+    "list_type": "debe ser una lista",
+    "model_type": "debe ser un objeto",
+    "json_invalid": "no es un JSON válido",
+}
+
+
+def field_problem(error: dict, lang: str) -> str:
+    """The message of one field check in the page's language; English as the framework wrote it."""
+    if lang != "es":
+        return error["msg"]
+    text = VALIDATION.get(error.get("type", ""), "el valor no es válido")
+    try:
+        return text.format(**(error.get("ctx") or {})).replace(" or ", " o ")
+    except (KeyError, IndexError):
+        return "el valor no es válido"
+
+
+# A part name the engine writes when the settings' catalog does not have the part; a catalog's own names stay as
+# written.
+PARTS = [
+    (re.compile(r"^Wire, (?P<g>.+) AWG \(not in the wire master\)$"), "Cable, {g} AWG (no está en el maestro de cables)"),
+    (re.compile(r"^Terminal (?P<c>.+) \(not in the lookup\)$"), "Terminal {c} (no está en la tabla de terminales)"),
+]
+
+
+def part_name(name: str, lang: str) -> str:
+    """A material line's name in the page's language when the engine wrote it; a catalog name as written."""
+    if lang == "es":
+        for pattern, es in PARTS:
+            match = pattern.match(name)
+            if match:
+                return es.format(**match.groupdict())
+    return name
+
+
 def request_language(query_lang: str | None, page_lang: str | None = None) -> str:
     """The page asks for Spanish with ?lang=es (the run, result and export routes, and the settings save), and every
     call carries the page's language in its X-Page-Language header, so a sign-in or an account refusal reads in it
@@ -361,14 +421,16 @@ def request_language(query_lang: str | None, page_lang: str | None = None) -> st
 
 def localize(view: dict, lang: str) -> dict:
     """A result view with every text the engine wrote in the language: warnings, ignored-row reasons, the counts'
-    notes, the legacy differences and the names of the settings that differ from the defaults. Material part
-    names are the settings' own catalog and stay as written, as the math view shows them. Nothing is changed in place (the view may hold the saved row's own result)."""
+    notes, the legacy differences, the names of the settings that differ from the defaults and the part names the
+    engine writes for a part the catalog lacks. The catalog's own part names stay as written, as the math view shows
+    them. Nothing is changed in place (the view may hold the saved row's own result)."""
     if lang != "es":
         return view
     out = dict(view)
     out["differs_from_default"] = [d | {"name": say(d["name"], lang)} for d in view.get("differs_from_default", [])]
     r = dict(view["result"])
     r["warnings"] = [w | {"message": say(w["message"], lang)} for w in r.get("warnings", [])]
+    r["material"] = [m | {"item": part_name(m["item"], lang)} for m in r.get("material", [])]
     r["ignored_rows"] = [g | {"reason": say(g["reason"], lang)} for g in r.get("ignored_rows", [])]
     r["drivers"] = {k: d | {"note": say(d.get("note", ""), lang)} for k, d in r.get("drivers", {}).items()}
     r["legacy_differences"] = [d | {"item": say(d["item"], lang), "rule": say(d["rule"], lang),

@@ -240,6 +240,7 @@
     "estimated_count": "estimated count",
     "level_column": "level column",
     "mounting_layout": "mounting layout",
+    "derived_legacy": "derived (legacy)",
     "none": "none"
   },
   "saved": {
@@ -487,5 +488,8 @@
     "versionNote": {
       "shipped": "Shipped defaults"
     }
+  },
+  "errors": {
+    "requestFailed": "The request failed ({status})"
   }
 }

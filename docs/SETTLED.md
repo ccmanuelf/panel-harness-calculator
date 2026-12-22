@@ -92,9 +92,10 @@ Dec 22, 2026.
 ## Settled Dec 22 (the calculator's own face)
 
 1. Its own mark: a multi-pin connector with three wires gathered by a tie, on a gold tile, one of the family of four.
-2. A run names the panel or product it is for, and a description: on the answer and every export, never in the math.
-3. Spanish throughout on the Spanish page: settings, notes, units and every backend message; the hand-off file stays
-   English for the programs that read it.
+2. A run names the panel or product it is for, and a description: on the answer, the PDF, the XLSX and the CSV, never
+   in the math; the hand-off file is unchanged.
+3. Spanish throughout on the Spanish page: settings, notes, units, the messages the app itself writes and the field
+   checks (the framework's "Not Found" stays English); the hand-off file stays English for the programs that read it.
 4. Order: the week (capacity and people), then material to kit, then minutes (engineering once per job), then cost.
 5. Parts shown beside a total add up to the total as shown.
 
