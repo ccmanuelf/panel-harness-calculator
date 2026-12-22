@@ -31,6 +31,7 @@ import { areaName, productNames } from '@/lib/names'
 import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
+import { settingName } from '@/lib/settingWords'
 import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 
 // The Run screen in the calculator look: the answer leads and updates while the person types (nothing is saved until
@@ -83,7 +84,7 @@ watch(units, () => {
 
 // ----------------------------------------------------------------- one-run changes (PowerUser and Admin)
 const settingChoices = computed(() => Object.entries(s.value).filter(([key]) => key !== 'run_defaults')
-  .map(([value, entry]) => ({ value, label: entry.name })))
+  .map(([value, entry]) => ({ value, label: settingName(value, entry) })))
 function addChange() {
   const first = settingChoices.value[0]
   if (!first)
@@ -106,7 +107,7 @@ function overrides(): Record<string, unknown> | string {
       out[c.key] = JSON.parse(c.text)
     }
     catch {
-      return t('run.badJson', { name: s.value[c.key]?.name ?? '' })
+      return t('run.badJson', { name: s.value[c.key] ? settingName(c.key, s.value[c.key]!) : '' })
     }
   }
   return out

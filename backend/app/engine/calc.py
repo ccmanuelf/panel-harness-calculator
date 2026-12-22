@@ -117,7 +117,7 @@ def crew_pace(settings: dict, method: str, crew: str, steps: list[dict]) -> tupl
     known = {step["id"] for step in steps if step.get("kind") != "percent"}
     unknown = sorted(ids - known)
     if unknown:
-        raise MissingSetting(f"Steps with a learning cushion names a step the method table does not have as a "
+        raise MissingSetting(f"The setting Steps with a learning cushion names a step the method table does not have as a "
                              f"per-count line: "
                              f"{', '.join(unknown)}.")
     return percent / 100, ids

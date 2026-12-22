@@ -1,0 +1,287 @@
+"""Spanish everywhere the backend writes: every refusal, the warnings, count notes and legacy rules a result carries,
+and the settings' names, units and notes, which the page reads from its locale files. English comes back unchanged for
+every message the sweep below finds; a name a configurator or the wire list wrote stays as written."""
+
+import ast
+import http.client
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from app import words
+from app.settings_store import seed_settings
+
+APP = Path(__file__).resolve().parents[1] / "app"
+LOCALES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
+
+
+# ----- every message the backend writes has its Spanish -----------------------------------------------------------
+
+# What each hole in a message holds, by the code that fills it: a plausible value, as the engine would write it.
+HOLES = {
+    "wait": "3", "row": "4", "item['row']": "4", "item['to_row']": "9", "column": "Qty", "item['reason']": "no gauge",
+    "group": "TB1+K1", "method": "formboard", "spacing": "3", "step['name']": "Wiring", "line['step']": "Rack prep",
+    "names.get(product_type, product_type)": "Back panel", "names[product_type]": "Back panel",
+    "', '.join(unknown)": "x_step", "b": "prep_pack", "gauge": "18", "code": "FERR-18",
+    "exc": "Wire waste for this product type is not set.", "a['area']": "Panel area",
+    "current[key]['name']": "Ramp weeks", "settings[key]['name']": "Ramp weeks", "settings[m]['name']": "Ramp weeks",
+    "problem": "the new value is not the same kind as the old", "MAX_ROWS": "20000",
+}
+# Holes the engine quotes with repr(): a value the person or a setting gave, copied as it is.
+QUOTED = {"key", "change.source", "text.strip()", "length_unit", "curve", "crew", "stage", "driver", "product_type",
+          "labeling", "cutting"}
+
+
+def _sample(node: ast.expr) -> str:
+    """A message as it reads with plausible values in its holes."""
+    if isinstance(node, ast.Constant):
+        return node.value if isinstance(node.value, str) else ""
+    if isinstance(node, ast.BinOp):
+        left = _sample(node.left)
+        if isinstance(node.right, ast.Call) or isinstance(node.left, ast.Call):  # ", ".join(names)
+            joined = "Gauge, Qty" if "column" in left else "Allowance (PF&D), Target efficiency"
+            return left + joined if isinstance(node.right, ast.Call) else joined + _sample(node.right)
+        return left + _sample(node.right)
+    if not isinstance(node, ast.JoinedStr):
+        return ""
+    out = ""
+    for part in node.values:
+        if isinstance(part, ast.Constant):
+            out += part.value
+            continue
+        code = ast.unparse(part.value)
+        if part.conversion == ord("r") or code in QUOTED and part.conversion != -1:
+            out += repr("x_value")
+        elif code == "key":  # "driver: {key}" in the legacy differences
+            out += "sub_bundles"
+        elif code == "MAX_ROWS":
+            out += f"{20000:,}"
+        else:
+            assert code in HOLES, f"a new hole in a message: {code}; add a plausible value to HOLES"
+            out += HOLES[code]
+    return out
+
+
+def _driver_note(node: ast.Call) -> ast.expr | None:
+    if len(node.args) >= 3:
+        return node.args[2]
+    return next((k.value for k in node.keywords if k.arg == "note"), None)
+
+
+def messages() -> list[tuple[str, str]]:
+    """Every text the backend raises, or writes into a result, as the source spells it."""
+    found = []
+    for path in sorted(APP.rglob("*.py")):
+        if path.name == "words.py":
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            texts: list[ast.expr] = []
+            if isinstance(node, ast.Call) and node.args:
+                name = ast.unparse(node.func)
+                if name == "HTTPException":
+                    texts.append(node.args[-1])
+                elif name in ("MissingSetting", "WireListError"):
+                    texts.append(node.args[0])
+                elif name == "Driver" and _driver_note(node) is not None:
+                    texts.append(_driver_note(node))
+            if isinstance(node, ast.Dict) and path.parent.name == "engine":  # the reports' own words are elsewhere
+                for key, value in zip(node.keys, node.values):
+                    if isinstance(key, ast.Constant) and key.value in ("message", "rule", "reason", "item"):
+                        texts.append(value)
+                    elif isinstance(key, ast.Constant) and key.value in ("legacy", "corrected") and \
+                            isinstance(value, ast.Constant) and isinstance(value.value, str):
+                        texts.append(value)  # a legacy difference that is words, not a number
+            if isinstance(node, ast.Assign) and path.parent.name == "engine" and ast.unparse(node.targets[0]) == "text":
+                texts.append(node.value)  # a warning built before it is stored
+            if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "RULES":
+                texts.extend(node.value.values)
+            for text in texts:
+                if isinstance(text, (ast.Name, ast.Subscript, ast.Attribute)) or (
+                        isinstance(text, ast.Call) and ast.unparse(text) in ("str(exc)", "RULES.get(key, '')")):
+                    continue  # a value passed on (a setting's own item name, an engine message checked where written)
+                found.append((f"{path.relative_to(APP)}:{text.lineno}", _sample(text)))
+    return [(where, text) for where, text in found if text]
+
+
+def test_the_sweep_finds_the_messages():
+    assert len(messages()) > 80
+
+
+@pytest.mark.parametrize(("where", "text"), messages())
+def test_every_message_has_its_spanish(where, text):
+    spanish = words.say(text, "es")
+    assert spanish != text, f"{where}: no Spanish for {text!r}"
+    assert words.say(text, "en") == text
+    leftover = re.findall(r"\b(the|is|are|must|missing|than|and|or|set|not|per|Row|Rows|ignored|minutes)\b", spanish)
+    assert not leftover, f"{where}: {spanish!r}"
+
+
+def test_a_value_that_does_not_fit_a_setting_names_the_setting_and_area_in_spanish():
+    assert words.say("Labor rate per area: Panel area: the new value is not the same kind as the old.", "es") == \
+        "Tarifa de mano de obra por área: Área de panel: el valor nuevo no es del mismo tipo que el anterior."
+    assert words.say("Ramp weeks: a number must be finite.", "es") == "Semanas de arranque: un número debe ser finito."
+
+
+def test_names_inside_messages_read_in_spanish():
+    assert words.say("Method per product type for Standard panel is not set.", "es") == \
+        "Falta el método para el tipo de producto Tablero estándar."
+    assert words.say("Wiring minutes for Back panel are not set.", "es") == \
+        "Faltan los minutos de Cableado para Panel trasero."
+    assert words.say("Ramp weeks is not set.", "es") == "Falta el valor de Semanas de arranque."
+    assert words.say("Tie spacing for point_to_point is not set.", "es") == \
+        "Falta el espaciado de cinchos para Cableado punto a punto."
+    assert words.say("Shipped estimates in use, not measured values: Allowance (PF&D), Tie spacing.", "es") == \
+        "Estimados de fábrica en uso, no valores medidos: Tolerancia (personal, fatiga y demora), Espaciado de cinchos."
+
+
+def test_one_minute_reads_singular():
+    assert words.say("Too many failed sign-ins for this username. Try again in 1 minutes.", "es").endswith(
+        "en 1 minuto.")
+    assert words.say("Too many failed sign-ins for this username. Try again in 12 minutes.", "es").endswith(
+        "en 12 minutos.")
+
+
+def test_unknown_text_and_names_a_person_wrote_come_back_unchanged():
+    for text in ("Not Found", "Method Not Allowed", "Our crimp step: no driver 'x'", "Wire, 10 AWG", "TB1+K1", ""):
+        assert words.say(text, "es") == text
+    assert words.say("My own step minutes are not set.", "es") == "Faltan los minutos de My own step."
+    assert words.say(None, "es") is None and words.say(4.5, "es") == 4.5
+
+
+def test_a_result_view_is_translated_without_touching_the_saved_result():
+    result = {"warnings": [{"row": None, "message": "No route length; counted as 0 ft."}],
+              "ignored_rows": [{"row": 3, "reason": "no gauge"}],
+              "drivers": {"job": {"value": 1, "source": "counted", "note": "once per job"}},
+              "legacy_differences": [{"item": "quick ramp-up", "legacy": "uncapped", "corrected": "capped at target",
+                                      "rule": "Quick ramp-up never exceeds target."},
+                                     {"item": "total minutes", "legacy": 10.0, "corrected": 9.5,
+                                      "rule": "The sum of the differences above."}],
+              "material": [{"item": "Tie wrap, medium"}]}
+    view = {"result": result, "differs_from_default": [{"name": "Ramp weeks", "value": 6}]}
+    before = json.dumps(view, sort_keys=True)
+    es = words.localize(view, "es")
+    assert json.dumps(view, sort_keys=True) == before
+    assert words.localize(view, "en") is view
+    r = es["result"]
+    assert r["warnings"][0]["message"] == "Sin largo de ruta; se cuenta como 0 ft."
+    assert r["ignored_rows"][0]["reason"] == "sin calibre"
+    assert r["drivers"]["job"]["note"] == "una vez por trabajo"
+    assert r["legacy_differences"][0] == {"item": "arranque rápido", "legacy": "sin tope",
+                                          "corrected": "con tope en la meta",
+                                          "rule": "El arranque rápido nunca pasa de la meta."}
+    assert r["legacy_differences"][1]["legacy"] == 10.0
+    assert r["material"][0]["item"] == "Tie wrap, medium"  # the settings' own catalog, as the math view shows it
+    assert es["differs_from_default"][0]["name"] == "Semanas de arranque"
+
+
+# ----- the settings' words, the same on the page and in the backend ------------------------------------------------
+
+def test_every_seeded_setting_has_its_spanish_name_unit_and_note():
+    seed = seed_settings()
+    assert set(words.SETTINGS) == set(seed)
+    for key, entry in seed.items():
+        name, unit, note = words.SETTINGS[key]
+        assert name and words.say(entry["name"], "es") == name
+        assert unit and bool(note) == bool(entry.get("note")), key
+        if entry.get("note"):
+            assert words.say(entry["note"], "es") == note
+
+
+def test_the_page_shows_the_same_words_as_the_backend():
+    en = json.loads((LOCALES / "en.json").read_text(encoding="utf-8"))["words"]
+    es = json.loads((LOCALES / "es.json").read_text(encoding="utf-8"))["words"]
+    seed = seed_settings()
+    assert set(en["setting"]) == set(es["setting"]) == set(seed)
+    for key, entry in seed.items():
+        assert en["setting"][key] == {f: entry[f] for f in ("name", "unit", "note") if entry.get(f)}, key
+        name, unit, note = words.SETTINGS[key]
+        assert es["setting"][key] == {f: v for f, v in (("name", name), ("unit", unit), ("note", note)) if v}, key
+    assert (en["versionNote"]["shipped"], es["versionNote"]["shipped"]) == words.SHIPPED_VERSION_NOTE
+
+
+# ----- through the app ---------------------------------------------------------------------------------------------
+
+def call(server, method, path, body=None):
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=30)
+    try:
+        conn.request(method, path, body=None if body is None else json.dumps(body),
+                     headers={"content-type": "application/json", "accept-language": "es-MX,es;q=0.9"})
+        response = conn.getresponse()
+        return response.status, json.loads(response.read() or b"null")
+    finally:
+        conn.close()
+
+
+def run_body():
+    return {"name": "Words", "product_type": "standard", "demand": 4, "plan_year": 2027,
+            "headcount": {"Engineering": 1, "Formboard area": 1, "Panel area": 1}, "estimated_elevations": 2,
+            "labeling": "customer_file", "cutting": "manual", "length_unit": "ft",
+            "wire_list": {"format": "text", "content": EXAMPLE.read_text(), "filename": "example-wire-list.csv"}}
+
+
+def test_a_refusal_comes_in_the_language_the_page_asks_for(server):
+    english = "Method per product type for Standard panel is not set."
+    # The browser's own Accept-Language never decides: only the page's ?lang= does, so English stays as it was.
+    assert call(server, "POST", "/api/preview", run_body()) == (422, {"detail": english})
+    assert call(server, "POST", "/api/preview?lang=en", run_body()) == (422, {"detail": english})
+    assert call(server, "POST", "/api/preview?lang=es", run_body()) == \
+        (422, {"detail": "Falta el método para el tipo de producto Tablero estándar."})
+    assert call(server, "GET", "/api/results/999?lang=es") == (404, {"detail": "No existe ese resultado."})
+    assert call(server, "GET", "/api/nothing-here?lang=es") == (404, {"detail": "Not Found"})
+
+
+def test_a_settings_save_refusal_reads_in_spanish(server):
+    body = {"changes": {"ramp_weeks": {"value": "six"}}, "note": ""}
+    assert call(server, "PUT", "/api/settings", body)[1]["detail"] == \
+        "Ramp weeks: the new value is not the same kind as the old."
+    assert call(server, "PUT", "/api/settings?lang=es", body)[1]["detail"] == \
+        "Semanas de arranque: el valor nuevo no es del mismo tipo que el anterior."
+
+
+def test_a_result_reads_in_spanish_and_stays_english_when_saved(server):
+    methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
+    status, _ = call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}}, "note": ""})
+    assert status == 200
+    status, view = call(server, "POST", "/api/runs?lang=es", run_body())
+    assert status == 201
+    messages = [w["message"] for w in view["result"]["warnings"]]
+    assert any(m.startswith("Estimados de fábrica en uso, no valores medidos: ") for m in messages)
+    assert not any("Shipped estimates" in m for m in messages)
+    assert "Método por tipo de producto" in [d["name"] for d in view["differs_from_default"]]
+    status, english = call(server, "GET", f"/api/results/{view['id']}")
+    assert [words.say(d["rule"], "es") for d in english["result"]["legacy_differences"]] == \
+        [d["rule"] for d in view["result"]["legacy_differences"]]
+    assert any(w["message"].startswith("Shipped estimates in use") for w in english["result"]["warnings"])
+    assert "Method per product type" in [d["name"] for d in english["differs_from_default"]]
+    status, again = call(server, "GET", f"/api/results/{view['id']}?lang=es")
+    assert again["result"]["warnings"] == view["result"]["warnings"]
+    # The Spanish reports carry the same Spanish warnings; the hand-off file stays English for the programs that read it.
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=60)
+    conn.request("GET", f"/api/results/{view['id']}/export/csv?lang=es")
+    csv_text = conn.getresponse().read().decode()
+    conn.close()
+    assert "Estimados de fábrica en uso" in csv_text and "Shipped estimates" not in csv_text
+    conn = http.client.HTTPConnection(host, port, timeout=60)
+    conn.request("GET", f"/api/results/{view['id']}/export/json?lang=es")
+    handoff = json.loads(conn.getresponse().read())
+    conn.close()
+    assert any(f.startswith("Shipped estimates in use") for f in handoff["flags"])
+
+
+def test_the_page_language_header_turns_every_refusal_spanish(server):
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=30)
+    conn.request("GET", "/api/results/999", headers={"x-page-language": "es"})
+    response = conn.getresponse()
+    assert (response.status, json.loads(response.read())) == (404, {"detail": "No existe ese resultado."})
+    conn.close()
+
+
+def test_the_seed_version_note_is_the_one_the_page_translates(server):
+    status, versions = call(server, "GET", "/api/settings/versions")
+    assert versions[-1]["note"] == words.SHIPPED_VERSION_NOTE[0]

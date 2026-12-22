@@ -2,6 +2,8 @@
 // so a route nobody calls, or a call to a route that does not exist, fails the build. In team mode the sign-in token
 // is kept for this browser tab only and sent as a Bearer header.
 
+import { language } from '@/i18n'
+
 export type Role = 'Reader' | 'Creator' | 'PowerUser' | 'Admin'
 export type Units = 'us' | 'metric'
 export type Lang = 'en' | 'es'
@@ -239,6 +241,8 @@ function headers(json: boolean): Record<string, string> {
     out.Authorization = `Bearer ${token}`
   if (json)
     out['Content-Type'] = 'application/json'
+  // Every refusal the server writes reads in the page's language (backend/app/words.py).
+  out['X-Page-Language'] = language.value
   return out
 }
 
@@ -321,8 +325,9 @@ export const api = {
   },
   settings: () => call<SettingsAnswer>('GET', '/api/settings'),
   versions: () => call<SettingsVersion[]>('GET', '/api/settings/versions'),
-  saveSettings: (changes: Record<string, { value: unknown, source?: string, note?: string }>, note: string) =>
-    call<{ version: number }>('PUT', '/api/settings', { changes, note }),
+  // lang: the language the backend writes a refusal in (a value the setting can't take).
+  saveSettings: (changes: Record<string, { value: unknown, source?: string, note?: string }>, note: string, lang: Lang = 'en') =>
+    call<{ version: number }>('PUT', `/api/settings?${query({ lang })}`, { changes, note }),
   // The live answer while the person types: worked out, never saved.
   preview: (inputs: RunInputs, lang: Lang, units: Units) =>
     call<SavedView>('POST', `/api/preview?${query({ lang, units })}`, inputs),

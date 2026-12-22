@@ -8,8 +8,9 @@ import SettingValue from '@/components/harness/SettingValue.vue'
 import StatusChip from '@/components/shared/StatusChip.vue'
 import { api, ApiError } from '@/api'
 import { language } from '@/i18n'
+import { settingName, settingNote, settingUnit, versionNote } from '@/lib/settingWords'
 
-// Every setting by its plain name, with its unit, where its value came from and whether it is an estimate. Readers
+// Every setting by its plain name (in the page's language, lib/settingWords.ts), with its unit, where its value came from and whether it is an estimate. Readers
 // and Creators read them (rates and prices are left out by the server); a PowerUser or Admin edits one at a time,
 // and each save makes a new settings version with a note.
 const props = defineProps<{ answer: SettingsAnswer }>()
@@ -47,7 +48,7 @@ async function save(key: string) {
   }
   saving.value = true
   try {
-    const answer = await api.saveSettings({ [key]: { value, note: draft.value.note } }, draft.value.why)
+    const answer = await api.saveSettings({ [key]: { value, note: draft.value.note } }, draft.value.why, language.value)
     toast.success(t('settings.saved', { id: answer.version }))
     editing.value = null
     emit('saved')
@@ -73,11 +74,11 @@ async function save(key: string) {
 
     <section v-for="(s, key) in answer.settings" :key="key" class="panel" :data-testid="`setting-${key}`">
       <div class="sh">
-        <h3 class="sname">{{ s.name }}</h3>
-        <span v-if="s.unit" class="muted">{{ s.unit }}</span>
+        <h3 class="sname">{{ settingName(String(key), s) }}</h3>
+        <span v-if="s.unit" class="muted">{{ settingUnit(String(key), s) }}</span>
         <StatusChip tone="neutral" :label="sourceWord(s.source)" />
         <StatusChip v-if="s.estimate" tone="warning" :label="t('settings.estimate')" />
-        <button v-if="answer.editable && editing !== key" type="button" class="obtn ml-auto" :aria-label="t('settings.editOne', { name: s.name })" @click="edit(String(key))">
+        <button v-if="answer.editable && editing !== key" type="button" class="obtn ml-auto" :aria-label="t('settings.editOne', { name: settingName(String(key), s) })" @click="edit(String(key))">
           <IconPencil class="ic" aria-hidden="true" />{{ t('settings.edit') }}
         </button>
       </div>
@@ -101,7 +102,7 @@ async function save(key: string) {
       </template>
       <template v-else>
         <SettingValue :value="s.value" />
-        <p v-if="s.note" class="muted">{{ s.note }}</p>
+        <p v-if="s.note" class="muted">{{ settingNote(String(key), s) }}</p>
       </template>
     </section>
 
@@ -109,7 +110,7 @@ async function save(key: string) {
       <h2 id="versions-heading" class="hic"><IconHistory class="ic" aria-hidden="true" />{{ t('settings.versions') }}</h2>
       <ul class="vl">
         <li v-for="v in versions" :key="v.id">
-          {{ t('settings.version', { id: v.id, when: when(v.created_at), who: v.created_by }) }}<template v-if="v.note"> · {{ v.note }}</template>
+          {{ t('settings.version', { id: v.id, when: when(v.created_at), who: v.created_by }) }}<template v-if="v.note"> · {{ versionNote(v.note) }}</template>
         </li>
       </ul>
     </section>

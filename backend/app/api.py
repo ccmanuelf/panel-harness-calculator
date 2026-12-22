@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field, ValidationError
 from sqlalchemy import select
 
-from . import APP_VERSION, mathview
+from . import APP_VERSION, mathview, words
 from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sign_in, password_matches, require,
                      settings_for, strip_costs, token_hash, users, who_is_asking)
 from .engine.calc import MissingSetting, calculate
@@ -206,8 +206,8 @@ def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
 
 
 def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "us", *, preview: dict | None = None) -> dict:
-    """A result as this person may see it, with the math behind every number in their language and units. A preview
-    (calculated while typing, never saved) has no id and no saved time."""
+    """A result as this person may see it, with the math behind every number and the engine's own texts in their
+    language and units. A preview (calculated while typing, never saved) has no id and no saved time."""
     if preview is not None:
         view = {"id": None, "created_at": None, **preview}
     else:
@@ -220,7 +220,7 @@ def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "u
                                         and strip_costs(d["value"]) != strip_costs(d["default"])]
         view = strip_costs(view)
     view["math"] = mathview.steps(view["result"], lang, units, who.configurator)
-    return view
+    return words.localize(view, lang)  # the engine's warnings, notes and rules in the page's language
 
 
 def result_view(row: SavedResult, who: Who) -> dict:
@@ -517,7 +517,10 @@ def build_router(store: Store) -> APIRouter:
                 raise HTTPException(404, "No such result.")
             if kind not in EXPORTS:
                 raise HTTPException(404, "Export as csv, xlsx, pdf or json.")
-            body, media, ext = export(kind, result_view(row, who), units=units, lang=lang,
+            # The reports read in the page's language; the hand-off file stays in English, as its readers are programs.
+            view = result_view(row, who)
+            body, media, ext = export(kind, view if kind == "json" else words.localize(view, lang), units=units,
+                                      lang=lang,
                                       with_costs=who.configurator, tz=tz)
             safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in row.name)[:60] or "result"
             return Response(body, media_type=media, headers={

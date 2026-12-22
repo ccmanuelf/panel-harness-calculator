@@ -2,10 +2,13 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import words
 from .api import build_router
 from .store import Store
 
@@ -77,6 +80,14 @@ def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = N
     @app.get("/api/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.exception_handler(StarletteHTTPException)
+    async def in_the_page_language(request: Request, exc: StarletteHTTPException):
+        """Every refusal in the language the page asks for with ?lang= (words.py); English as written."""
+        lang = words.request_language(request.query_params.get("lang"), request.headers.get("x-page-language"))
+        if isinstance(exc.detail, str):
+            exc = StarletteHTTPException(exc.status_code, words.say(exc.detail, lang), exc.headers)
+        return await http_exception_handler(request, exc)
 
     app.include_router(build_router(Store(database_url)))
 
