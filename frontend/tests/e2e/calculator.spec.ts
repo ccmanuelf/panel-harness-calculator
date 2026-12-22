@@ -97,6 +97,21 @@ test('on the Spanish page too, a product type with no method stops the run and t
   await page.getByTestId('method-pick').locator('[data-method="formboard"]').click()
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(page.getByTestId('problems')).toHaveCount(0)
+  // The changed setting names the method in Spanish too, as the settings page does.
+  await expect(page.getByTestId('differences')).toContainText('→ Arnés en formboard')
+})
+
+test('on the Spanish page, the settings read in Spanish, the words inside their values too', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('language', 'es'))
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Ajustes' }).click()
+  const defaults = page.getByTestId('setting-run_defaults')
+  await expect(defaults).toContainText('Un campo en blanco en la pantalla Calcular')
+  await expect(defaults).toContainText('Tipo de producto')
+  await expect(defaults).not.toContainText('Product type')
+  await expect(page.getByTestId('setting-product_types')).toContainText('Puerta abatible')
+  await expect(page.getByTestId('setting-area_map')).toContainText('Ingeniería')
+  await expect(page.getByTestId('setting-methods')).toContainText('Prueba de continuidad')
 })
 
 test('the guide\'s first worked example, typed into the page, gives the guide\'s answers while typing', async ({ page }) => {
@@ -141,11 +156,14 @@ test('the answer leads and the working detail starts folded, each section one pr
   await expect(page.getByTestId('answer-value')).toHaveText('29.81')
   // The answer and the areas beside it stay in view
   await expect(page.getByTestId('areas-panel')).toBeVisible()
-  for (const section of ['math', 'areas-section', 'lines-section', 'material-section', 'counts-section', 'ramp-section']) {
+  for (const section of ['math', 'areas-section', 'ramp-section', 'material-section', 'lines-section', 'counts-section']) {
     const toggle = page.getByTestId(section).getByTestId('fold-toggle')
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await expect(page.locator(`[id="${await toggle.getAttribute('aria-controls')}"]`)).toBeHidden()
   }
+  // The tables follow the report's order: capacity, material, labor, then the counts both come from.
+  const order = await page.getByTestId('result').locator('section[data-testid$="-section"]').evaluateAll(all => all.map(e => e.getAttribute('data-testid')))
+  expect(order).toEqual(['areas-section', 'ramp-section', 'material-section', 'lines-section', 'counts-section'])
   // The button names its section for a screen reader, and opens and closes from the keyboard
   await expect(page.getByRole('button', { name: 'Show Material per unit' })).toHaveCount(1)
   const material = page.getByTestId('material-section').getByTestId('fold-toggle')

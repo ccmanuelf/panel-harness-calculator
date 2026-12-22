@@ -302,12 +302,25 @@ def leaf_changes(name: str, before: Any, after: Any) -> list[tuple[str, Any, Any
     return [(name, show(before), show(after))]
 
 
+def _product_keys() -> dict[str, str]:
+    """The shipped product type keys by their Spanish names (standard → Tablero estándar)."""
+    return {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
+
+
+def _word(value: Any, lang: str) -> Any:
+    """A changed entry's value in the report's language when it is a shipped name or key (a method, an area, a step or
+    product name); a number, a table or a name someone wrote as it is."""
+    if lang != "es" or not isinstance(value, str):
+        return value
+    return _product_keys().get(value) or words.term(value)
+
+
 def _path(path: str, lang: str) -> str:
     """A changed entry's path in the report's language: the setting's name (already in it) and each shipped area,
     method and product type after it; a step id, row id or field key stays as the settings hold it."""
     if lang != "es":
         return path
-    keys = {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
+    keys = _product_keys()
     first, *rest = path.split(" › ")
     return " › ".join([first] + [keys.get(p) or words.term(p) for p in rest])
 
@@ -469,7 +482,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[_path(name, lang), _g(before), _g(after), x["one_run"] if d.get("one_run") else ""]
+    differ = [[_path(name, lang), _g(_word(before, lang)), _g(_word(after, lang)), x["one_run"] if d.get("one_run") else ""]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
@@ -481,7 +494,10 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
                          [[d["item"], d["legacy"] if not isinstance(d["legacy"], float) else Num(d["legacy"], 4),
                            d["corrected"] if not isinstance(d["corrected"], float) else Num(d["corrected"], 4),
                            d["rule"]] for d in r["legacy_differences"]], [36, 18, 18, 90], x["legacy_sheet"]))
-    return out
+    # The order a harness area plans, as the report's sections: capacity (areas, then the ramp-up), material, labor
+    # (the work lines), then the counts both come from; warnings, settings and legacy rules close.
+    order = [x["areas_table"], x["ramp_table"], x["material_table"], x["lines_table"], x["counts_table"]]
+    return sorted(out, key=lambda t: order.index(t.title) if t.title in order else len(order))
 
 
 # ----------------------------------------------------------------------------------------------- CSV

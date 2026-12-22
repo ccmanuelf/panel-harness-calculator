@@ -344,6 +344,10 @@ def test_a_changed_entry_reads_in_spanish_past_its_setting_name():
     assert exports._path("Tablas de métodos › formboard › buzz_test › minutes", "es") == \
         "Tablas de métodos › Arnés en formboard › buzz_test › minutes"
     assert exports._path("Labor rate per area › Panel area", "en") == "Labor rate per area › Panel area"
+    # Its values too, when they are shipped keys or names; a number or a name someone wrote stays as it is.
+    assert [exports._word(v, "es") for v in ("formboard", "standard", "Panel area", "Our cell", 3.5)] == \
+        ["Arnés en formboard", "Tablero estándar", "Área de panel", "Our cell", 3.5]
+    assert exports._word("formboard", "en") == "formboard"
 
 
 def test_the_page_language_header_turns_every_refusal_spanish(server):

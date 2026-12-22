@@ -422,3 +422,4 @@ def test_repeated_failed_sign_ins_make_that_username_wait(server):
     status, _ = call(server, "POST", "/api/sign-in", {"username": "admin1", "password": "example-pass-1"})
     assert status == 200
 
+

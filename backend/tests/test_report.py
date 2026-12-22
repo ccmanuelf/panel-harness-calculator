@@ -91,6 +91,9 @@ def test_the_xlsx_has_a_sheet_per_section_with_live_formulas_on_named_cells() ->
     assert book.sheetnames[:6] == ["Summary", "Capacity", "Material per unit", "Labor per unit", "Cost per unit",
                                    "Inputs"]
     assert all(len(n) <= 31 for n in book.sheetnames) and "Settings changed" in book.sheetnames
+    # The full tables follow the sections' order: capacity (areas, ramp-up), material, labor, then the counts.
+    full = [n for n in book.sheetnames if n in ("Areas", "Ramp-up", "Material", "Labor lines", "Counts from the wire list")]
+    assert full == ["Areas", "Ramp-up", "Material", "Labor lines", "Counts from the wire list"]
     summary = book["Summary"]
     assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=wire_total", "=total_min",
                                                                "=unit_cost"]
@@ -330,3 +333,27 @@ def test_the_cost_parts_add_up_in_the_report_and_the_recalculated_workbook(tmp_p
     chart = [round(sheet.cell(*k).value, 2) for k in parts_at]
     assert chart == [labor, material]
     assert round(sum(chart), 2) == float(cost.answer.value.replace(",", ""))
+
+
+@pytest.mark.parametrize("labor,material", [(44.99888, 22.985), (6.494, 0.494), (1.005, 2.004), (10.004, 5.004),
+                                            (2.005, 3.005), (0.335, 0.335), (12.0, 3.5)])
+def test_the_math_shows_the_same_parts_as_the_answer(labor, material) -> None:
+    """The math's last cost step lands on the parts the answer and reports show, by the same rule."""
+    total = labor + material
+    (ls, _), (ms, _) = exports.shown_parts(total, None, [(labor, None), (material, None)])
+    takes = mathview.taking_part(total, labor, material)
+    cut = [mathview.rounded(labor, 2), mathview.rounded(material, 2)]
+    if takes is not None:
+        cut[takes] = round(mathview.rounded(total, 2) - cut[1 - takes], 2)
+    assert cut == [ls, ms]
+
+
+def test_the_cost_math_ends_on_the_parts_the_answer_shows() -> None:
+    view = saved_view()
+    layout = exports.pdf_report(view, "en", "us", True)
+    cost = next(s for s in layout.sections if s.key == "cost")
+    last = mathview.steps(view["result"], "en", "us", True)[-1]
+    assert [f["code"] for f in last["formulas"]] == ["labor_shown", "material_shown", "cost_shown"]
+    shown = [mathview.show_number(f["value"], 2) for f in last["formulas"][:2]]
+    assert last["result"] == cost.answer.value
+    assert cost.answer.lines[0] == f"Labor {float(shown[0]):.2f}; material {float(shown[1]):.2f}."

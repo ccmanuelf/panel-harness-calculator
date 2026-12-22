@@ -104,8 +104,10 @@ def test_every_numbers_line_checks_by_hand_to_the_last_digit(method, legacy, cur
             body = re.sub(r"round up to a tenth of \(", "_tenth(", body)
             body = re.sub(r"round up of \(", "_up(", body)
             body = re.sub(r"smaller of \(", "min(", body)
+            body = re.sub(r"rounded to two decimals of \(", "_cents(", body)
             by_hand = eval(body, {"_tenth": lambda x: math.ceil(round(x * 10, 9)) / 10,  # noqa: S307
-                                  "_up": lambda x: math.ceil(round(x, 9)), "min": min})
+                                  "_up": lambda x: math.ceil(round(x, 9)), "min": min,
+                                  "_cents": lambda x: mathview.rounded(x, 2)})
             assert mathview.show_number(by_hand, f.decimals) == shown, (f.label, line)
             checked += 1
     assert checked > 60
