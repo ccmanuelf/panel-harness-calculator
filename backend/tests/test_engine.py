@@ -283,9 +283,29 @@ def test_engineering_is_done_once_per_job_and_spread_over_its_units():
 def test_a_crew_or_job_setting_the_rules_cannot_use_stops_the_run():
     with pytest.raises(MissingSetting, match="Experienced crew pace"):
         _job("experienced", experienced_crew_percent=0)
-    with pytest.raises(MissingSetting, match="does not have: nope"):
+    with pytest.raises(MissingSetting, match="per-count line: nope"):
         _job("experienced", experienced_crew_steps={"formboard": ["nope"]})
     with pytest.raises(MissingSetting, match="Units in this job"):
         _job(job_units=0)
     with pytest.raises(MissingSetting, match="Unknown crew"):
         _job("veteran")
+    with pytest.raises(MissingSetting, match="per-count line: visual_inspection"):
+        _job("experienced", experienced_crew_steps={"formboard": ["visual_inspection"]})
+    with pytest.raises(MissingSetting, match="whole number"):
+        _job(job_units=2.5)
+
+
+def test_the_pace_is_named_as_an_estimate_only_when_an_experienced_crew_uses_it():
+    def shipped(r):
+        return next(w["message"] for w in r["warnings"] if w["message"].startswith("Shipped estimates"))
+    assert "Experienced crew pace" not in shipped(_job())
+    assert "Experienced crew pace" in shipped(_job("experienced"))
+
+
+def test_percent_lines_follow_their_paced_base():
+    """Inspection takes 5 % of the assembly minutes, so it falls with the paced steps: once, not twice."""
+    learning, experienced = (next(x for x in _job(c)["lines"] if x["step_id"] == "visual_inspection")
+                             for c in ("learning", "experienced"))
+    assert learning["standard_minutes"] == pytest.approx(65.18 * 0.05)
+    assert experienced["standard_minutes"] == pytest.approx((65.18 - 29.4 * 0.67) * 0.05)
+    assert "crew_percent" not in experienced

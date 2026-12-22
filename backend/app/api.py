@@ -401,7 +401,7 @@ def build_router(store: Store) -> APIRouter:
         """The run worked out on the current settings and any one-run changes; nothing is saved here."""
         if body.overrides and not who.configurator:
             raise HTTPException(403, "Only a PowerUser or Admin changes a setting for one run; everyday users "
-                                     "pick the labeling and cutting method.")
+                                     "pick the labeling and cutting method, the crew and the units in the job.")
         version = store.current_settings(s)
         settings = with_seed(copy.deepcopy(version.settings))
         for key, val in body.overrides.items():

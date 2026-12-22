@@ -114,10 +114,11 @@ def crew_pace(settings: dict, method: str, crew: str, steps: list[dict]) -> tupl
     if percent is None or not 0 < percent <= 100:
         raise MissingSetting("Experienced crew pace must be more than 0 % and at most 100 %.")
     ids = set((value(settings, "experienced_crew_steps") or {}).get(method) or [])
-    known = {step["id"] for step in steps}
+    known = {step["id"] for step in steps if step.get("kind") != "percent"}
     unknown = sorted(ids - known)
     if unknown:
-        raise MissingSetting(f"Steps with a learning cushion names a step the method table does not have: "
+        raise MissingSetting(f"Steps with a learning cushion names a step the method table does not have as a "
+                             f"per-count line: "
                              f"{', '.join(unknown)}.")
     return percent / 100, ids
 
@@ -129,8 +130,8 @@ def compute_lines(drivers: dict[str, float], steps: list[dict], *, settings: dic
 
     An experienced crew works the steps that carry the learning cushion at its pace (count × minutes × pace).
     Engineering is done once per job: its lines are the job's minutes divided by the units in the job."""
-    if job_units is None or job_units < 1:
-        raise MissingSetting("Units in this job must be 1 or more.")
+    if job_units is None or job_units < 1 or job_units != int(job_units):
+        raise MissingSetting("Units in this job must be a whole number, 1 or more.")
     pace, paced = crew_pace(settings, method, crew, steps)
     area_map = value(settings, "area_map")[method]
     lines: list[dict] = []
@@ -159,8 +160,6 @@ def compute_lines(drivers: dict[str, float], steps: list[dict], *, settings: dic
                 line["crew_percent"] = pace * 100
                 std = std * pace
             if stage == "engineering":
-                line["one_time"] = True
-                line["job_standard_minutes"] = std
                 std = std / job_units
             line["standard_minutes"] = std
             line["minutes"] = line["standard_minutes"] * (1 + allowance)
@@ -345,7 +344,9 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
     if method == "formboard" and cutting == "automatic":
         warnings.append({"row": None, "message": "Automatic cutting picked on formboard: its kit-and-cut line stays "
                                                  "manual until a split of kitting from cutting is given."})
-    shipped = [e["name"] for e in settings.values() if e.get("estimate") and e.get("source") != "entered"]
+    unused = set() if crew == "experienced" else {"experienced_crew_percent"}  # the learning crew uses no pace
+    shipped = [e["name"] for key, e in settings.items()
+               if e.get("estimate") and e.get("source") != "entered" and key not in unused]
     if shipped:
         warnings.append({"row": None, "message": "Shipped estimates in use, not measured values: "
                                                  + ", ".join(shipped) + "."})

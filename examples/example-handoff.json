@@ -9,9 +9,7 @@
   "order": {
     "name": "Example order 1",
     "quantity": 4.0,
-    "unit": "panels per week",
-    "units_in_job": 1,
-    "crew": "learning"
+    "unit": "panels per week"
   },
   "work_lines": [
     {
@@ -22,9 +20,7 @@
       "count": 2.0,
       "minutes_per_unit": 0.5175,
       "minutes": 1.035,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 1.035
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -34,9 +30,7 @@
       "count": 2.0,
       "minutes_per_unit": 0.5175,
       "minutes": 1.035,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 1.035
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -46,9 +40,7 @@
       "count": 4.0,
       "minutes_per_unit": 0.5175,
       "minutes": 2.07,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 2.07
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -58,9 +50,7 @@
       "count": 1.0,
       "minutes_per_unit": 0.5175,
       "minutes": 0.5175,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 0.5175
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -70,9 +60,7 @@
       "count": 2.0,
       "minutes_per_unit": 0.5175,
       "minutes": 1.035,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 1.035
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -82,9 +70,7 @@
       "count": 1.0,
       "minutes_per_unit": 0.5175,
       "minutes": 0.5175,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 0.5175
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -94,9 +80,7 @@
       "count": 23.5,
       "minutes_per_unit": 0.11499999999999999,
       "minutes": 2.7024999999999997,
-      "source": "default",
-      "once_per_job": true,
-      "job_minutes": 2.7024999999999997
+      "source": "default"
     },
     {
       "area": "Engineering",
@@ -106,9 +90,7 @@
       "count": 6.0,
       "minutes_per_unit": 0.115,
       "minutes": 0.6900000000000001,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 0.6900000000000001
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -118,9 +100,7 @@
       "count": 62.0,
       "minutes_per_unit": 0.115,
       "minutes": 7.13,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 7.13
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -130,9 +110,7 @@
       "count": 6.0,
       "minutes_per_unit": 0.4024999999999999,
       "minutes": 2.4149999999999996,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 2.4149999999999996
+      "source": "table"
     },
     {
       "area": "Engineering",
@@ -142,9 +120,7 @@
       "count": 1.0,
       "minutes_per_unit": 69.48299999999999,
       "minutes": 69.48299999999999,
-      "source": "table",
-      "once_per_job": true,
-      "job_minutes": 69.48299999999999
+      "source": "table"
     },
     {
       "area": "Formboard area",

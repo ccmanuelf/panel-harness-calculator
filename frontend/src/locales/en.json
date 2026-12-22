@@ -149,6 +149,7 @@
   },
   "result": {
     "oneTime": "{step} (once per job)",
+    "paced": "{step} (experienced crew, {v} %)",
     "meta": "Result {id}, {name} · settings version {version} · {by} · {at}",
     "warnings": "Warnings",
     "row": "Row {row}",

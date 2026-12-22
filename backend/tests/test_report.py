@@ -239,10 +239,11 @@ def test_the_reports_name_the_crew_and_mark_engineering_once_per_job() -> None:
     assert "Experienced crew pace" in text and "Units in this job" in text and "(once per job)" in text
     assert "Minutes for the whole job, once" in " ".join(text.split())
     csv_text = export("csv", view=view).decode()
-    assert "Terminal strip IDs (once per job)" in csv_text
+    assert "Terminal strip IDs (once per job)" in csv_text and "Fit and crimp (experienced crew, 33 %)" in csv_text
     es = pdf_text(export("pdf", lang="es", view=view))
     assert "Ritmo de la cuadrilla con experiencia" in es and "(una vez por trabajo)" in es
     hand = __import__("json").loads(export("json", view=view))
-    assert hand["order"]["units_in_job"] == 3 and hand["order"]["crew"] == "experienced"
-    eng = [w for w in hand["work_lines"] if w.get("once_per_job")]
-    assert eng and all(w["job_minutes"] == pytest.approx(w["minutes"] * 3) for w in eng)
+    assert hand["format_version"] == 1 and set(hand["order"]) == {"name", "quantity", "unit"}
+    job = next(f for f in hand["flags"] if f.startswith("Engineering is done once per job"))
+    assert f"{view['result']['engineering_job_minutes']:.4f} min" in job and "its 3 unit(s)" in job
+    assert any(f.startswith("Experienced crew: ") and "33 %" in f for f in hand["flags"])

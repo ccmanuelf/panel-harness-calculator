@@ -83,8 +83,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "c_allowance": "Allowance", "c_labeling": "Labeling method", "c_cutting": "Cutting method",
         "c_crew": "Crew", "c_crew_pace": "Experienced crew pace", "c_job_units": "Units in this job",
         "crews": {"learning": "Learning (table minutes)", "experienced": "Experienced"},
-        "crew_pace_value": "{v} % of the table minutes", "job_units_value": "{v}",
-        "one_time": "{step} (once per job)",
+        "crew_pace_value": "{v} % of the table minutes",
+        "one_time": "{step} (once per job)", "paced": "{step} (experienced crew, {v} %)",
         "c_count": "{driver}", "c_mode": "Rules",
         "labeling": {"customer_file": "Customer file", "hand_file": "Hand file", "masking_tape": "Masking tape"},
         "cutting": {"manual": "Manual", "automatic": "Automatic"},
@@ -194,8 +194,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "c_crew": "Cuadrilla", "c_crew_pace": "Ritmo de la cuadrilla con experiencia",
         "c_job_units": "Unidades en este trabajo",
         "crews": {"learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"},
-        "crew_pace_value": "{v} % de los minutos de la tabla", "job_units_value": "{v}",
-        "one_time": "{step} (una vez por trabajo)",
+        "crew_pace_value": "{v} % de los minutos de la tabla",
+        "one_time": "{step} (una vez por trabajo)", "paced": "{step} (cuadrilla con experiencia, {v} %)",
         "c_count": "{driver}", "c_mode": "Reglas",
         "labeling": {"customer_file": "Archivo del cliente", "hand_file": "Archivo a mano", "masking_tape": "Cinta masking"},
         "cutting": {"manual": "Manual", "automatic": "Automático"},
@@ -395,6 +395,8 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         step = _step(line["step"], lang)
         if line.get("one_time"):
             step = x["one_time"].format(step=step)
+        elif "crew_percent" in line:
+            step = x["paced"].format(step=step, v=_g(line["crew_percent"]))
         row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), step, driver,
                Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
                Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
@@ -1173,8 +1175,6 @@ def handoff(view: dict) -> dict:
                      else line["driver"],
                      "count": count, "minutes_per_unit": (line["minutes"] / count) if count else 0.0,
                      "minutes": line["minutes"], "source": line["source"]})
-        if line.get("one_time"):  # engineering: done once per job, its minutes shared by the job's units
-            work[-1].update(once_per_job=True, job_minutes=line["job_minutes"])
     material = [{"item": m["item"], "unit": m["unit"], "quantity": m["quantity"],
                  "waste_percent": m.get("waste_percent", 0), "source": m["source"]} for m in r["material"]]
     flags = [f"Row {w['row']}: {w['message']}" if w["row"] is not None else w["message"] for w in r["warnings"]]
@@ -1186,6 +1186,9 @@ def handoff(view: dict) -> dict:
     if r.get("crew") == "experienced":
         flags.append(f"Experienced crew: the steps with a learning cushion at {r['crew_percent']:g} % of the table "
                      "minutes.")
+    # Format version 1 has no field for these, so they ride in the flags (conventions note, section 6).
+    flags.append(f"Engineering is done once per job: {r.get('engineering_job_minutes', 0):.4f} min for the job, "
+                 f"shared by its {r.get('job_units', 1):g} unit(s).")
     if view.get("one_run_changes"):
         flags.append("One-run setting changes: " + ", ".join(sorted(view["one_run_changes"])))
     for d in r.get("defaults_used", []):
@@ -1194,8 +1197,7 @@ def handoff(view: dict) -> dict:
         "format_version": 1, "conventions_version": "1.3", "calculator": "panel-harness-calculator",
         "app_version": view.get("app_version", APP_VERSION), "purpose": "crp", "created_at": view["created_at"],
         "settings_version": view["settings_version"],
-        "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week",
-                  "units_in_job": r.get("job_units", 1), "crew": r.get("crew", "learning")},
+        "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week"},
         "work_lines": work, "material_lines": material, "flags": flags,
     }
     return strip_costs(out)

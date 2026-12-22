@@ -125,12 +125,12 @@ Shape set by the calculator conventions note v1.1, format version 1. It carries 
 cost, whoever exports it.
 
 - `format_version`, `conventions_version`, `calculator`, `app_version`, `purpose`, `created_at`, `settings_version`
-- `order`: the run's name, the demand and its unit, the units in the job and the crew (`learning` or `experienced`)
+- `order`: the run's name, the demand and its unit
 - `work_lines`: one per work line, with `area`, `step`, `resource`, `driver`, `count`, `minutes_per_unit`, `minutes`
-  and `source`; an engineering line also has `once_per_job` and `job_minutes`, the whole job's minutes, since
-  engineering is done once per job
+  and `source`
 - `material_lines`: one per item, with `item`, `unit`, `quantity`, `waste_percent` and `source`
-- `flags`: the run's warnings by row, the values that are estimates, the legacy switch when on, and any one-run setting changes
+- `flags`: the run's warnings by row, the values that are estimates, the legacy switch when on, any one-run setting
+  changes, the experienced crew when picked, and the job's engineering minutes with the units that share them
 
 [`examples/example-handoff.json`](examples/example-handoff.json) is the file for the worked example.
 

@@ -73,8 +73,8 @@ cutting on the formboard method are warnings listed by row.
   hours in week n = standard hours ÷ that week's efficiency.
 - Crew (【M】 Dec 20 plan): the method tables' minutes are set for a crew still learning. A run's crew is learning (the
   table minutes, the default) or experienced: the steps named in "Steps with a learning cushion" take (table minutes) ×
-  (experienced crew pace ÷ 100). Every other line keeps its minutes; allowance, target efficiency and ramp-up apply
-  once each, as for any crew.
+  (experienced crew pace ÷ 100). Other per-count lines keep their minutes; percent lines (inspection, weighing) follow
+  their base; allowance, target efficiency and ramp-up apply once each, as for any crew.
 - Engineering once per job (【M】 Dec 20 plan): every engineering line is the job's minutes ÷ the units in this job
   (default 1), marked once per job; the job's whole engineering minutes show in the math and the hand-off file.
 - Wire in feet, with a metric switch for input and display (× 0.3048).
@@ -116,8 +116,8 @@ time for the same inputs and settings version.
 | AC15 | The PDF opens on a cover of one line per answer linked to sections that stand alone, then the full tables; the XLSX math is live formulas on named cells, and a spreadsheet program lands on the page's numbers | `test_report.py` (LibreOffice recalculation) |
 | AC16 | The page opens on the sample; its note changes to the configurable-system line after any change | e2e `calculator.spec.ts`; `sample.test.ts` |
 | AC17 | Save reads "Saved" and stays off until something changes; at 390 px wide nothing scrolls sideways; "See the math" lands below the sticky bar | e2e `calculator.spec.ts` |
-| AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
 | AC18 | The math and the five full tables start folded on the run and saved screens, each behind its own button that opens and closes by mouse or keyboard, reports its state (`aria-expanded`) and names its section; the defaults taken, every warning and what the run changed stay in view; See the math opens the math; no number and no export changes (【M】 Dec 21). 【C】 On the Run screen a fold stays as set while the inputs change, and each saved result opens folded | `frontend/tests/unit/folds.test.ts`, e2e `calculator.spec.ts` |
+| AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
 
 ## Known-answer checks
 
@@ -211,10 +211,12 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   from before, so the known answers and the private check do not move.
 - D24 (Dec 22, the owner's Dec 20 plan) The crew is a run choice everyday users pick, like the labeling and cutting
   methods: learning (default, the table minutes) or experienced. Two settings, PowerUser and Admin only: "Experienced
-  crew pace" (33 % of the table minutes, an estimate: the table minutes run about 3 times a published study, and a
-  classic formboard job at a third lands in an experienced crew's floor time) and "Steps with a learning cushion"
+  crew pace" (33 % of the table minutes, an estimate: the table minutes run about 3 times a published study's, so a
+  third) and "Steps with a learning cushion"
   (formboard: kit and cut, trim excess, fit and crimp, lacing, buzz test; point-to-point: trim, fit and crimp, buzz
-  test). Engineering, mounting and the point-to-point wiring step are left out until a floor figure checks them.
+  test). Engineering, mounting and the point-to-point wiring step are left out until a published or measured figure
+  checks them. The note's list of everyday run choices names labeling and cutting; the crew is one more, for the
+  note's next version.
 - D25 (Dec 22) A long formula in the PDF's math that reaches the foot of a page goes on at the next page's top
   instead of breaking inside a word.
 

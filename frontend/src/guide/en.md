@@ -37,7 +37,7 @@ Expect panel area minutes: 57.6591
 
 ## The crew and the units in a job
 
-The table minutes are set for a crew still learning the work. When the crew is experienced, pick Experienced: the per-wire handling steps (kit and cut, trim, fit and crimp, lacing and the buzz test on formboard; trim, fit and crimp and the buzz test on point-to-point) take (table minutes) × (experienced crew pace ÷ 100), 33 % by default. Every other line keeps its minutes, and the allowance, target efficiency and ramp-up still apply once each.
+The table minutes are set for a crew still learning the work. When the crew is experienced, pick Experienced: the per-wire handling steps (kit and cut, trim, fit and crimp, lacing and the buzz test on formboard; trim, fit and crimp and the buzz test on point-to-point) take (table minutes) × (experienced crew pace ÷ 100), 33 % by default. Other counted lines keep their minutes, percent lines such as inspection follow their base, and the allowance, target efficiency and ramp-up still apply once each.
 
 Engineering is done once per job: its lines show (job minutes) ÷ (units in this job), marked "once per job", and the math shows the whole job's minutes. With one unit, that unit carries all of it.
 

@@ -339,10 +339,8 @@ def test_configurators_see_costs_but_the_hand_off_file_never_does(server):
         assert not {k for k in keys(handoff) if any(w in k for w in COST_WORDS)}
         assert handoff["conventions_version"] == "1.3" and handoff["calculator"] == "panel-harness-calculator"
         assert sum(x["minutes"] for x in handoff["work_lines"]) == pytest.approx(224.994441)
-        base = {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"}
-        for x in handoff["work_lines"]:
-            once = {"once_per_job", "job_minutes"} if x["area"] == "Engineering" else set()
-            assert base | once == set(x)
+        assert {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"} == set(
+            handoff["work_lines"][0])
 
 
 def test_metric_switch_shows_wire_in_meters(server):

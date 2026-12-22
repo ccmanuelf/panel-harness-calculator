@@ -81,12 +81,12 @@ Dec 22, 2026.
 
 1. A crew setting per job, learning or experienced. Learning stays the default, since the Dec 16 reasoning chose
    minutes for people not yet fully proficient (rotation and turnover). Experienced works the per-wire handling steps
-   at a pace setting, 33 % of the table minutes by default, marked as an estimate. Why: on a classic formboard job by
-   an experienced operator the table minutes came out about 1.7 times the floor's time.
+   at a pace setting, 33 % of the table minutes by default, marked as an estimate. Why: the table minutes per wire run about 3 times what the published
+   study measured (Open, below), so a third is the starting estimate; replace it with your own measured pace.
 2. Engineering is done once per job and spread over the job's units, marked "once per job". Why: plotting, board
    setup and diagram reading happen once for a design, not for every unit.
-3. Allowance, target efficiency and ramp-up each still apply once, for either crew; the crew pace changes only the
-   minutes of the steps it names.
+3. Allowance, target efficiency and ramp-up each still apply once, for either crew; the crew pace changes the minutes
+   of the steps it names, and the percent lines (inspection, weighing) follow their base.
 
 ## Open, not faults yet
 

@@ -149,6 +149,7 @@
   },
   "result": {
     "oneTime": "{step} (una vez por trabajo)",
+    "paced": "{step} (cuadrilla con experiencia, {v} %)",
     "meta": "Resultado {id}, {name} · versión de ajustes {version} · {by} · {at}",
     "warnings": "Advertencias",
     "row": "Fila {row}",

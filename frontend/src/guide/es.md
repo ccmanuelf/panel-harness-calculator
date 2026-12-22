@@ -37,7 +37,7 @@ Esperado minutos del área de panel: 57.6591
 
 ## La cuadrilla y las unidades del trabajo
 
-Los minutos de la tabla están pensados para una cuadrilla que todavía aprende el trabajo. Si la cuadrilla tiene experiencia, elija Con experiencia: los pasos de manejo por cable (kit y corte, recorte, ajuste y engarce, amarre y prueba de continuidad en formboard; recorte, ajuste y engarce y prueba de continuidad en punto a punto) toman (minutos de la tabla) × (ritmo de la cuadrilla con experiencia ÷ 100), 33 % por defecto. Las demás líneas conservan sus minutos, y la tolerancia, la eficiencia meta y el arranque se aplican una sola vez cada uno.
+Los minutos de la tabla están pensados para una cuadrilla que todavía aprende el trabajo. Si la cuadrilla tiene experiencia, elija Con experiencia: los pasos de manejo por cable (kit y corte, recorte, ajuste y engarce, amarre y prueba de continuidad en formboard; recorte, ajuste y engarce y prueba de continuidad en punto a punto) toman (minutos de la tabla) × (ritmo de la cuadrilla con experiencia ÷ 100), 33 % por defecto. Las demás líneas por conteo conservan sus minutos, las de porcentaje como la inspección siguen a su base, y la tolerancia, la eficiencia meta y el arranque se aplican una sola vez cada uno.
 
 La ingeniería se hace una vez por trabajo: sus líneas muestran (minutos del trabajo) ÷ (unidades en este trabajo), marcadas "una vez por trabajo", y el cálculo muestra los minutos de todo el trabajo. Con una unidad, esa unidad lleva todo.
 
