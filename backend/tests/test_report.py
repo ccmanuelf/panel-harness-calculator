@@ -75,7 +75,7 @@ def test_an_everyday_user_gets_no_cost_section() -> None:
     text = pdf_text(export("pdf", costs=False))
     assert "Cost per unit" not in text and "cost" not in text.lower() and "rate" not in text.lower()
     book = load_workbook(io.BytesIO(export("xlsx", costs=False)))
-    assert book.sheetnames[:5] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Inputs"]
+    assert book.sheetnames[:5] == ["Summary", "Capacity", "Material per unit", "Labor per unit", "Inputs"]
     assert not any("cost" in n or "rate" in n or "price" in n for n in book.defined_names)
 
 
@@ -88,11 +88,11 @@ def test_the_pdf_speaks_spanish_in_usted() -> None:
 
 def test_the_xlsx_has_a_sheet_per_section_with_live_formulas_on_named_cells() -> None:
     book = load_workbook(io.BytesIO(export("xlsx")))
-    assert book.sheetnames[:6] == ["Summary", "Capacity", "Labor per unit", "Material per unit", "Cost per unit",
+    assert book.sheetnames[:6] == ["Summary", "Capacity", "Material per unit", "Labor per unit", "Cost per unit",
                                    "Inputs"]
     assert all(len(n) <= 31 for n in book.sheetnames) and "Settings changed" in book.sheetnames
     summary = book["Summary"]
-    assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=total_min", "=wire_total",
+    assert [summary.cell(r, 2).value for r in range(7, 11)] == ["=limit_units", "=wire_total", "=total_min",
                                                                "=unit_cost"]
     assert summary.cell(7, 5).hyperlink.location == "'Capacity'!A1"
     for code in ("demand", "people_a1", "h_unit_a1", "units_week_a2", "limit_units", "total_min", "wire_total",
@@ -288,3 +288,31 @@ def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
     assert draw.pdf.get_string_width(label) <= draw.pdf.epw / 2
     text = pdf_text(export("pdf", view=view))
     assert text.count("What this report answers") == 1 and "Section 1 of 4" in text
+
+
+
+@pytest.mark.parametrize("parts,total", [((6.494, 0.494), 6.988), ((1.005, 2.004), 3.009), ((0.333, 0.333, 0.334), 1.0),
+                                         ((88.6305, 78.70485, 57.659091), 224.994441)])
+def test_parts_are_shown_so_they_add_up_to_the_total_as_shown(parts, total) -> None:
+    """The cutting room's rule: each part is rounded, and the hundredths the rounded parts miss go to the parts whose
+    rounding moved them furthest the other way, so a reader adding the parts lands on the total."""
+    shown = [p for p, _ in exports.shown_parts(total, None, [(p, None) for p in parts])]
+    assert round(sum(shown), 2) == mathview.rounded(total, 2)
+    assert all(abs(s - p) < 0.0101 for s, p in zip(shown, parts))
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+def test_the_cost_parts_add_up_in_the_report_and_the_recalculated_workbook(tmp_path: Path) -> None:
+    view = saved_view()
+    layout = exports.pdf_report(view, "en", "us", True)
+    cost = next(s for s in layout.sections if s.key == "cost")
+    labor, material = (float(m) for m in re.findall(r"\d+(?:\.\d+)?", cost.answer.lines[0].replace(",", "")))
+    assert round(labor + material, 2) == float(cost.answer.value.replace(",", ""))
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx", view=view))
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    book = load_workbook(out / "result.xlsx", data_only=True)
+    lines = [c.value for row in book["Cost per unit"].iter_rows() for c in row if isinstance(c.value, str)]
+    assert cost.answer.lines[0] in lines

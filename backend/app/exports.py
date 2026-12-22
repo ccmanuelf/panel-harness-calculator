@@ -481,6 +481,32 @@ def product_name(r: dict, lang: str) -> str:
     return PRODUCTS_ES.get(name, name) if lang == "es" else name
 
 
+def shown_parts(total: float, total_expr: str | None, parts: list[tuple[float, str | None]],
+                places: int = 2) -> list[tuple[float, str | None]]:
+    """Parts of a total, shown so they add up to the total as shown: each part is rounded, and the hundredths the
+    rounded parts miss go one each to the parts whose rounding moved them furthest the other way (largest remainder).
+    The figures are not changed, only what is shown. With every expression given, each part also comes as a workbook
+    expression that gives the same with ROUND, so a recalculated sheet reads as the typed report."""
+    def rnd(x: float) -> float:
+        return mathview.rounded(x, places)
+    step = 10 ** -places
+    shown = [rnd(p) for p, _ in parts]
+    missing = round((rnd(total) - sum(shown)) / step)
+    order = sorted(range(len(parts)), key=lambda k: (parts[k][0] - shown[k]) * (1 if missing > 0 else -1),
+                   reverse=True)
+    for k in order[:abs(missing)]:
+        shown[k] = round(shown[k] + step * (1 if missing > 0 else -1), places)
+    exprs: list[str | None] = [None] * len(parts)
+    if total_expr is not None and len(parts) == 2 and all(e is not None for _, e in parts):
+        (a, ae), (b, be) = parts
+        r = lambda e: f"ROUND({e},{places})"  # noqa: E731
+        gap = f"ROUND({r(total_expr)}-{r(ae)}-{r(be)},{places})"
+        ka, kb = f"(({ae})-{r(ae)})", f"(({be})-{r(be)})"
+        exprs = [f"{r(ae)}+IF({gap}>0,IF({ka}>={kb},{gap},0),IF({gap}<0,IF({ka}<={kb},{gap},0),0))",
+                 f"{r(be)}+IF({gap}>0,IF({ka}>={kb},0,{gap}),IF({gap}<0,IF({ka}<={kb},0,{gap}),0))"]
+    return list(zip(shown, exprs, strict=True))
+
+
 def subject(r: dict, lang: str) -> str:
     """What the numbers are for, as the run names it: the panel or product and its description, or a line saying the
     run names none."""
@@ -734,8 +760,9 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     split_colors = [K.CHART_1, K.CHART_2, K.TICK, K.BORDER_STRONG]
     lab_visuals = [
         K.Split(x["chart_split"], x["chart_split_caption"],
-                [(_area(a["area"], lang), a["minutes"], f'{_num(a["minutes"], 2)} min', split_colors[i % 4])
-                 for i, a in enumerate(areas)]),
+                [(_area(a["area"], lang), a["minutes"], f'{_num(shown, 2)} min', split_colors[i % 4])
+                 for i, (a, (shown, _e)) in enumerate(zip(areas, shown_parts(
+                     total_min, None, [(a["minutes"], None) for a in areas]), strict=True))]),
         K.BarChart(x["chart_stages"], x["chart_stages_caption"], [mathview.stage_name(s, lang) for s in stages],
                    [v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]) for s in stages],
                    [_num(v.get(f"stage_min_{mathview.STAGE_CODE[s]}", r["minutes_by_stage"][s]), 2) for s in stages],
@@ -794,26 +821,26 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     sections = [
         K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=f"{_g(demand)} {demand_q}"),
                   cap_conditions, answer=cap_answer, tiles=cap_tiles, visuals=cap_visuals),
-        K.Section("labor", "clock", x["labor"], x["q_labor"], lab_conditions,
-                  answer=K.Answer(x["labor_label"], _num(total_min, 2), x["labor_unit"], lab_lines, live_lines=lab_live),
-                  visuals=lab_visuals),
         K.Section("material", "package", x["material"], x["q_material"].format(demand=f"{_g(demand)} {demand_q}"),
                   mat_conditions,
                   answer=K.Answer(x["material_label"], _num(wire_total, 2),
                                   x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
                                   gauge_lines + [parts_line], live_lines=gauge_live + [parts_live]),
                   tiles=mat_tiles, visuals=mat_visuals),
+        K.Section("labor", "clock", x["labor"], x["q_labor"], lab_conditions,
+                  answer=K.Answer(x["labor_label"], _num(total_min, 2), x["labor_unit"], lab_lines, live_lines=lab_live),
+                  visuals=lab_visuals),
     ]
     cover = [
         K.CoverLine("gauge", x["capacity"], cap_cover_value, cap_cover_unit, cap_cover, "capacity",
                     live_detail=cap_cover_live),
-        K.CoverLine("clock", x["labor"], _num(total_min, 2), x["labor_unit"],
-                    x["cover_labor"].format(hours=_num(total_h, 4)), "labor",
-                    live_detail=L(x["cover_labor"], hours=("total_h", 4))),
         K.CoverLine("package", x["material"], _num(wire_total, 2),
                     x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
                     x["cover_material"].format(terminals=_g(terminal_total), ties=_g(tie_total)), "material",
                     live_detail=L(x["cover_material"], terminals=("terms_total", 0), ties=(tie_expr, 0))),
+        K.CoverLine("clock", x["labor"], _num(total_min, 2), x["labor_unit"],
+                    x["cover_labor"].format(hours=_num(total_h, 4)), "labor",
+                    live_detail=L(x["cover_labor"], hours=("total_h", 4))),
     ]
 
     # ---- the cost, for PowerUser and Admin only, and only when a rate is set
@@ -827,17 +854,21 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                            for a in areas if a.get("rate") is not None]
         cost_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
         material_expr = "material_cost" if "material_cost" in v else "0"
+        # Labor and material are shown so they add up to the cost per unit as shown (the cutting room's crew hours rule).
+        (labor_shown, labor_live), (material_shown, material_live) = shown_parts(
+            unit_cost, "unit_cost", [(labor, "labor_cost"), (material, material_expr)])
         sections.append(K.Section(
             "cost", "coin", x["cost"], x["q_cost"], cost_conditions,
             answer=K.Answer(x["cost_label"], _num(unit_cost, 2), "",
-                            [x["cost_line"].format(labor=_num(labor, 2), material=_num(material, 2))],
-                            live_lines=[L(x["cost_line"], labor=("labor_cost", 2), material=(material_expr, 2))]),
+                            [x["cost_line"].format(labor=_num(labor_shown, 2), material=_num(material_shown, 2))],
+                            live_lines=[L(x["cost_line"], labor=(labor_live, 2), material=(material_live, 2))]),
             visuals=[K.Split(x["chart_cost"], x["chart_cost_caption"],
-                             [(x["labor_part"], labor, _num(labor, 2), K.CHART_1),
-                              (x["material_part"], material, _num(material, 2), K.CHART_2)])]))
+                             [(x["labor_part"], labor, _num(labor_shown, 2), K.CHART_1),
+                              (x["material_part"], material, _num(material_shown, 2), K.CHART_2)])]))
         cover.append(K.CoverLine("coin", x["cost"], _num(unit_cost, 2), "",
-                                 x["cover_cost"].format(labor=_num(labor, 2), material=_num(material, 2)), "cost",
-                                 live_detail=L(x["cover_cost"], labor=("labor_cost", 2), material=(material_expr, 2))))
+                                 x["cover_cost"].format(labor=_num(labor_shown, 2), material=_num(material_shown, 2)),
+                                 "cost", live_detail=L(x["cover_cost"], labor=(labor_live, 2),
+                                                       material=(material_live, 2))))
 
     # Each section carries its own math, from the same tree the page shows.
     by_key = {s.key: s for s in sections}

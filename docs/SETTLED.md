@@ -75,6 +75,7 @@ Dec 22, 2026.
 4. The guide has a part for PowerUser and Admin, shown only to them, with its own worked examples, checked by a test.
 5. The PDF and XLSX follow the shared report layout: a cover with one line per answer, sections that stand alone
    (capacity, labor per unit, material per unit, and cost per unit for PowerUser and Admin), then the full tables.
+   Since Dec 22 (the face): capacity, material per unit, labor per unit, cost per unit (`SPEC.md` D26).
 6. Cost per unit is labor cost plus material cost; the hand-off file never carries either.
 
 ## Settled Dec 22 (after the Dec 20 blind test)
@@ -87,6 +88,15 @@ Dec 22, 2026.
    setup and diagram reading happen once for a design, not for every unit.
 3. Allowance, target efficiency and ramp-up each still apply once, for either crew; the crew pace changes the minutes
    of the steps it names, and the percent lines (inspection, weighing) follow their base.
+
+## Settled Dec 22 (the calculator's own face)
+
+1. Its own mark: a multi-pin connector with three wires gathered by a tie, on a gold tile, one of the family of four.
+2. A run names the panel or product it is for, and a description: on the answer and every export, never in the math.
+3. Spanish throughout on the Spanish page: settings, notes, units and every backend message; the hand-off file stays
+   English for the programs that read it.
+4. Order: the week (capacity and people), then material to kit, then minutes (engineering once per job), then cost.
+5. Parts shown beside a total add up to the total as shown.
 
 ## Open, not faults yet
 

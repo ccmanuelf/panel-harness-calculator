@@ -158,7 +158,8 @@ the formboard method; live links to other apps (version 1 links are files); one 
 Follows Calculator conventions note v1.3 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
 Delivery rung: 1 user space, no admin.
 Licence: MIT (D8).
-Interface language: English and Spanish, switchable on screen. Backend messages and step names are in English.
+Interface language: English and Spanish, switchable on screen. Since Dec 22 the backend writes its messages, and
+the page and reports show settings, in the page's language (`backend/app/words.py`); the hand-off file stays English.
 Platforms: Linux (tried); macOS (the owner's machine, not tried here).
 Web interface: follows the visual standard, from the web starter.
 Ports: 8714 for the backend, 5714 for the page (the conventions note's fourth pair).
@@ -196,7 +197,7 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   unit a week, one person per area, the first product type and the first labeling and cutting methods; the plan year
   is the current year. The result lists every value that came from there.
 - D18 (Dec 19 rebuild) The report sections are capacity, labor per unit, material per unit, and cost per unit (labor
-  plus material) for PowerUser and Admin. The answer is units a week at the limiting area.
+  plus material) for PowerUser and Admin. The answer is units a week at the limiting area. (Order since Dec 22: D26.)
 - D19 (Dec 19 rebuild) A table setting that differs from its default is listed in the reports one changed entry per
   row, by its path, instead of the whole table twice.
 - D20 (Dec 19 rebuild) Shown numbers round the way a spreadsheet does (the value read to 15 significant digits, halves
@@ -221,6 +222,13 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   note's next version.
 - D25 (Dec 22) A long formula in the PDF's math that reaches the foot of a page goes on at the next page's top
   instead of breaking inside a word.
+
+- D26 (Dec 22, the calculator's own face, the owner's Dec 20 plan) The page's per-unit facts and the reports run in the
+  order a harness area plans: does the week hold the demand (capacity, with the people needed and the ramp-up), then
+  the wire, terminals and tie wraps to kit, then the minutes per unit (engineering marked once per job), then the cost
+  for PowerUser and Admin. 【C】 The alternative was the Dec 19 order (minutes before material); kitting and cutting
+  wire is the first floor step and the purchase list, so material comes first. Cost per unit's labor and material
+  parts are shown so they add up to the cost as shown, as the cutting room's crew hours are; no figure changes.
 
 ## Open questions
 
