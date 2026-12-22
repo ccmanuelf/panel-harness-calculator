@@ -48,6 +48,8 @@ class RunIn(BaseModel):
     estimated_jumpers: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
     labeling: str | None = Field(default=None, max_length=100)
     cutting: str | None = Field(default=None, max_length=100)
+    crew: Literal["learning", "experienced"] | None = None
+    job_units: int | None = Field(default=None, ge=1, le=1_000_000)
     length_unit: Literal["ft", "m"] = "ft"
     wire_list: WireListIn
     overrides: dict[str, object] = {}
@@ -188,6 +190,8 @@ def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
         "plan_year": take("plan_year", body.plan_year, date.today().year),
         "labeling": take("labeling", body.labeling, defaults.get("labeling")),
         "cutting": take("cutting", body.cutting, defaults.get("cutting")),
+        "crew": take("crew", body.crew, defaults.get("crew", "learning")),
+        "job_units": take("job_units", body.job_units, defaults.get("job_units", 1), "units"),
         "headcount": headcount,
         "estimated_elevations": body.estimated_elevations,
         "estimated_jumpers": body.estimated_jumpers,

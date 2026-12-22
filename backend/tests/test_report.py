@@ -21,12 +21,14 @@ EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.
 SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample-control-cabinet.csv"
 
 
-def saved_view(defaults_used: list | None = None, wire_list: Path = EXAMPLE) -> dict:
+def saved_view(defaults_used: list | None = None, wire_list: Path = EXAMPLE, crew: str = "learning",
+               job_units: int = 1) -> dict:
     s = seed_settings()
     s["method_by_product"]["value"]["standard"] = "formboard"
     r = calculate(parse_text(wire_list.read_text()), s, product_type="standard", demand=4, plan_year=2027,
                   labeling="customer_file", cutting="manual",
-                  headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1}, estimated_elevations=2)
+                  headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1}, estimated_elevations=2,
+                  crew=crew, job_units=job_units)
     r["defaults_used"] = defaults_used if defaults_used is not None else [
         {"key": "plan_year", "value": 2027, "unit": ""}, {"key": "headcount:Panel area", "value": 1, "unit": "people"}]
     return {"id": 1, "name": "Example order 1", "created_at": "2026-12-19T23:00:00+00:00", "created_by": "Solo user",
@@ -139,9 +141,12 @@ def test_a_changed_table_setting_lists_only_what_changed() -> None:
 @pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
 @pytest.mark.parametrize("units", ["us", "metric"])
 @pytest.mark.parametrize("wire_list", [EXAMPLE, SAMPLE], ids=["example", "sample"])
-def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: Path, units: str, wire_list: Path) -> None:
-    """The sample's counts pass a thousand, so the sentences' thousands separators are checked too."""
-    view = saved_view(wire_list=wire_list)
+@pytest.mark.parametrize("crew,job_units", [("learning", 1), ("experienced", 3)], ids=["learning", "experienced-3"])
+def test_a_spreadsheet_program_lands_on_the_same_numbers_as_the_page(tmp_path: Path, units: str, wire_list: Path,
+                                                                     crew: str, job_units: int) -> None:
+    """The sample's counts pass a thousand, so the sentences' thousands separators are checked too. An experienced
+    crew and a job of 3 units bring the crew pace and the units in the job into the formulas."""
+    view = saved_view(wire_list=wire_list, crew=crew, job_units=job_units)
     source = tmp_path / "result.xlsx"
     source.write_bytes(export("xlsx", units=units, view=view))
     out = tmp_path / "out"
@@ -226,3 +231,18 @@ def test_the_pdf_math_breaks_lines_only_at_spaces(monkeypatch) -> None:
     for y, text in lines:
         starts.setdefault(y, text)
     assert not [t for t in starts.values() if t.lstrip().startswith(")")]
+
+
+def test_the_reports_name_the_crew_and_mark_engineering_once_per_job() -> None:
+    view = saved_view(crew="experienced", job_units=3)
+    text = pdf_text(export("pdf", view=view))
+    assert "Experienced crew pace" in text and "Units in this job" in text and "(once per job)" in text
+    assert "Minutes for the whole job, once" in " ".join(text.split())
+    csv_text = export("csv", view=view).decode()
+    assert "Terminal strip IDs (once per job)" in csv_text
+    es = pdf_text(export("pdf", lang="es", view=view))
+    assert "Ritmo de la cuadrilla con experiencia" in es and "(una vez por trabajo)" in es
+    hand = __import__("json").loads(export("json", view=view))
+    assert hand["order"]["units_in_job"] == 3 and hand["order"]["crew"] == "experienced"
+    eng = [w for w in hand["work_lines"] if w.get("once_per_job")]
+    assert eng and all(w["job_minutes"] == pytest.approx(w["minutes"] * 3) for w in eng)

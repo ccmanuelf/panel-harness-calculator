@@ -63,6 +63,9 @@
     "fromList": "De la lista de cables",
     "labeling": "Método de etiquetado",
     "cutting": "Método de corte",
+    "crew": "Cuadrilla",
+    "jobUnits": "Unidades en este trabajo",
+    "jobUnitsHint": "La ingeniería se hace una vez por trabajo y se reparte entre sus unidades.",
     "defaultIs": "Por defecto: {value}",
     "useDefaultIs": "Por defecto ({value})",
     "methods": {
@@ -72,7 +75,9 @@
       "manual": "Manual",
       "automatic": "Automático",
       "formboard": "Arnés en formboard",
-      "point_to_point": "Cableado punto a punto"
+      "point_to_point": "Cableado punto a punto",
+      "learning": "En aprendizaje (minutos de la tabla)",
+      "experienced": "Con experiencia"
     },
     "oneRun": {
       "title": "Cambios solo para esta corrida",
@@ -143,6 +148,7 @@
     "assigned": "{n} persona asignada | {n} personas asignadas"
   },
   "result": {
+    "oneTime": "{step} (una vez por trabajo)",
     "meta": "Resultado {id}, {name} · versión de ajustes {version} · {by} · {at}",
     "warnings": "Advertencias",
     "row": "Fila {row}",

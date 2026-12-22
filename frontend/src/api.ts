@@ -64,6 +64,9 @@ export interface Line {
   standard_minutes: number
   minutes: number
   hours: number
+  one_time?: boolean
+  job_minutes?: number
+  crew_percent?: number
   rate?: number
   cost?: number
 }
@@ -111,6 +114,10 @@ export interface Result {
   plan_year: number
   labeling: string
   cutting: string
+  crew: 'learning' | 'experienced'
+  job_units: number
+  crew_percent: number | null
+  engineering_job_minutes: number
   allowance_percent: number
   drivers: Record<string, Driver>
   lines: Line[]
@@ -179,6 +186,8 @@ export interface RunInputs {
   estimated_jumpers: number | null
   labeling: string | null
   cutting: string | null
+  crew: 'learning' | 'experienced' | null
+  job_units: number | null
   length_unit: 'ft' | 'm'
   wire_list: WireList
   overrides: Record<string, unknown>

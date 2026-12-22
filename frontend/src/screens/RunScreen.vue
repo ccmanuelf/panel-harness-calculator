@@ -49,6 +49,7 @@ const productTypes = computed(() => productNames(s.value.product_types?.value as
 const methodWord = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.${key}`) : words(key))
 const labelings = computed(() => Object.keys(s.value.labeling_methods?.value ?? {}))
 const cuttings = computed(() => Object.keys(s.value.cutting_methods?.value ?? {}))
+const crews = ['learning', 'experienced']
 
 // ----------------------------------------------------------------- the inputs
 const fields = ref<RunFields>(blankFields(lengthUnit(units.value)))
@@ -261,7 +262,7 @@ function restore(saved: ReturnType<typeof snapshot>) {
 const isEmpty = computed(() => {
   const f = fields.value
   return !hasList(f) && !f.name && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
-    && !f.labeling && !f.cutting && !Object.values(f.headcount).some(v => v.trim()) && !changes.value.length
+    && !f.labeling && !f.cutting && !f.crew && !f.jobUnits && !Object.values(f.headcount).some(v => v.trim()) && !changes.value.length
 })
 
 function loadSample() {
@@ -455,6 +456,18 @@ function dropFile() {
                 <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.cutting ?? '')) }) }}</option>
                 <option v-for="key in cuttings" :key="key" :value="key">{{ methodWord(key) }}</option>
               </select>
+            </div>
+            <div class="f">
+              <label for="run-crew">{{ t('run.crew') }}</label>
+              <select id="run-crew" v-model="fields.crew" @change="edited">
+                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.crew ?? 'learning')) }) }}</option>
+                <option v-for="key in crews" :key="key" :value="key">{{ methodWord(key) }}</option>
+              </select>
+            </div>
+            <div class="f">
+              <label for="run-job-units">{{ t('run.jobUnits') }}</label>
+              <input id="run-job-units" v-model="fields.jobUnits" inputmode="numeric" :placeholder="defaultIs(runDefaults.job_units ?? 1)" aria-describedby="run-job-units-hint" @input="edited">
+              <span id="run-job-units-hint" class="hintline">{{ t('run.jobUnitsHint') }}</span>
             </div>
           </div>
 

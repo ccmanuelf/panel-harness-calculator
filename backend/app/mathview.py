@@ -264,6 +264,10 @@ N = {
     "mpo": ("Minutes per {per}", "Minutos por {per}"),
     "std": ("Standard minutes", "Minutos estándar"),
     "pct_line": ("Percent of its base (%)", "Porcentaje de su base (%)"),
+    "crew_pace": ("Experienced crew pace (% of the table minutes)",
+                  "Ritmo de la cuadrilla con experiencia (% de los minutos de la tabla)"),
+    "job_units": ("Units in this job", "Unidades en este trabajo"),
+    "job_min": ("Minutes for the whole job, once", "Minutos para todo el trabajo, una vez"),
     "base": ("Standard minutes before its percent lines", "Minutos estándar antes de sus líneas de porcentaje"),
     "base_allowed": ("Minutes before its percent lines, with allowance",
                      "Minutos antes de sus líneas de porcentaje, con tolerancia"),
@@ -327,7 +331,7 @@ DRIVERS = {
     "grounds": (("Grounds", "ground"), ("Tierras", "tierra")),
     "cable_ft": (("Route length, all wire (ft)", "cable foot"), ("Largo de ruta, todo el cable (ft)", "pie de cable")),
     "ties": (("Tie wraps applied", "tie wrap"), ("Cinchos aplicados", "cincho")),
-    "job": (("Jobs per unit", "job"), ("Trabajos por unidad", "trabajo")),
+    "job": (("Jobs", "job"), ("Trabajos", "trabajo")),
     "unit": (("Units", "unit"), ("Unidades", "unidad")),
 }
 
@@ -455,6 +459,9 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
     allowance = b.q("allowance", result["allowance_percent"], src="setting:allowance_percent")
     with_allowance = add(ONE, div(allowance, PCT))
     drivers = result.get("drivers", {})
+    job_units = b.q("job_units", result.get("job_units", 1), src="input:job_units")
+    crew_pace = (b.q("crew_pace", result["crew_percent"], src="setting:experienced_crew_percent")
+                 if result.get("crew") == "experienced" and result.get("crew_percent") is not None else None)
 
     def driver(key: str) -> Q:
         label, _per = DRIVERS.get(key, ((key, key), (key, key)))[i]
@@ -478,8 +485,12 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
             per = DRIVERS.get(line["driver"], ((line["driver"], line["driver"]),) * 2)[i][1]
             mpo = b.q("mpo", line["minutes_per_occurrence"], suffix=step_name(line["step"], lang), cs=f"_l{n}",
                       src="setting:methods", per=per)
-            std = b.f("std", mul(driver(line["driver"]), mpo), 4, "min", line["standard_minutes"],
-                      step_name(line["step"], lang), f"_l{n}")
+            term = mul(driver(line["driver"]), mpo)
+            if "crew_percent" in line and crew_pace is not None:
+                term = mul(driver(line["driver"]), mpo, div(crew_pace, PCT))
+            if line.get("one_time"):
+                term = div(term, job_units)
+            std = b.f("std", term, 4, "min", line["standard_minutes"], step_name(line["step"], lang), f"_l{n}")
             fs.append(std)
             std_of[n] = std
         percent = [(n, line) for n, line in mine if line["kind"] == "percent"]
@@ -516,6 +527,9 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
                       result.get("minutes_by_stage", {}).get(stage, sum(line["minutes"] for _, line in mine)),
                       stage_name(stage, lang), f"_{sc}")
         fs += [total, allowed]
+        if stage == "engineering":
+            fs.append(b.f("job_min", mul(allowed.result, job_units), 4, "min",
+                          result.get("engineering_job_minutes", allowed.exact), stage_name(stage, lang), f"_{sc}"))
         stage_std[stage], stage_min[stage] = total, allowed
         b.step("labor", STEP_TITLES["stage"][i].format(stage=stage_name(stage, lang)), fs, allowed, ref=f"stage:{stage}")
 

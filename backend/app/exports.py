@@ -81,6 +81,10 @@ WORDS: dict[str, dict[str, Any]] = {
         "chart_stages": "Minutes per unit, by stage", "chart_stages_caption": "Allowance included.",
         "stage_axis": "Stage", "minutes_axis": "Minutes",
         "c_allowance": "Allowance", "c_labeling": "Labeling method", "c_cutting": "Cutting method",
+        "c_crew": "Crew", "c_crew_pace": "Experienced crew pace", "c_job_units": "Units in this job",
+        "crews": {"learning": "Learning (table minutes)", "experienced": "Experienced"},
+        "crew_pace_value": "{v} % of the table minutes", "job_units_value": "{v}",
+        "one_time": "{step} (once per job)",
         "c_count": "{driver}", "c_mode": "Rules",
         "labeling": {"customer_file": "Customer file", "hand_file": "Hand file", "masking_tape": "Masking tape"},
         "cutting": {"manual": "Manual", "automatic": "Automatic"},
@@ -187,6 +191,11 @@ WORDS: dict[str, dict[str, Any]] = {
         "chart_stages": "Minutos por unidad, por etapa", "chart_stages_caption": "Con la tolerancia incluida.",
         "stage_axis": "Etapa", "minutes_axis": "Minutos",
         "c_allowance": "Tolerancia", "c_labeling": "Método de etiquetado", "c_cutting": "Método de corte",
+        "c_crew": "Cuadrilla", "c_crew_pace": "Ritmo de la cuadrilla con experiencia",
+        "c_job_units": "Unidades en este trabajo",
+        "crews": {"learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"},
+        "crew_pace_value": "{v} % de los minutos de la tabla", "job_units_value": "{v}",
+        "one_time": "{step} (una vez por trabajo)",
         "c_count": "{driver}", "c_mode": "Reglas",
         "labeling": {"customer_file": "Archivo del cliente", "hand_file": "Archivo a mano", "masking_tape": "Cinta masking"},
         "cutting": {"manual": "Manual", "automatic": "Automático"},
@@ -383,7 +392,10 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
             driver = x["percent_of"].format(base=" + ".join(mathview.stage_name(b, lang) for b in line["base"]))
         else:
             driver = _driver_label(line["driver"], lang)
-        row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), _step(line["step"], lang), driver,
+        step = _step(line["step"], lang)
+        if line.get("one_time"):
+            step = x["one_time"].format(step=step)
+        row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), step, driver,
                Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
                Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
                Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), line["source"]]
@@ -501,7 +513,8 @@ def _defaults(r: dict, lang: str) -> list[tuple[str, str]]:
     x = WORDS[lang]
     out = []
     names = {"product_type": x["c_product"], "demand": x["c_demand"], "plan_year": x["c_year"],
-             "labeling": x["c_labeling"], "cutting": x["c_cutting"]}
+             "labeling": x["c_labeling"], "cutting": x["c_cutting"], "crew": x["c_crew"],
+             "job_units": x["c_job_units"]}
     for d in r.get("defaults_used", []):
         key, value = d["key"], d["value"]
         if key.startswith("headcount:"):
@@ -512,6 +525,8 @@ def _defaults(r: dict, lang: str) -> list[tuple[str, str]]:
             out.append((names[key], x["labeling"].get(value, value)))
         elif key == "cutting":
             out.append((names[key], x["cutting"].get(value, value)))
+        elif key == "crew":
+            out.append((names[key], x["crews"].get(value, value)))
         elif key == "product_type":
             out.append((names[key], product_name({"product_type": value, "product_type_name":
                                                    r.get("product_type_name") if value == r.get("product_type") else None}, lang)))
@@ -669,6 +684,16 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     lab_conditions.append(K.Condition(x["c_labeling"], x["labeling"].get(r["labeling"], r["labeling"]), tags, warn))
     tags, warn = chip("cutting")
     lab_conditions.append(K.Condition(x["c_cutting"], x["cutting"].get(r["cutting"], r["cutting"]), tags, warn))
+    crew = r.get("crew", "learning")
+    tags, warn = chip("crew")
+    lab_conditions.append(K.Condition(x["c_crew"], x["crews"].get(crew, crew), tags, warn))
+    if crew == "experienced" and r.get("crew_percent") is not None:
+        tags, warn = chip("", "experienced_crew_percent")
+        lab_conditions.append(K.Condition(x["c_crew_pace"], x["crew_pace_value"].format(v=_g(r["crew_percent"])), tags,
+                                          warn, live=L(x["crew_pace_value"], v=("crew_pace", None))))
+    tags, warn = chip("job_units")
+    lab_conditions.append(K.Condition(x["c_job_units"], _g(r.get("job_units", 1)), tags, warn,
+                                      live=L("{v}", v=("job_units", None))))
     if r["mode"] == "legacy":
         lab_conditions.append(K.Condition(x["c_mode"], x["mode_legacy"], [x["legacy"]], True))
     used_drivers = []
@@ -1148,6 +1173,8 @@ def handoff(view: dict) -> dict:
                      else line["driver"],
                      "count": count, "minutes_per_unit": (line["minutes"] / count) if count else 0.0,
                      "minutes": line["minutes"], "source": line["source"]})
+        if line.get("one_time"):  # engineering: done once per job, its minutes shared by the job's units
+            work[-1].update(once_per_job=True, job_minutes=line["job_minutes"])
     material = [{"item": m["item"], "unit": m["unit"], "quantity": m["quantity"],
                  "waste_percent": m.get("waste_percent", 0), "source": m["source"]} for m in r["material"]]
     flags = [f"Row {w['row']}: {w['message']}" if w["row"] is not None else w["message"] for w in r["warnings"]]
@@ -1156,6 +1183,9 @@ def handoff(view: dict) -> dict:
             flags.append(f"{key.replace('_', ' ').capitalize()} is an estimate ({d['source']}).")
     if r["mode"] == "legacy":
         flags.append("Legacy switch on: the old sheets' rules, for the pass-bar check only.")
+    if r.get("crew") == "experienced":
+        flags.append(f"Experienced crew: the steps with a learning cushion at {r['crew_percent']:g} % of the table "
+                     "minutes.")
     if view.get("one_run_changes"):
         flags.append("One-run setting changes: " + ", ".join(sorted(view["one_run_changes"])))
     for d in r.get("defaults_used", []):
@@ -1164,7 +1194,8 @@ def handoff(view: dict) -> dict:
         "format_version": 1, "conventions_version": "1.3", "calculator": "panel-harness-calculator",
         "app_version": view.get("app_version", APP_VERSION), "purpose": "crp", "created_at": view["created_at"],
         "settings_version": view["settings_version"],
-        "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week"},
+        "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week",
+                  "units_in_job": r.get("job_units", 1), "crew": r.get("crew", "learning")},
         "work_lines": work, "material_lines": material, "flags": flags,
     }
     return strip_costs(out)

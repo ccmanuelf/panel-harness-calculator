@@ -3,7 +3,7 @@
 The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
 finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
 exact words. No private values live here. Follows the calculator conventions note v1.3 (docs/CONVENTIONS.md). Updated
-Dec 19, 2026.
+Dec 22, 2026.
 
 ## Method and values
 
@@ -77,7 +77,19 @@ Dec 19, 2026.
    (capacity, labor per unit, material per unit, and cost per unit for PowerUser and Admin), then the full tables.
 6. Cost per unit is labor cost plus material cost; the hand-off file never carries either.
 
+## Settled Dec 22 (after the Dec 20 blind test)
+
+1. A crew setting per job, learning or experienced. Learning stays the default, since the Dec 16 reasoning chose
+   minutes for people not yet fully proficient (rotation and turnover). Experienced works the per-wire handling steps
+   at a pace setting, 33 % of the table minutes by default, marked as an estimate. Why: on a classic formboard job by
+   an experienced operator the table minutes came out about 1.7 times the floor's time.
+2. Engineering is done once per job and spread over the job's units, marked "once per job". Why: plotting, board
+   setup and diagram reading happen once for a design, not for every unit.
+3. Allowance, target efficiency and ramp-up each still apply once, for either crew; the crew pace changes only the
+   minutes of the steps it names.
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under
-  17): noted for a later look, not decided.
+  17). Since Dec 22 the experienced crew answers it for the per-wire steps; whether the learning crew's minutes also
+  overlap the target efficiency and ramp-up (both model people slower than the standard) is the owner's to decide.

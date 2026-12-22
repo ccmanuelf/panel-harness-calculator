@@ -240,9 +240,24 @@ def test_only_the_wire_list_is_required(server):
     used = {d["key"]: d["value"] for d in view["result"]["defaults_used"]}
     assert used["product_type"] == "standard" and used["demand"] == 1 and used["labeling"] == "customer_file"
     assert used["headcount:Formboard area"] == 1 and isinstance(used["plan_year"], int)
+    assert used["crew"] == "learning" and used["job_units"] == 1
     assert view["name"] == "Untitled run"
     status, listed = call(server, "GET", "/api/results")
     assert next(r for r in listed if r["id"] == view["id"])["product_type"] == "standard"
+
+
+def test_a_run_takes_the_crew_and_the_units_in_the_job(server):
+    """An experienced crew and a job of 5 units reach the engine through the API, and the result shows them."""
+    status, view = call(server, "POST", "/api/runs", run_body(crew="experienced", job_units=5))
+    assert status == 201, view
+    r = view["result"]
+    assert r["crew"] == "experienced" and r["job_units"] == 5 and r["crew_percent"] == 33
+    assert r["minutes_by_stage"]["engineering"] == pytest.approx(r["engineering_job_minutes"] / 5)
+    assert not {d["key"] for d in r["defaults_used"]} & {"crew", "job_units"}
+    status, body = call(server, "POST", "/api/runs", run_body(crew="veteran"))
+    assert status == 422
+    status, body = call(server, "POST", "/api/runs", run_body(job_units=0))
+    assert status == 422
 
 
 def test_team_mode_needs_a_first_admin(server):
@@ -324,8 +339,10 @@ def test_configurators_see_costs_but_the_hand_off_file_never_does(server):
         assert not {k for k in keys(handoff) if any(w in k for w in COST_WORDS)}
         assert handoff["conventions_version"] == "1.3" and handoff["calculator"] == "panel-harness-calculator"
         assert sum(x["minutes"] for x in handoff["work_lines"]) == pytest.approx(224.994441)
-        assert {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"} == set(
-            handoff["work_lines"][0])
+        base = {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"}
+        for x in handoff["work_lines"]:
+            once = {"once_per_job", "job_minutes"} if x["area"] == "Engineering" else set()
+            assert base | once == set(x)
 
 
 def test_metric_switch_shows_wire_in_meters(server):
@@ -388,3 +405,4 @@ def test_repeated_failed_sign_ins_make_that_username_wait(server):
     assert status == 429 and "minutes" in body["detail"]
     status, _ = call(server, "POST", "/api/sign-in", {"username": "admin1", "password": "example-pass-1"})
     assert status == 200
+

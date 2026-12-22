@@ -24,12 +24,16 @@ POWER = {"en": "## For PowerUser and Admin", "es": "## Para Usuario avanzado y A
 
 KEYS = {
     "en": {"Wire list": "list", "Method": "method", "Demand": "demand", "People per area": "people",
-           "Estimated elevations": "elevations", "Plan year": "year", "Expect": "expect"},
+           "Estimated elevations": "elevations", "Plan year": "year", "Crew": "crew",
+           "Units in this job": "job_units", "Expect": "expect"},
     "es": {"Lista de cables": "list", "Método": "method", "Demanda": "demand", "Personas por área": "people",
-           "Elevaciones estimadas": "elevations", "Año del plan": "year", "Esperado": "expect"},
+           "Elevaciones estimadas": "elevations", "Año del plan": "year", "Cuadrilla": "crew",
+           "Unidades en este trabajo": "job_units", "Esperado": "expect"},
 }
-VALUES = {"en": {"example": "example", "sample": "sample", "formboard": "formboard", "point-to-point": "point_to_point"},
-          "es": {"ejemplo": "example", "muestra": "sample", "formboard": "formboard", "punto a punto": "point_to_point"}}
+VALUES = {"en": {"example": "example", "sample": "sample", "formboard": "formboard", "point-to-point": "point_to_point",
+                 "learning": "learning", "experienced": "experienced"},
+          "es": {"ejemplo": "example", "muestra": "sample", "formboard": "formboard", "punto a punto": "point_to_point",
+                 "en aprendizaje": "learning", "con experiencia": "experienced"}}
 EXPECT = {
     "en": {"minutes per unit": "total", "engineering minutes": "min:Engineering",
            "formboard area minutes": "min:Formboard area", "panel area minutes": "min:Panel area",
@@ -57,7 +61,7 @@ def blocks(text: str) -> list[str]:
 def parse(block: str, lang: str) -> tuple[dict, list[tuple[str, str]]]:
     # A line the example leaves out takes what a blank field takes in the app, the current year for the plan year.
     run = {"list": "example", "method": "formboard", "demand": 1.0, "people": 1, "elevations": None,
-           "year": float(date.today().year)}
+           "year": float(date.today().year), "crew": "learning", "job_units": 1.0}
     expects = []
     for line in block.strip().splitlines():
         label, value = (s.strip() for s in line.split(":", 1))
@@ -67,7 +71,7 @@ def parse(block: str, lang: str) -> tuple[dict, list[tuple[str, str]]]:
         key = KEYS[lang][head]
         if key == "expect":
             expects.append((EXPECT[lang][label[len(head):].strip()], value.split()[0]))
-        elif key in ("list", "method"):
+        elif key in ("list", "method", "crew"):
             run[key] = VALUES[lang][value]
         else:
             run[key] = float(value)
@@ -101,7 +105,8 @@ def check(block: str, lang: str) -> None:
     areas = set(s["area_map"]["value"][run["method"]].values())
     r = calculate(parse_text(LISTS[run["list"]].read_text()), s, product_type="standard", demand=run["demand"],
                   plan_year=int(run["year"]), labeling="customer_file", cutting="manual",
-                  headcount={a: run["people"] for a in areas}, estimated_elevations=run["elevations"])
+                  headcount={a: run["people"] for a in areas}, estimated_elevations=run["elevations"],
+                  crew=run["crew"], job_units=run["job_units"])
     for what, number in expects:
         exponent = Decimal(number).as_tuple().exponent
         tolerance = 0.5 * 10 ** exponent if isinstance(exponent, int) and exponent < 0 else 0
@@ -119,7 +124,7 @@ def test_guide_example_matches_the_engine(lang: str, index: int, block: str) -> 
 
 def test_both_guides_carry_the_same_examples() -> None:
     en, es = (blocks(GUIDES[lang].read_text()) for lang in ("en", "es"))
-    assert len(en) == len(es) == 6
+    assert len(en) == len(es) == 7
     numbers = re.compile(r"\d+(?:\.\d+)?")
     for a, b in zip(en, es, strict=True):
         assert numbers.findall(a) == numbers.findall(b)
@@ -142,7 +147,7 @@ def test_every_example_names_its_plan_year() -> None:
 
 
 def test_an_altered_example_fails() -> None:
-    block = blocks(GUIDES["en"].read_text())[1].replace("29.81", "29.91")
+    block = blocks(GUIDES["en"].read_text())[2].replace("29.81", "29.91")
     with pytest.raises(AssertionError):
         check(block, "en")
 
@@ -154,3 +159,9 @@ def test_each_section_stays_short() -> None:
         for section in re.split(r"^## ", text, flags=re.M)[1:]:
             title, _, body = section.partition("\n")
             assert len(body.split()) <= 200, (lang, title, len(body.split()))
+
+
+def test_an_altered_crew_example_fails() -> None:
+    block = next(b for b in blocks(GUIDES["en"].read_text()) if "Crew:" in b).replace("133.3091", "133.4091")
+    with pytest.raises(AssertionError):
+        check(block, "en")

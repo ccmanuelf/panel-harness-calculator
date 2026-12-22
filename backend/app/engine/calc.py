@@ -15,6 +15,7 @@ LEGACY_HOURS_PER_WEEK = 45
 CURVES = ("linear", "slow", "quick", "none")
 LABELING = ("customer_file", "hand_file", "masking_tape")
 CUTTING = ("manual", "automatic")
+CREWS = ("learning", "experienced")
 
 # The rule behind each difference corrected mode shows against the legacy switch.
 RULES = {
@@ -102,9 +103,35 @@ def _step_minutes(step: dict, settings: dict, product_type: str, labeling: str, 
     raise MissingSetting(f"{step['name']} minutes are not set.")
 
 
+def crew_pace(settings: dict, method: str, crew: str, steps: list[dict]) -> tuple[float | None, set[str]]:
+    """The experienced crew's pace (a fraction of the table minutes) and the steps it applies to, or (None, empty)
+    for the learning crew, whose minutes are the table's own."""
+    if crew not in CREWS:
+        raise MissingSetting(f"Unknown crew {crew!r}.")
+    if crew == "learning":
+        return None, set()
+    percent = value(settings, "experienced_crew_percent")
+    if percent is None or not 0 < percent <= 100:
+        raise MissingSetting("Experienced crew pace must be more than 0 % and at most 100 %.")
+    ids = set((value(settings, "experienced_crew_steps") or {}).get(method) or [])
+    known = {step["id"] for step in steps}
+    unknown = sorted(ids - known)
+    if unknown:
+        raise MissingSetting(f"Steps with a learning cushion names a step the method table does not have: "
+                             f"{', '.join(unknown)}.")
+    return percent / 100, ids
+
+
 def compute_lines(drivers: dict[str, float], steps: list[dict], *, settings: dict, method: str, product_type: str,
-                  labeling: str, cutting: str, allowance: float, legacy: bool) -> list[dict]:
-    """Every labor line: count × minutes per occurrence × (1 + allowance). ``allowance`` is a fraction."""
+                  labeling: str, cutting: str, allowance: float, legacy: bool, crew: str = "learning",
+                  job_units: float = 1) -> list[dict]:
+    """Every labor line: count × minutes per occurrence × (1 + allowance). ``allowance`` is a fraction.
+
+    An experienced crew works the steps that carry the learning cushion at its pace (count × minutes × pace).
+    Engineering is done once per job: its lines are the job's minutes divided by the units in the job."""
+    if job_units is None or job_units < 1:
+        raise MissingSetting("Units in this job must be 1 or more.")
+    pace, paced = crew_pace(settings, method, crew, steps)
     area_map = value(settings, "area_map")[method]
     lines: list[dict] = []
     for step in steps:
@@ -126,8 +153,16 @@ def compute_lines(drivers: dict[str, float], steps: list[dict], *, settings: dic
             if driver not in drivers:
                 raise MissingSetting(f"{step['name']}: no driver {driver!r}.")
             mpo = _step_minutes(step, settings, product_type, labeling, cutting)
-            line.update(kind="per_driver", driver=driver, count=float(drivers[driver]), minutes_per_occurrence=mpo,
-                        standard_minutes=float(drivers[driver]) * mpo)
+            std = float(drivers[driver]) * mpo
+            line.update(kind="per_driver", driver=driver, count=float(drivers[driver]), minutes_per_occurrence=mpo)
+            if pace is not None and step["id"] in paced:
+                line["crew_percent"] = pace * 100
+                std = std * pace
+            if stage == "engineering":
+                line["one_time"] = True
+                line["job_standard_minutes"] = std
+                std = std / job_units
+            line["standard_minutes"] = std
             line["minutes"] = line["standard_minutes"] * (1 + allowance)
         lines.append(line)
 
@@ -153,6 +188,9 @@ def compute_lines(drivers: dict[str, float], steps: list[dict], *, settings: dic
             line["minutes"] = line["standard_minutes"] * (1 + allowance)
     for line in lines:
         line["hours"] = line["minutes"] / 60
+        if line["stage"] == "engineering":
+            line["one_time"] = True
+            line["job_minutes"] = line["minutes"] * job_units
     return lines
 
 
@@ -273,7 +311,7 @@ def ramp_table(target_percent: float, weeks: int, legacy: bool = False) -> list[
 def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: float, plan_year: int,
               labeling: str, cutting: str, headcount: dict | None = None, estimated_elevations: float | None = None,
               estimated_jumpers: float | None = None, legacy: bool | None = None,
-              compare_legacy: bool = True) -> dict:
+              compare_legacy: bool = True, crew: str = "learning", job_units: float = 1) -> dict:
     """One whole run. Raises MissingSetting naming any blank required value."""
     headcount = headcount or {}
     names = value(settings, "product_types")
@@ -313,7 +351,8 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
                                                  + ", ".join(shipped) + "."})
     drivers = {k: d.value for k, d in counted.drivers.items()}
     lines = compute_lines(drivers, steps, settings=settings, method=method, product_type=product_type,
-                          labeling=labeling, cutting=cutting, allowance=allowance_percent / 100, legacy=legacy)
+                          labeling=labeling, cutting=cutting, allowance=allowance_percent / 100, legacy=legacy,
+                          crew=crew, job_units=job_units)
     rates = value(settings, "rates")
     total_minutes = sum(line["minutes"] for line in lines)
     for line in lines:
@@ -334,7 +373,9 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
         "mode": "legacy" if legacy else "corrected", "method": method, "product_type": product_type,
         "product_type_name": names.get(product_type, product_type),
         "demand": demand, "plan_year": plan_year, "labeling": labeling, "cutting": cutting,
-        "allowance_percent": allowance_percent,
+        "allowance_percent": allowance_percent, "crew": crew, "job_units": job_units,
+        "crew_percent": value(settings, "experienced_crew_percent") if crew == "experienced" else None,
+        "engineering_job_minutes": sum(line["job_minutes"] for line in lines if line["stage"] == "engineering"),
         "drivers": {k: {"value": d.value, "source": d.source, "note": d.note} for k, d in counted.drivers.items()},
         "lines": lines, "minutes_by_stage": by_stage, "areas": areas, "limit_area": limit, "ramp": ramp,
         "ramp_settings": {"target_percent": value(settings, "target_efficiency_percent"),
@@ -348,7 +389,7 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
         result["legacy_differences"] = differences_from_legacy(
             result, rows, settings, product_type=product_type, demand=demand, plan_year=plan_year, labeling=labeling,
             cutting=cutting, headcount=headcount, estimated_elevations=estimated_elevations,
-            estimated_jumpers=estimated_jumpers)
+            estimated_jumpers=estimated_jumpers, crew=crew, job_units=job_units)
     return result
 
 

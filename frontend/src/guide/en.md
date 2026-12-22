@@ -35,6 +35,26 @@ Expect formboard area minutes: 78.705
 Expect panel area minutes: 57.6591
 ```
 
+## The crew and the units in a job
+
+The table minutes are set for a crew still learning the work. When the crew is experienced, pick Experienced: the per-wire handling steps (kit and cut, trim, fit and crimp, lacing and the buzz test on formboard; trim, fit and crimp and the buzz test on point-to-point) take (table minutes) × (experienced crew pace ÷ 100), 33 % by default. Every other line keeps its minutes, and the allowance, target efficiency and ramp-up still apply once each.
+
+Engineering is done once per job: its lines show (job minutes) ÷ (units in this job), marked "once per job", and the math shows the whole job's minutes. With one unit, that unit carries all of it.
+
+```example
+Wire list: example
+Method: formboard
+Demand: 4
+Plan year: 2027
+People per area: 1
+Estimated elevations: 2
+Crew: experienced
+Units in this job: 4
+Expect minutes per unit: 133.3091
+Expect engineering minutes: 22.1576
+Expect formboard area minutes: 54.9195
+```
+
 ## Capacity and the limiting area
 
 An area's hours per unit are (minutes ÷ 60) ÷ (target efficiency ÷ 100); Engineering works at full efficiency. Units a week are ((people) × (hours per person-week)) ÷ (hours per unit), and the area with the fewest is the limit. People needed are ((demand) × (hours per unit)) ÷ (hours per person-week), rounded up to a tenth. Hours per person-week default to Mexico's legal maximum for the plan year (48 in 2026, falling by 2 each year to 40 in 2030).

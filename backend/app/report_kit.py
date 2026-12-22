@@ -295,6 +295,7 @@ class _Draw:
     def runs(self, parts: list[dict], size: float, name_style: str, base: str, strong: str, line_h: float):
         """Write a formula line: names (or numbers) heavier, the rest lighter, wrapping inside the margins."""
         pdf = self.pdf
+        self.room(line_h)
         # Break only at spaces: a run of characters with no space between them (a word, a number with its brackets,
         # a closing ")") stays on one line, so no word is split and no bracket is left alone at a line's start.
         units: list[list[tuple[str, bool]]] = [[]]
@@ -324,6 +325,7 @@ class _Draw:
                 space = pdf.get_string_width(" ")
             if pdf.get_x() + space + width > right and pdf.get_x() > pdf.l_margin + 0.5:
                 pdf.ln(line_h)
+                self.room(line_h)  # a long formula that reaches the page's foot goes on at the next page's top
             elif i and pdf.get_x() > pdf.l_margin + 0.5:
                 style(unit[0][1])
                 pdf.write(line_h, " ")
@@ -715,7 +717,7 @@ class _Draw:
         for f in step.formulas:
             self.room(10)
             pdf.set_x(pdf.l_margin + 3)
-            fy = pdf.get_y()
+            fy, page = pdf.get_y(), pdf.page
             old = pdf.l_margin
             pdf.set_left_margin(old + 3)
             self.runs(f["formula"], 9, "B", MUTED, INK, 4.2)
@@ -726,7 +728,7 @@ class _Draw:
             pdf.set_left_margin(old)
             pdf.set_draw_color(*rgb(CHART_GRID))
             pdf.set_line_width(0.6)
-            pdf.line(old + 0.8, fy + 0.6, old + 0.8, pdf.get_y() - 0.6)
+            pdf.line(old + 0.8, (fy if pdf.page == page else pdf.t_margin) + 0.6, old + 0.8, pdf.get_y() - 0.6)
             pdf.set_line_width(0.25)
             pdf.ln(1.2)
 

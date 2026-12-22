@@ -109,3 +109,20 @@ def test_every_numbers_line_checks_by_hand_to_the_last_digit(method, legacy, cur
             assert mathview.show_number(by_hand, f.decimals) == shown, (f.label, line)
             checked += 1
     assert checked > 60
+
+
+@pytest.mark.parametrize("method,crew,units", list(itertools.product(["formboard", "point_to_point"],
+                                                                      ["learning", "experienced"], [1, 3])))
+def test_the_crew_and_the_units_in_a_job_land_too(method, crew, units):
+    s = seed_settings()
+    s["method_by_product"]["value"]["standard"] = method
+    r = calculate(parse_text(EXAMPLE.read_text()), s, product_type="standard", demand=4, plan_year=2027,
+                  labeling="customer_file", cutting="manual", headcount=PEOPLE, estimated_elevations=2, crew=crew,
+                  job_units=units)
+    b = mathview.build(r, "en", "us", True)
+    formulas = [f for st in b.steps for f in st["formulas"]]
+    assert all(f.computed == pytest.approx(f.exact, rel=1e-9, abs=1e-9) for f in formulas)
+    job = next(f for f in formulas if f.code == "job_min_eng")
+    assert job.exact == pytest.approx(r["engineering_job_minutes"])
+    paced = [f for f in formulas if "Experienced crew pace" in mathview.as_text(f.parts("en")["formula"])]
+    assert bool(paced) == (crew == "experienced")
