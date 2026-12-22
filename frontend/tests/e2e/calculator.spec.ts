@@ -58,6 +58,7 @@ test('a new person meets the sample with its note, and any change makes it their
   await expect(page.getByTestId('sample-note')).toContainText('Based on a published industry study of control cabinet manufacturing')
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(page.getByTestId('guide-hint')).toContainText('sample wire list')
+  await expect(page.getByTestId('answer-product')).toHaveText('For: Control cabinet, model CC-500 · Made-up product for the published sample cabinet')
 
   await page.getByLabel('Demand, units a week').fill('2')
   await expect(page.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
@@ -88,6 +89,7 @@ test('the guide\'s first worked example, typed into the page, gives the guide\'s
   await typeTheGuideExample(page)
   await expect(page.getByTestId('answer-value')).toHaveText('29.81')
   await expect(page.getByTestId('answer-second')).toHaveText('Limited by Formboard area: 0.2 people needed there for 4 units a week.')
+  await expect(page.getByTestId('answer-product')).toHaveText('The run names no panel or product')
   await expect(page.getByTestId('areas').locator('tr[data-area="Engineering"] [data-col="units-week"]')).toHaveText('31.14')
   await expect(page.locator('[data-fact="wire"]')).toContainText('25.85')
   await expect(page.locator('[data-fact="ties"]')).toContainText('69')

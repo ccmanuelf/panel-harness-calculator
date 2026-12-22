@@ -260,6 +260,21 @@ def test_a_run_takes_the_crew_and_the_units_in_the_job(server):
     assert status == 422
 
 
+def test_a_run_names_the_panel_or_product_it_is_for(server):
+    """The panel or product and its description are trimmed, saved with the result and the inputs, and never change a
+    number; a second line or too many characters stop the run with the field's name."""
+    status, plain = call(server, "POST", "/api/runs", run_body())
+    status, view = call(server, "POST", "/api/runs", run_body(product="  Cabinet CC-7 ", description="Pump skid"))
+    assert status == 201
+    assert view["result"]["product"] == "Cabinet CC-7" and view["result"]["description"] == "Pump skid"
+    assert view["inputs"]["product"] == "  Cabinet CC-7 " and view["result"]["total_minutes"] == plain["result"]["total_minutes"]
+    assert plain["result"]["product"] == "" and plain["result"]["description"] == ""
+    status, body = call(server, "POST", "/api/runs", run_body(product="Line one\nline two"))
+    assert status == 422 and "product" in str(body)
+    status, body = call(server, "POST", "/api/runs", run_body(description="x" * 241))
+    assert status == 422 and "description" in str(body)
+
+
 def test_team_mode_needs_a_first_admin(server):
     status, body = call(server, "POST", "/api/mode", {"mode": "team"})
     assert status == 422

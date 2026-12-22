@@ -135,6 +135,8 @@ export interface Result {
   ignored_rows: { row: number, to_row?: number, reason: string }[]
   legacy_differences: { item: string, legacy: unknown, corrected: unknown, rule: string }[]
   defaults_used: DefaultUsed[]
+  product?: string
+  description?: string
 }
 
 export interface FormulaPart { type: 'text' | 'name' | 'number', text: string }
@@ -178,6 +180,8 @@ export type LastInputs = Partial<RunInputs>
 
 export interface RunInputs {
   name: string
+  product: string
+  description: string
   product_type: string | null
   demand: number | null
   plan_year: number | null

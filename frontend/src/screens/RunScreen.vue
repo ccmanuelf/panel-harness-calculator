@@ -62,7 +62,7 @@ const defaultIs = (value: unknown) => t('run.defaultIs', { value })
 const listPlaceholder = computed(() => fields.value.listUnit === 'm' ? t('run.listExampleM') : t('run.listExampleFt'))
 
 function loadSampleInto() {
-  fields.value = { ...blankFields('ft'), name: t('sample.name'), pasted: sampleList }
+  fields.value = { ...blankFields('ft'), name: t('sample.name'), product: t('sample.product'), description: t('sample.description'), pasted: sampleList }
   changes.value = []
   sample.value = true
 }
@@ -261,7 +261,7 @@ function restore(saved: ReturnType<typeof snapshot>) {
 }
 const isEmpty = computed(() => {
   const f = fields.value
-  return !hasList(f) && !f.name && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
+  return !hasList(f) && !f.name && !f.product && !f.description && !f.productType && !f.demand && !f.planYear && !f.elevations && !f.jumpers
     && !f.labeling && !f.cutting && !f.crew && !f.jobUnits && !Object.values(f.headcount).some(v => v.trim()) && !changes.value.length
 })
 
@@ -415,6 +415,14 @@ function dropFile() {
             <div class="f wide">
               <label for="run-name">{{ t('run.name') }}</label>
               <input id="run-name" v-model="fields.name" maxlength="200" :placeholder="t('run.nameHint')" @input="edited">
+            </div>
+            <div class="f wide">
+              <label for="run-what">{{ t('run.what') }}</label>
+              <input id="run-what" v-model="fields.product" maxlength="120" :placeholder="t('run.whatHint')" @input="edited">
+            </div>
+            <div class="f wide">
+              <label for="run-description">{{ t('run.description') }}</label>
+              <input id="run-description" v-model="fields.description" maxlength="240" @input="edited">
             </div>
             <div class="f span-narrow">
               <label for="run-product">{{ t('run.productType') }}</label>

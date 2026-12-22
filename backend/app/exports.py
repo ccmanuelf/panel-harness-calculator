@@ -43,6 +43,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "standalone": "Each section stands alone: its question, the conditions it used, its answer and its own math.",
         "standalone_xlsx": "Each sheet stands alone: its question, conditions, answer, chart and live math.",
         "footer": "Panel harness calculator · By Manuel Campos · Page {n}",
+        "product": "Panel or product", "for": "For: {product}", "no_product": "The run names no panel or product",
         "meta": "{result} · Saved by {by}, {at} · Settings version {version} · {units}",
         "meta_solo": "{result} · Run on this computer, {at} · Settings version {version} · {units}",
         "solo_by": "Run on this computer",
@@ -154,6 +155,8 @@ WORDS: dict[str, dict[str, Any]] = {
                       "cálculo.",
         "standalone_xlsx": "Cada hoja se sostiene sola: su pregunta, condiciones, respuesta, gráfica y cálculo vivo.",
         "footer": "Calculadora de arneses de tablero · Por Manuel Campos · Página {n}",
+        "product": "Tablero o producto", "for": "Para: {product}",
+        "no_product": "La corrida no nombra tablero ni producto",
         "meta": "{result} · Guardado por {by}, {at} · Versión de ajustes {version} · {units}",
         "meta_solo": "{result} · calculado en esta computadora, {at} · Versión de ajustes {version} · {units}",
         "solo_by": "calculado en esta computadora",
@@ -478,6 +481,14 @@ def product_name(r: dict, lang: str) -> str:
     return PRODUCTS_ES.get(name, name) if lang == "es" else name
 
 
+def subject(r: dict, lang: str) -> str:
+    """What the numbers are for, as the run names it: the panel or product and its description, or a line saying the
+    run names none."""
+    x = WORDS[lang]
+    named = " · ".join(p for p in (r.get("product") or "", r.get("description") or "") if p)
+    return x["for"].format(product=named) if named else x["no_product"]
+
+
 def solo(view: dict) -> bool:
     """Solo mode has no accounts: the run was made by whoever uses this computer, so the reports say that."""
     return view.get("created_by") == SOLO.name
@@ -486,7 +497,8 @@ def solo(view: dict) -> bool:
 def header(view: dict, lang: str, tz: str | None = None) -> list[tuple[str, str]]:
     x = WORDS[lang]
     changes = "; ".join(d["name"] for d in view.get("differs_from_default", []) if d.get("one_run")) or x["none"]
-    return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["settings"], str(view["settings_version"])),
+    return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["product"], subject(view["result"], lang)),
+            (x["settings"], str(view["settings_version"])),
             (x["changes"], changes), (x["by"], x["solo_by"] if solo(view) else view["created_by"]),
             (x["at"], local_time(view["created_at"], tz))]
 
@@ -848,7 +860,8 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     appendix = [K.Table(t.title, t.columns, [[_text(c) for c in row] for row in t.rows], t.widths,
                         {i for i, c in enumerate(t.rows[0]) if isinstance(c, (Num, int, float))} if t.rows else set())
                 for t in tables(view, units, lang, with_costs)]
-    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix)
+    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix,
+                    subject=subject(r, lang), product=r.get("product") or "")
 
 
 def to_pdf(view: dict, units: str, lang: str, with_costs: bool, tz: str | None = None) -> bytes:
@@ -978,7 +991,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         ws = sheets[section.key]
         for col, width in widths.items():
             ws.column_dimensions[col].width = width
-        typed(ws, 1, 1, f'{x["section_of"].format(n=n, total=total)} · {x["app"]} · {layout.title}').font = muted
+        typed(ws, 1, 1, f'{x["section_of"].format(n=n, total=total)} · {x["app"]} · {layout.title}'
+              + (f' · {layout.product}' if layout.product else '')).font = muted
         ws.cell(2, 1, section.title).font = title_font
         q = typed(ws, 3, 1, section.question)
         q.font, q.alignment = Font(name=sans, size=12, color=K.INK), wrap
@@ -1100,6 +1114,7 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
     ws.cell(1, 1, x["app"]).font = Font(name=display, bold=True, size=20, color=K.INK)
     typed(ws, 2, 1, layout.title).font = Font(name=display, bold=True, size=14, color=K.INK)
     typed(ws, 3, 1, layout.meta).font = muted
+    typed(ws, 4, 1, layout.subject).font = Font(name=sans, bold=True, size=11, color=K.INK)
     ws.cell(5, 1, x["answers"]).font = heading
     header_row(ws, 6, [x["answer"], x["value"], x["unit"], x["detail"], x["go_to_sheet"]])
     row = 6

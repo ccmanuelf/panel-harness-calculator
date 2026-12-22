@@ -104,7 +104,10 @@
     "clearQuestion": "Clear every field?",
     "keepEditing": "Keep editing",
     "cleared": "Your inputs were cleared.",
-    "undoClear": "Undo clearing"
+    "undoClear": "Undo clearing",
+    "what": "Panel or product",
+    "whatHint": "What the numbers are for",
+    "description": "Description"
   },
   "answer": {
     "label": "Units a week, at the limiting area",
@@ -113,7 +116,9 @@
     "second": "Limited by {area}: {people} there for {demand}.",
     "people": "{n} person needed | {n} people needed",
     "demand": "{n} unit a week | {n} units a week",
-    "meter": "Demand {demand} against a capacity of {capacity} a week"
+    "meter": "Demand {demand} against a capacity of {capacity} a week",
+    "for": "For: {product}",
+    "noProduct": "The run names no panel or product"
   },
   "side": {
     "title": "Areas",
@@ -130,7 +135,9 @@
   },
   "sample": {
     "name": "Sample control cabinet",
-    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires; the devices, gauges, lengths and terminals are made up."
+    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires; the devices, gauges, lengths and terminals are made up.",
+    "product": "Control cabinet, model CC-500",
+    "description": "Made-up product for the published sample cabinet"
   },
   "guideHint": {
     "sample": "This is a sample wire list. Change any value to make it yours, or press Start my own.",

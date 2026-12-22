@@ -247,3 +247,44 @@ def test_the_reports_name_the_crew_and_mark_engineering_once_per_job() -> None:
     job = next(f for f in hand["flags"] if f.startswith("Engineering is done once per job"))
     assert f"{view['result']['engineering_job_minutes']:.4f} min" in job and "its 3 unit(s)" in job
     assert any(f.startswith("Experienced crew: ") and "33 %" in f for f in hand["flags"])
+
+
+def _named(product: str = "Cabinet CC-7", description: str = "Pump skid") -> dict:
+    view = saved_view()
+    view["result"].update(product=product, description=description)
+    return view
+
+
+def test_every_report_names_the_panel_or_product_it_is_for() -> None:
+    view = _named()
+    text = " ".join(pdf_text(export("pdf", view=view)).split())
+    assert "For: Cabinet CC-7 · Pump skid" in text
+    assert "Example order 1 · Cabinet CC-7" in text  # each section's footer
+    assert "Para: Cabinet CC-7 · Pump skid" in " ".join(pdf_text(export("pdf", lang="es", view=view)).split())
+    rows = export("csv", view=view).decode().splitlines()
+    assert rows[1] == "Panel or product,For: Cabinet CC-7 · Pump skid"
+    book = load_workbook(io.BytesIO(export("xlsx", view=view)))
+    assert book["Summary"]["A4"].value == "For: Cabinet CC-7 · Pump skid"
+    assert book.worksheets[1]["A1"].value.endswith("· Example order 1 · Cabinet CC-7")
+    assert exports.handoff({**view, "created_at": view["created_at"]}) == exports.handoff(saved_view())
+
+
+def test_a_run_with_no_product_says_so() -> None:
+    view = _named("", "")
+    assert "The run names no panel or product" in " ".join(pdf_text(export("pdf", view=view)).split())
+    book = load_workbook(io.BytesIO(export("xlsx", view=view)))
+    assert book["Summary"]["A4"].value == "The run names no panel or product"
+    assert book.worksheets[1]["A1"].value.endswith("· Example order 1")
+
+
+def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
+    from app import report_kit
+    view = _named("P" * 120, "D " * 120)
+    layout = exports.pdf_report(view, "en", "us", True)
+    draw = report_kit._Draw(layout)
+    label = draw.fit("Section 1 of 4 · Capacity · Example order 1 · " + "P" * 120)
+    assert label.endswith("…")
+    draw.pdf.set_font("Sans", "", 8)
+    assert draw.pdf.get_string_width(label) <= draw.pdf.epw / 2
+    text = pdf_text(export("pdf", view=view))
+    assert text.count("What this report answers") == 1 and "Section 1 of 4" in text

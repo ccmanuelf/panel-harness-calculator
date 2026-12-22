@@ -36,10 +36,16 @@ Headcount = Annotated[float, Field(ge=0, le=10_000, allow_inf_nan=False)]
 AreaName = Annotated[str, Field(max_length=100)]
 
 
+ONE_LINE = r"^[^\x00-\x1f\x7f]*$"  # one line of text: a line break would break the PDF footer and sheet headings
+
+
 class RunIn(BaseModel):
     """One run's inputs. Only the wire list is required: a blank field takes its default from the run defaults (and
     the plan year from today's date), and the result lists every value that came from a default."""
     name: str = Field(default="", max_length=200)
+    # What the numbers are for (the owner, Dec 22): optional, never calculated with, named on the answer and exports.
+    product: str = Field(default="", max_length=120, pattern=ONE_LINE)
+    description: str = Field(default="", max_length=240, pattern=ONE_LINE)
     product_type: str | None = Field(default=None, max_length=100)
     demand: float | None = Field(default=None, gt=0, le=1_000_000, allow_inf_nan=False)
     plan_year: int | None = Field(default=None, ge=2000, le=2100)
@@ -433,6 +439,7 @@ def build_router(store: Store) -> APIRouter:
         except binascii.Error:
             raise HTTPException(422, "The uploaded file could not be read.") from None
         result["defaults_used"] = used
+        result["product"], result["description"] = body.product.strip(), body.description.strip()
         inputs = body.model_dump(exclude={"overrides"})
         inputs["wire_list"] = {"format": body.wire_list.format, "filename": body.wire_list.filename,
                                "rows": len(rows)}
