@@ -97,6 +97,8 @@ test('on the Spanish page too, a product type with no method stops the run and t
   await page.getByTestId('method-pick').locator('[data-method="formboard"]').click()
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(page.getByTestId('problems')).toHaveCount(0)
+  // The changed setting names the method in Spanish too, as the settings page does.
+  await expect(page.getByTestId('differences')).toContainText('→ Arnés en formboard')
 })
 
 test('on the Spanish page, the settings read in Spanish, the words inside their values too', async ({ page }) => {

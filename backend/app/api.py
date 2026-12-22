@@ -164,21 +164,32 @@ NAMELESS = "Untitled run"
 
 
 # Shipped wordings a later version replaced, by setting and field. A store saved before the change still holds the
-# old wording; it is shown in the current one, so the page and the reports can show it in either language. A wording
-# a PowerUser or Admin wrote is never in this list, so it stays as written.
+# old wording; it is shown in the current one, so the page and the reports can show it in either language. The list
+# holds only shipped wordings, so a wording a PowerUser or Admin wrote stays as written unless it repeats a retired one
+# word for word.
 RETIRED_WORDS = {
     "run_defaults": {"note": ["A blank field on the Run screen takes these: one unit a week, one person per area, the "
                               "first product type and the first labeling and cutting methods. The result lists every "
                               "value that came from here."]},
 }
 
+# Entries a later version added inside a setting's value: a store saved before then gets their shipped value, so the
+# setting does not read as changed for an entry nobody set (the run takes the same value as its fallback).
+GROWN_VALUES = {"run_defaults": ["crew", "job_units"]}
+
 
 def with_seed(settings: dict) -> dict:
-    """A store made before a setting was added gets that setting's shipped default, so a run never meets a gap; a
-    shipped name, unit or note a later version reworded reads in its current wording."""
+    """A store made before a setting was added gets that setting's shipped default, so a run never meets a missing
+    setting; an entry a later version added inside a value gets its shipped value; a shipped name, unit or note a
+    later version reworded reads in its current wording."""
     seed = seed_settings()
     for key, entry in seed.items():
         settings.setdefault(key, entry)
+    for key, entries in GROWN_VALUES.items():
+        value = settings.get(key, {}).get("value")
+        if isinstance(value, dict):
+            for entry in entries:
+                value.setdefault(entry, seed[key]["value"][entry])
     for key, fields in RETIRED_WORDS.items():
         for field, old in fields.items():
             if key in settings and settings[key].get(field) in old:

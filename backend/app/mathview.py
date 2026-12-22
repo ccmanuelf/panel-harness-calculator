@@ -69,7 +69,7 @@ def div(a, b): return _group("÷", (a, b))
 def round_up(t): return Term("fn", op="roundUp", terms=[_leaf(t)])
 def round_up_tenth(t): return Term("fn", op="roundUpTenth", terms=[_leaf(t)])
 def smaller(*t): return Term("fn", op="smaller", terms=[_leaf(x) for x in t])
-def to_cents(t): return Term("fn", op="toCents", terms=[_leaf(t)])  # noqa: E302
+def to_cents(t): return Term("fn", op="toCents", terms=[_leaf(t)])
 
 
 def leaf(q: Q) -> Term:
@@ -326,6 +326,7 @@ N = {
     "unit_cost": ("Cost per unit", "Costo por unidad"),
     "labor_shown": ("Labor cost per unit, as shown", "Costo de mano de obra por unidad, como se muestra"),
     "material_shown": ("Material cost per unit, as shown", "Costo de material por unidad, como se muestra"),
+    "cost_shown": ("Cost per unit, from the parts as shown", "Costo por unidad, de las partes como se muestran"),
 }
 
 DRIVERS = {
@@ -778,7 +779,8 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
                 key, other = ("labor_shown", shown[0]) if takes == 0 else ("material_shown", shown[0])
                 shown.insert(takes, b.f(key, sub(to_cents(unit_cost.result), other.result), 2, "",
                                         rounded(total - other.value, 2)))
-            b.step("cost", STEP_TITLES["shown"][i], shown, shown[-1], ref="cost_shown")
+            back = b.f("cost_shown", add(shown[0].result, shown[1].result), 2, "", total)
+            b.step("cost", STEP_TITLES["shown"][i], [*shown, back], back, ref="cost_shown")
     return b
 
 

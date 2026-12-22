@@ -12,6 +12,7 @@ import { language } from '@/i18n'
 import { useFolds } from '@/lib/folds'
 import { areaName, driverName, stageName, stepName } from '@/lib/names'
 import { lengthOf, plain, shown } from '@/lib/units'
+import { valueWord } from '@/lib/settingValueWords'
 import { leafChanges } from '@/lib/view'
 import { words } from '@/lib/words'
 
@@ -54,7 +55,8 @@ function path(name: string) {
   }
   return [words(first!), ...rest.map(part)].join(' › ')
 }
-const value = (v: unknown) => (typeof v === 'number' ? plain(v, lang.value, 6) : v === null || v === undefined ? t('settings.notSet') : typeof v === 'string' ? words(v) : JSON.stringify(v))
+// A value in the page's language when it is a shipped key or name (a method, an area, a product type).
+const value = (v: unknown) => (typeof v === 'number' ? plain(v, lang.value, 6) : v === null || v === undefined ? t('settings.notSet') : typeof v === 'string' ? valueWord(v, lang.value) : JSON.stringify(v))
 
 // Every input that took a default, with the value it took, so a default is never mistaken for a typed value.
 const defaults = computed(() => r.value.defaults_used.map((d) => {

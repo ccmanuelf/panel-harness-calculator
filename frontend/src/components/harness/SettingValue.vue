@@ -12,19 +12,20 @@ const props = defineProps<{ value: unknown, depth?: number }>()
 const { t } = useI18n()
 const depth = computed(() => props.depth ?? 0)
 
-function scalar(v: unknown): string {
+// `under` is the field a value sits in, so a catalog's part or item name stays as written.
+function scalar(v: unknown, under?: string): string {
   if (v === null || v === undefined || v === '')
     return t('settings.notSet')
   if (typeof v === 'number')
     return plain(v, language.value, 6)
   if (typeof v === 'boolean')
     return v ? t('settings.yes') : t('settings.no')
-  return valueWord(String(v), language.value)
+  return valueWord(String(v), language.value, under)
 }
 const key = (k: string) => keyWord(k, language.value)
 const isScalar = (v: unknown) => v === null || typeof v !== 'object'
 function inline(v: Record<string, unknown>): string {
-  return Object.entries(v).map(([k, x]) => `${key(k)}: ${isScalar(x) ? scalar(x) : Array.isArray(x) ? x.map(y => isScalar(y) ? scalar(y) : '…').join(', ') : Object.entries(x as object).map(([a, b]) => `${key(a)} ${isScalar(b) ? scalar(b) : '…'}`).join(', ')}`).join(' · ')
+  return Object.entries(v).map(([k, x]) => `${key(k)}: ${isScalar(x) ? scalar(x, k) : Array.isArray(x) ? x.map(y => isScalar(y) ? scalar(y, k) : '…').join(', ') : Object.entries(x as object).map(([a, b]) => `${key(a)} ${isScalar(b) ? scalar(b, a) : '…'}`).join(', ')}`).join(' · ')
 }
 </script>
 
@@ -40,7 +41,7 @@ function inline(v: Record<string, unknown>): string {
       <dt>{{ key(String(k)) }}</dt>
       <dd>
         <SettingValue v-if="depth < 3 && !isScalar(v)" :value="v" :depth="depth + 1" />
-        <template v-else>{{ isScalar(v) ? scalar(v) : '…' }}</template>
+        <template v-else>{{ isScalar(v) ? scalar(v, String(k)) : '…' }}</template>
       </dd>
     </template>
   </dl>

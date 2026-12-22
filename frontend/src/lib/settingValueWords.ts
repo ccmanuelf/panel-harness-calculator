@@ -2,7 +2,7 @@
 // driver) and the shipped keys and names it holds (product types, areas, methods, steps, stages, counts, sizes).
 // The English page keeps them as plain words (lib/words.ts). A name a PowerUser or Admin wrote, and the catalog's
 // parts, items, codes and gauges, stay as written. A test holds every key and shipped name in the seed file to a
-// Spanish word here (tests/unit/setting-value-words.test.ts).
+// Spanish word here, save those spelled the same in both languages (tests/unit/setting-value-words.test.ts).
 import { i18n } from '@/i18n'
 import { AREAS_ES, driverName, PRODUCTS_ES, stageName, STEPS_ES } from './names'
 import { words } from './words'
@@ -12,14 +12,14 @@ const FIELDS_ES: Record<string, string> = {
   product_type: 'Tipo de producto',
   demand: 'Demanda',
   headcount: 'Personas por área',
-  labeling: 'Etiquetado',
-  cutting: 'Corte',
+  labeling: 'Método de etiquetado',
+  cutting: 'Método de corte',
   crew: 'Cuadrilla',
-  job_units: 'Unidades en el trabajo',
+  job_units: 'Unidades en este trabajo',
   id: 'Clave',
   name: 'Nombre',
   stage: 'Etapa',
-  driver: 'Conteo',
+  driver: 'Se cuenta por',
   minutes: 'Minutos',
   kind: 'Tipo',
   percent: 'Porcentaje',
@@ -94,10 +94,13 @@ const STEP_IDS: Record<string, string> = {
   wire_marking: 'Wire marking',
   wiring: 'Wiring',
 }
-const SIZES_ES: Record<string, string> = { small: 'chico', medium: 'mediano', long: 'largo' }
-const UNITS_ES: Record<string, string> = { ft: 'ft', pc: 'pza', roll: 'rollo' }
-const STYLES_ES: Record<string, string> = { barrel: 'barril', stud: 'perno' }
-const KINDS_ES: Record<string, string> = { percent: 'porcentaje' }
+const SIZES_ES: Record<string, string> = { small: 'Chico', medium: 'Mediano', long: 'Largo' }
+const UNITS_ES: Record<string, string> = { ft: 'ft', pc: 'pz', roll: 'Rollo' }
+const STYLES_ES: Record<string, string> = { barrel: 'Barril', stud: 'Perno' }
+const KINDS_ES: Record<string, string> = { percent: 'Porcentaje' }
+// The catalog's own fields: a part, item, code, gauge or wire range stays as written, even when it matches a name.
+const CATALOG = new Set(['part', 'item', 'code', 'gauge', 'wire_range'])
+const capital = (text: string | null) => (text === null ? null : text.charAt(0).toUpperCase() + text.slice(1))
 // A table line whose minutes come from another setting names that setting.
 const SETTING_REFS: Record<string, string> = {
   labeling: 'labeling_methods',
@@ -134,11 +137,13 @@ export function keyWord(key: string, lang: string): string {
   return FIELDS_ES[key] ?? shipped(key) ?? words(key)
 }
 
-/** A text inside a setting's value. */
-export function valueWord(text: string, lang: string): string {
+/** A text inside a setting's value, under the field `under` when it sits in a table row. */
+export function valueWord(text: string, lang: string, under?: string): string {
+  if (under && CATALOG.has(under))
+    return text
   if (lang !== 'es')
     return words(text)
   return shipped(text) ?? (DRIVERS.includes(text) ? driverName(text, 'es') : null) ?? UNITS_ES[text] ?? STYLES_ES[text]
     ?? KINDS_ES[text] ?? (SETTING_REFS[text] ? t(`words.setting.${SETTING_REFS[text]}.name`) : null)
-    ?? t(`result.curve.${text}`) ?? t(`source.${text}`) ?? words(text)
+    ?? capital(t(`result.curve.${text}`)) ?? capital(t(`source.${text}`)) ?? words(text)
 }

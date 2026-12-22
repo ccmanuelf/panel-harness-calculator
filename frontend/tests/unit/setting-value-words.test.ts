@@ -5,8 +5,9 @@ import { describe, expect, it } from 'vitest'
 import { keyWord, valueWord } from '@/lib/settingValueWords'
 import { words } from '@/lib/words'
 
-// Every field name and shipped key or name inside the seed file's values reads in Spanish on the Spanish page; the
-// catalog's parts, items, codes and gauges, and the years, stay as written, and the English page is unchanged.
+// Every field name and shipped key or name inside the seed file's values reads in Spanish on the Spanish page, save
+// those spelled the same in both languages (SAME); the catalog's parts, items, codes and gauges, and the years, stay
+// as written, and the English page is unchanged.
 const seed = JSON.parse(readFileSync(fileURLToPath(new URL('../../../backend/app/seed/defaults.json', import.meta.url)), 'utf8')).settings
 const CATALOG = new Set(['part', 'item', 'code', 'gauge', 'wire_range'])
 const SAME = new Set(['ft', 'manual', 'Manual', 'base'])  // the same word in Spanish
@@ -53,5 +54,9 @@ describe('the words inside a setting\'s value', () => {
     expect(valueWord('swing_door', 'es')).toBe('Puerta abatible')
     expect(valueWord('Engineering', 'es')).toBe('Ingeniería')
     expect(valueWord('kit_cut', 'es')).toBe('Kit y corte a medida')
+    // A catalog's item or part keeps its name even when it matches a shipped step or product name.
+    expect(valueWord('Film', 'es', 'item')).toBe('Film')
+    expect(valueWord('Other', 'es', 'part')).toBe('Other')
+    expect(valueWord('Film', 'es', 'name')).toBe('Película')
   })
 })

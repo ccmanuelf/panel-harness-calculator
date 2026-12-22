@@ -353,6 +353,7 @@ def test_the_cost_math_ends_on_the_parts_the_answer_shows() -> None:
     layout = exports.pdf_report(view, "en", "us", True)
     cost = next(s for s in layout.sections if s.key == "cost")
     last = mathview.steps(view["result"], "en", "us", True)[-1]
-    assert [f["code"] for f in last["formulas"]] == ["labor_shown", "material_shown"]
-    shown = [mathview.show_number(f["value"], 2) for f in last["formulas"]]
+    assert [f["code"] for f in last["formulas"]] == ["labor_shown", "material_shown", "cost_shown"]
+    shown = [mathview.show_number(f["value"], 2) for f in last["formulas"][:2]]
+    assert last["result"] == cost.answer.value
     assert cost.answer.lines[0] == f"Labor {float(shown[0]):.2f}; material {float(shown[1]):.2f}."
