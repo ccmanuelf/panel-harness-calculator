@@ -3,7 +3,7 @@
 The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
 finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
 exact words. No private values live here. Follows the calculator conventions note v1.3 (docs/CONVENTIONS.md). Updated
-Dec 22, 2026.
+Dec 23, 2026.
 
 ## Method and values
 
@@ -121,6 +121,14 @@ His check on his own database found four gaps that a fresh database hides or the
    hand-off JSON stays English with its own file name.
 3. A fresh database still gives no answer until a method is picked per product type (decision 1); the page names the
    product type, shows a PowerUser or Admin the pick right there and tells anyone else to ask one.
+
+## Settled Dec 23 (the owner's recheck and his footer feedback)
+
+1. The footer names the author and the industry and nothing more: "Made by Manuel Campos for the manufacturing
+   industry", on the page and on every PDF page. The font and icon licences stay in the README's credits and the
+   licence files.
+2. On the Spanish page, a percent work line reads as the reports print it ("% de Ensamble"), and a setting's edit box
+   shows a shipped note in Spanish; saved unchanged, the note stays as shipped.
 
 ## Open, not faults yet
 

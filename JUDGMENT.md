@@ -2,6 +2,14 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-23 — Two Spanish-page gaps the recheck found** (pull request `claude/recheck-fixes`)
+  - Produced: the Dec 23 sweep fixes, which left two words of the page in English: the work lines table's
+    "Percent" on its three percent lines (the reports print "% de Ensamble"), and the note in the edit box of
+    "Defaults for a run" (the setting above it reads in Spanish).
+  - Wrong: the Spanish page is meant to read in Spanish throughout (`docs/SETTLED.md`, Dec 22, the face, item 3).
+  - Caught by: the owner's recheck of all four calculators on his Mac.
+  - Decision: settled by the agent: the table names the stages as the reports do, in both languages; the edit box
+    shows the note as the page reads it and saves a shipped note unchanged; each with a test.
 - **2026-12-17 — Let a configurator save the method tables, and kept the PDF from failing on them** (the build
   pull request)
   - Produced: a settings check that compared every row of a table with its first row, and a PDF export that put

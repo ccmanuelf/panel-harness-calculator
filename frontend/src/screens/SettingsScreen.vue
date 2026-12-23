@@ -31,10 +31,16 @@ async function loadVersions() {
 onMounted(loadVersions)
 watch(() => props.answer.version.id, loadVersions)
 
+// The note box shows the note as the page reads it: a shipped note in the page's language. Left as shown, the save
+// sends the note as stored, so a Spanish save does not turn a shipped English note into a note of its own.
 function edit(key: string) {
   const s = props.answer.settings[key]!
   editing.value = key
-  draft.value = { text: JSON.stringify(s.value, null, 2), note: s.note ?? '', why: '' }
+  draft.value = { text: JSON.stringify(s.value, null, 2), note: settingNote(key, s), why: '' }
+}
+const noteToSave = (key: string) => {
+  const s = props.answer.settings[key]!
+  return draft.value.note === settingNote(key, s) ? s.note ?? '' : draft.value.note
 }
 
 async function save(key: string) {
@@ -48,7 +54,7 @@ async function save(key: string) {
   }
   saving.value = true
   try {
-    const answer = await api.saveSettings({ [key]: { value, note: draft.value.note } }, draft.value.why, language.value)
+    const answer = await api.saveSettings({ [key]: { value, note: noteToSave(key) } }, draft.value.why, language.value)
     toast.success(t('settings.saved', { id: answer.version }))
     editing.value = null
     emit('saved')

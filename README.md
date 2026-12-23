@@ -190,6 +190,12 @@ uv pip compile requirements.in --python-version 3.13 --exclude-newer "$CUTOFF" -
 uv pip compile requirements-dev.in --python-version 3.13 --exclude-newer "$CUTOFF" -o requirements-dev.txt
 ```
 
+## Credits
+
+- Fonts: Archivo and Source Sans 3, SIL Open Font License 1.1. Their licence texts are in `backend/app/fonts/`.
+- Icons: Tabler Icons, MIT License (`backend/app/icons/Tabler-LICENSE.txt`), and Phosphor Icons, MIT License, the
+  fallback set for an icon Tabler lacks (the `@phosphor-icons/vue` package).
+
 ## Licence
 
 MIT, copyright Manuel Campos. See [`LICENSE`](LICENSE).

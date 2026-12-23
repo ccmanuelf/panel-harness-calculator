@@ -62,6 +62,7 @@ export interface Line {
   source: string
   kind: string
   driver: string
+  base?: string[]
   count: number
   minutes_per_occurrence: number
   standard_minutes: number
