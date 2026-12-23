@@ -64,7 +64,8 @@ Given anyone opening the app, Reader included, then it opens on "This week", whi
 this week?". Given a Creator, PowerUser or Admin, when they enter the job's wire list, the units this week and the
 people in each shop area, then the answer is the planner's for the same order: the units a week at the limiting area,
 then yes with the units to spare or no with the units short. The full planner is the next tab, and "Open the full
-planner" opens it with the order filled in. A Reader sees a note and a way to saved results instead of the inputs.
+planner" opens it with the order filled in. The sample opens with its week typed in (1 unit, 3 people in each shop
+area). A Reader sees a note and a way to saved results instead of the inputs.
 
 ## Expectations
 
@@ -127,7 +128,7 @@ time for the same inputs and settings version.
 | AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
 | AC20 | 【M】 (Dec 22) The app shows its own mark, a multi-pin connector with three wires gathered by a tie on a gold tile (`frontend/public/logo.svg`, with PNG copies for browsers and home screens that take no SVG icon): beside the app's name in the app bar, above the sign-in fields and as the browser tab's icon, served by the backend; no number and no export changes | e2e `shell.spec.ts` |
 | AC21 | 【M】 (Dec 22) A run takes an optional panel or product (up to 120 characters) and description (up to 240), one line each, never calculated with; the answer, the PDF's cover, the CSV and the XLSX summary name them (or say the run names none), and a named one follows the result's name on each PDF section's footer, cut to its half of the footer, and atop each XLSX section sheet; a second line or too many characters stop the run with the field's name (the page sends a pasted tab or line break as a space); the sample carries a made-up product; no number and no hand-off field changes | `test_api.py::test_a_run_names_the_panel_or_product_it_is_for`, `test_report.py` (product tests), `frontend/tests/unit/run-inputs.test.ts`, e2e `calculator.spec.ts` |
-| AC22 | 【M】 (Dec 23) The app opens on the simple first screen, "This week", for every role. One question as its heading ("Can my crew build N units this week?", or "this week's units" until a demand is typed); three inputs: the job's wire list (pasted or a file, the sample first, with its note and "Start my own wire list" / "Bring the sample back"), the units this week, and the people in each shop area, sent as that number in each people field the planner shows except Engineering's, which keeps its setting; everything else left blank, as on the planner. The request body equals the planner's for the same order and goes to the planner's live-answer route, so the simple answer equals the planner's for the same order. One answer: the units a week at the limiting area, then yes with the units to spare or no with the units short, worded as help and naming its condition (the people, Engineering at its setting, the target efficiency), with each area's units a week and hours. "See how it's figured" starts closed and lists what the run used and the planner's capacity steps with the numbers in; "Open the full planner" opens Calculate with the order filled in. A fresh install shows the planner's method stop and pick; a Reader sees a reader note and a way to saved results. English and Spanish; at 360 px nothing scrolls sideways, every tap target is at least 44 px and no text is under 14 px; no figure changes | `frontend/tests/unit/simple.test.ts` (240 generated orders: the simple screen's body equals the planner's; the fill keeps it; the stop and pick; the Reader), `backend/tests/test_simple_screen.py` (the same headline as the planner for the sample and four other orders on both methods; the guide example in both languages; the fresh-install stop), e2e `simple.spec.ts` |
+| AC22 | 【M】 (Dec 23) The app opens on the simple first screen, "This week", for every role. One question as its heading ("Can my crew build N units this week?", or "this week's units" until a demand is typed); three inputs: the job's wire list (pasted or a file, the sample first, with its note and "Start my own wire list" / "Bring the sample back"; 【M】 (Dec 23, 2026) the sample comes with its week typed in, 1 unit and 3 people in each shop area, and its note says that week is made up too; the planner's own sample stays as it is), the units this week, and the people in each shop area, sent as that number in each people field the planner shows except Engineering's, which keeps its setting; everything else left blank, as on the planner. The request body equals the planner's for the same order and goes to the planner's live-answer route, so the simple answer equals the planner's for the same order. One answer: the units a week at the limiting area, then yes with the units to spare or no with the units short, worded as help and naming its condition (the people, Engineering at its setting, the target efficiency), with each area's units a week and hours. "See how it's figured" starts closed and lists what the run used and the planner's capacity steps with the numbers in; "Open the full planner" opens Calculate with the order filled in. It holds no list or pick of anything (product type, method, labeling, cutting, plan year, crew), each a default named under "See how it's figured": a fresh install shows the planner's method stop with the server's words, and sends a PowerUser or Admin to the full planner, where the pick is; a Reader sees a reader note and a way to saved results. English and Spanish; at 360 px nothing scrolls sideways, every tap target is at least 44 px and no text is under 14 px; no figure changes | `frontend/tests/unit/simple.test.ts` (240 generated orders: the simple screen's body equals the planner's; the fill keeps it; the sample's week; the stop with no pick; the Reader), `backend/tests/test_simple_screen.py` (the same headline as the planner for the sample, the sample with its week and four other orders on both methods; the sample's week answer; the guide example in both languages; the fresh-install stop), e2e `simple.spec.ts` (the sample's answer equals the planner's after "Open the full planner") |
 
 ## Known-answer checks
 
@@ -277,13 +278,24 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   planner's own test (demand above the capacity turns its card to a warning). 【C】 The people go to each area the
   product type's method gives a line other than engineering; Engineering, like the plan year (the current year), the
   product type and the run choices, takes what a blank planner field takes, and "See how it's figured" names each. The
-  sample starts with the demand and people blank, so its body is the planner's sample. The wire list's unit is the
-  planner's select. The inputs last while the app is open, across tabs, not across a reload, which brings the sample
-  back. The method pick saved here says so in its note ("picked on the This week screen"). A Reader sees no planner
+  sample's week is in D31. The wire list's unit is the planner's select. The inputs last while the app is open,
+  across tabs, not across a reload, which brings the sample back. A Reader sees no planner
   and the planner shows a Reader no note, so the reader note is new words: what the account does, and a button to
   saved results. At exactly 360 px wide the units switch showed both in the app bar and in the tab row, and the
   Spanish app bar passed the screen's edge by 6 px; the app bar's switch now steps aside below 361 px, where the tab
   row's takes over.
+
+- D31 (Dec 23, 2026, the owner's "Yes" to "the sample comes with a week's demand and crew filled in, so it reads like
+  a real week", under his standing rule that the calculators stay open and generic, with no list or pick of anything
+  on the quick screen, only what a line leader reads from the order or already knows) On "This week" the sample comes
+  with 1 unit this week and 3 people in each shop area (`lib/simple.ts` SAMPLE_WEEK); Engineering keeps its setting.
+  They are typed values, so the planner's own sample (demand and people blank) and every figure stay as they were,
+  and "Open the full planner" carries them over as any typed order, with the planner's own-order note. The sample
+  note adds that its week is made up too; a change to the week, like a change to the list, makes the order the
+  person's own. With the shipped settings in the 2026 plan year the sample answers yes, 0.48 units a week to spare at
+  the Formboard area on formboard, and no, 0.25 short at the Panel area on point-to-point. Until a number is typed, a
+  Reader's question stays "this week's units". The method stop holds no pick: it shows the server's words and sends a
+  PowerUser or Admin to the full planner, where the pick is (the settings note a pick saves is the planner's).
 
 ## Open questions
 
@@ -302,6 +314,7 @@ Approved on 2026-12-16 by the owner's recorded approval of the spec (revision 22
 Changes after approval: D1 to D7, D9 to D12, D14 and D15 above, recorded while building; D16 to D22, recorded in
 the Dec 19 rebuild onto the shared foundation, which the owner approved on 2026-12-19; AC18, added on 2026-12-21 at
 the owner's request; D23 to D25 and AC19, added on 2026-12-22 from the plan the owner agreed on 2026-12-20 after his
-blind test (an experienced-crew setting and engineering once per job). S7, AC22 and D30, added on 2026-12-23: the simple first
+blind test (an experienced-crew setting and engineering once per job). S7, AC22, D30 and D31, added on 2026-12-23: the simple first
 screen, which the owner approved that day for all four calculators ("Looks perfect!!!", "Yes, go with these.", "Yes,
-for every role") and for this one with the job's wire list as its first input ("Wire list").
+for every role") and for this one with the job's wire list as its first input ("Wire list"), with the sample's week
+filled in ("Yes", D31).

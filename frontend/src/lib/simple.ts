@@ -25,7 +25,7 @@ export interface SimpleOrder {
   demand: string
   /** People in each shop area, as typed; blank takes the run default. */
   people: string
-  /** The sample wire list, untouched. */
+  /** The sample order (its wire list and its week), untouched. */
   sample: boolean
 }
 
@@ -36,9 +36,16 @@ export function blankOrder(listUnit: 'ft' | 'm'): SimpleOrder {
   return { pasted: '', file: null, listUnit, demand: '', people: '', sample: false }
 }
 
+/**
+ * The sample's week on this screen (the owner, Dec 23: "Yes" to a sample that comes with a week's demand and crew
+ * filled in, so it reads like a real week): one unit, three people in each shop area. They are typed values, as a
+ * person would type them, so the planner's own sample (demand and people blank) stays as it is.
+ */
+export const SAMPLE_WEEK = { demand: '1', people: '3' } as const
+
 export function sampleOrder(list: string): SimpleOrder {
   // The sample list's route lengths are in feet, whatever the units switch says (as on the planner).
-  return { pasted: list, file: null, listUnit: 'ft', demand: '', people: '', sample: true }
+  return { pasted: list, file: null, listUnit: 'ft', demand: SAMPLE_WEEK.demand, people: SAMPLE_WEEK.people, sample: true }
 }
 
 export const hasOrderList = (o: SimpleOrder) => !!(o.file?.content || o.pasted.trim())

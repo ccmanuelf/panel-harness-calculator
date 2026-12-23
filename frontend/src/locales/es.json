@@ -154,7 +154,9 @@
     "planner": "Abrir el planeador completo: material, líneas de trabajo, arranque, guardar y exportar",
     "reader": "Su cuenta consulta resultados guardados. Para hacer la pregunta de esta semana, un Creador, un Usuario avanzado o un Administrador captura el trabajo.",
     "readerOpen": "Abrir resultados guardados",
-    "methodNote": "Método para {product}: {method}, elegido en la pantalla Esta semana"
+    "pickOnPlanner": "Elíjalo en el planeador completo, que se abre con este trabajo; su elección se guarda como una nueva versión de ajustes.",
+    "plannerShort": "Abrir el planeador completo",
+    "sampleWeek": "Su semana también es inventada: {demand} unidad y {people} personas en cada área del taller. | Su semana también es inventada: {demand} unidades y {people} personas en cada área del taller."
   },
   "answer": {
     "label": "Unidades por semana, en el área que limita",

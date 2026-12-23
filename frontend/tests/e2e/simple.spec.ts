@@ -35,13 +35,17 @@ test('the app opens on the simple first screen with the sample, and its answer i
   await page.goto('/')
   await expect(page.getByRole('tab', { name: 'This week' })).toHaveAttribute('aria-selected', 'true')
   const s = screen(page)
-  await expect(s.getByTestId('simple-question')).toHaveText('Can my crew build this week\'s units?')
+  // The sample comes with a week filled in (the owner, Dec 23): one unit, three people in each shop area.
+  await expect(s.getByTestId('simple-question')).toHaveText('Can my crew build 1 unit this week?')
+  await expect(s.getByTestId('simple-demand')).toHaveValue('1')
+  await expect(s.getByTestId('simple-people')).toHaveValue('3')
   await expect(s.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
+  await expect(s.getByTestId('sample-note')).toContainText('Its week is made up too: 1 unit and 3 people in each shop area.')
   await expect(s.getByTestId('simple-start-own')).toHaveText('Start my own wire list')
   const value = await answerFor(page, '1')
-  // The sample asks one person per shop area for one unit: the answer is no, with the units short and where to look.
-  await expect(s.getByTestId('simple-verdict')).toContainText(/^No: [\d.]+ units a week short\. More people in Formboard area raise this/)
-  await expect(s.getByTestId('simple-condition')).toContainText('With 1 person in each shop area, Engineering at its setting')
+  // On formboard the sample's week holds: yes, with what is to spare, the Formboard area setting the pace.
+  await expect(s.getByTestId('simple-verdict')).toContainText(/^Yes: [\d.]+ units a week to spare\.$/)
+  await expect(s.getByTestId('simple-condition')).toContainText('With 3 people in each shop area, Engineering at its setting')
   await expect(s.getByTestId('simple-areas').locator('[data-area="Formboard area"]')).toHaveClass(/limit/)
 
   await openHow(s)
@@ -50,7 +54,13 @@ test('the app opens on the simple first screen with the sample, and its answer i
   await s.getByTestId('simple-open-planner').click()
   await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('run-form')).toBeVisible()
-  await expect(page.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
+  // The planner takes the sample's week as typed values, as any typed order: its note is the person's-own line.
+  await expect(page.getByLabel('Demand, units a week')).toHaveValue('1')
+  await expect(page.getByLabel('People, Formboard area')).toHaveValue('3')
+  await expect(page.getByLabel('People, Panel area')).toHaveValue('3')
+  await expect(page.getByLabel('People, Engineering')).toHaveValue('')
+  await expect(page.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
+  await expect(page.getByTestId('answer-second')).toContainText('for 1 unit a week.')
   await expect(page.getByTestId('answer-value')).toHaveText(value)
 })
 
@@ -93,6 +103,8 @@ test('a person\'s own wire list starts empty and asks for the list; the sample c
   await expect(s.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
   await s.getByTestId('simple-sample-back').click()
   await expect(s.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
+  await expect(s.getByTestId('simple-demand')).toHaveValue('1')
+  await expect(s.getByTestId('simple-people')).toHaveValue('3')
   await expect(s.getByTestId('answer-value')).toBeVisible()
 })
 
@@ -102,7 +114,8 @@ test('in Spanish the simple screen asks and answers in shop-floor words, as uste
   await page.goto('/')
   await expect(page.getByRole('tab', { name: 'Esta semana' })).toHaveAttribute('aria-selected', 'true')
   const s = screen(page)
-  await expect(s.getByTestId('simple-question')).toHaveText('¿Puede mi cuadrilla armar las unidades de esta semana?')
+  await expect(s.getByTestId('simple-question')).toHaveText('¿Puede mi cuadrilla armar 1 unidad esta semana?')
+  await expect(s.getByTestId('sample-note')).toContainText('Su semana también es inventada: 1 unidad y 3 personas en cada área del taller.')
   await expect(s.getByText('Personas en cada área del taller', { exact: true })).toBeVisible()
   await expect(s.getByText('Unidades esta semana', { exact: true })).toBeVisible()
   await s.getByTestId('simple-demand').fill('2')

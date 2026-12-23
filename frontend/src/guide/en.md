@@ -6,7 +6,7 @@ The calculator is built on published methods, and its results have been checked 
 
 ## This week
 
-The app opens on **This week**, for every role, with one question: "Can my crew build N units this week?" It needs three things: the job's wire list (pasted or a file; the sample comes first), the units this week, and the people in each shop area. That number goes to each shop area of the method (formboard and panel, or panel alone); Engineering keeps its setting. Everything else comes from the current settings, as a blank field does on **Calculate**, the full planner: both give the same figures.
+The app opens on **This week**, for every role, with one question: "Can my crew build N units this week?" It needs three things: the job's wire list (pasted or a file; the sample comes first, with 1 unit and 3 people), the units this week, and the people in each shop area. That number goes to each shop area (formboard and panel, or panel alone); Engineering keeps its setting. Everything else comes from the current settings, as a blank field does on **Calculate**, the full planner: both give the same figures.
 
 The answer is the units a week at the limiting area, then the units to spare or short: (units a week at the limit) − (demand). **See how it's figured** shows each step, and **Open the full planner** takes this job there. The screen uses the current year; this example uses 2027.
 

@@ -154,7 +154,9 @@
     "planner": "Open the full planner: material, work lines, ramp-up, saving and exports",
     "reader": "Your account reads saved results. To ask this week's question, a Creator, PowerUser or Admin enters the job.",
     "readerOpen": "Open saved results",
-    "methodNote": "Method for {product}: {method}, picked on the This week screen"
+    "pickOnPlanner": "Pick it on the full planner, which opens with this job; your pick is saved as a new settings version.",
+    "plannerShort": "Open the full planner",
+    "sampleWeek": "Its week is made up too: {demand} unit and {people} people in each shop area. | Its week is made up too: {demand} units and {people} people in each shop area."
   },
   "answer": {
     "label": "Units a week, at the limiting area",

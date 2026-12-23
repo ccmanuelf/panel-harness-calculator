@@ -5,7 +5,6 @@ import type { SimpleOrder } from '@/lib/simple'
 import { IconAlertTriangle, IconCircleCheck, IconChevronDown, IconFileUpload, IconGauge, IconHistory, IconInfoCircle, IconMathFunction, IconStack2 } from '@tabler/icons-vue'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { toast } from 'vue-sonner'
 import AnswerCard from '@/components/calc/AnswerCard.vue'
 import FormulaLine from '@/components/calc/FormulaLine.vue'
 import MathStep from '@/components/calc/MathStep.vue'
@@ -14,8 +13,7 @@ import { api, ApiError, readAsBase64 } from '@/api'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
 import { areaName, productNames } from '@/lib/names'
-import { methodPickSaved } from '@/lib/settingWords'
-import { blankOrder, engineeringArea, gapFormula, hasOrderList, productInEffect, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
+import { blankOrder, engineeringArea, gapFormula, hasOrderList, productInEffect, SAMPLE_WEEK, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
 import { lengthUnit, plain, shown } from '@/lib/units'
 import { pluralOf } from '@/lib/view'
 import { numberOf } from '@/lib/run'
@@ -28,7 +26,7 @@ import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 // (lib/simple.ts) to the planner's own live-answer route, and every number here is read from that answer. The full
 // planner is one tap away, filled with this order.
 const props = defineProps<{ settings: SettingsAnswer, canRun: boolean, configurator: boolean }>()
-const emit = defineEmits<{ openPlanner: [inputs: RunInputs, sample: boolean], openSaved: [], settingsChanged: [] }>()
+const emit = defineEmits<{ openPlanner: [inputs: RunInputs, sample: boolean], openSaved: [] }>()
 
 const { t, te } = useI18n()
 const s = computed(() => props.settings.settings)
@@ -39,6 +37,8 @@ const n = (v: number | null | undefined, d: number) => shown(v, d, language.valu
 
 // ----------------------------------------------------------------- the order
 const order = ref<SimpleOrder>(sampleOrder(sampleList))
+// The sample note names the sample's week too, since its demand and crew are made up like its wire list.
+const sampleSource = computed(() => `${t('sample.source')} ${t('simple.sampleWeek', { demand: SAMPLE_WEEK.demand, people: SAMPLE_WEEK.people }, pluralOf(Number(SAMPLE_WEEK.demand)))}`)
 const sampleWords = () => ({ name: t('sample.name'), product: t('sample.product'), description: t('sample.description') })
 
 const product = computed(() => productInEffect(s.value))
@@ -77,9 +77,10 @@ function dropFile() {
   edited()
 }
 
-// The question reads the demand as typed; until a number is typed it asks about this week's units.
+// The question reads the demand as typed; until a number is typed it asks about this week's units, and so it does for
+// a Reader, who sees no inputs.
 const question = computed(() => {
-  const typed = order.value.demand.trim() ? numberOf(order.value.demand) : Number.NaN
+  const typed = props.canRun && order.value.demand.trim() ? numberOf(order.value.demand) : Number.NaN
   return Number.isFinite(typed) && typed > 0
     ? t('simple.ask', { n: plain(typed, language.value, 2) }, pluralOf(typed))
     : t('simple.askBlank')
@@ -92,7 +93,7 @@ const peopleHelp = computed(() => (shop.value.length
 // ----------------------------------------------------------------- the live answer (the planner's route)
 const view = ref<SavedView | null>(null)
 const problems = ref<string[]>([])
-const stopped = ref<{ productType: string } | null>(null)
+const stopped = ref(false)
 
 function readProblems(): string[] {
   const label = { demand: t('simple.demandHead'), people: t('simple.peopleHead') }
@@ -109,7 +110,7 @@ watch([order, language, units, s], () => {
   if (!props.canRun || !hasOrderList(order.value) || found.length) {
     asked++
     view.value = null
-    stopped.value = null
+    stopped.value = false
     problems.value = found
     return
   }
@@ -125,7 +126,7 @@ async function refresh() {
       return
     view.value = answer
     problems.value = []
-    stopped.value = null
+    stopped.value = false
   }
   catch (error) {
     if (mine !== asked)
@@ -133,35 +134,13 @@ async function refresh() {
     view.value = null
     problems.value = error instanceof ApiError ? error.problems : [String(error)]
     // Known by the server's code, not its words, which come in the page's language (as on the planner).
-    stopped.value = error instanceof ApiError && error.problem === 'method-not-set' ? { productType: product.value } : null
+    stopped.value = error instanceof ApiError && error.problem === 'method-not-set'
   }
 }
 
-// The method stop (spec S1), as the planner shows it: a PowerUser or Admin picks the method here, which saves a
-// settings version; everyone else is told who sets it.
-const picking = ref(false)
-async function pickMethod(method: 'formboard' | 'point_to_point') {
-  if (!stopped.value)
-    return
-  picking.value = true
-  try {
-    const current = { ...(s.value.method_by_product?.value ?? {}) }
-    current[stopped.value.productType] = method
-    const stored = (s.value.product_types?.value as Record<string, string> | undefined)?.[stopped.value.productType]
-    const answer = await api.saveSettings({ method_by_product: { value: current } },
-      methodPickSaved(stored ?? words(stopped.value.productType), method, 'simple.methodNote'))
-    toast.success(t('settings.saved', { id: answer.version }))
-    stopped.value = null
-    // The new settings come back through the settings prop, and the answer follows them.
-    emit('settingsChanged')
-  }
-  catch (error) {
-    toast.error(error instanceof ApiError ? error.problems.join(' ') : String(error))
-  }
-  finally {
-    picking.value = false
-  }
-}
+// The method stop (spec S1): the screen stops as the planner stops and shows the server's words. The quick screen holds
+// no pick of anything (the owner, Dec 23), so the method is picked on the full planner, which this order opens filled
+// in; everyone else is told who sets it, as on the planner.
 
 // ----------------------------------------------------------------- what the answer says, all read from the server
 const r = computed(() => view.value?.result ?? null)
@@ -248,8 +227,10 @@ const uses = computed(() => {
 const steps = computed(() => (view.value?.math ?? []).filter(step => step.ref === 'minutes' || step.ref === 'limit' || step.ref.startsWith('area:')))
 const asFormula = (f: unknown) => f as Formula
 
+// The sample's week is typed in, so the planner takes this order as any typed order: the planner's own sample stays
+// its own (demand and people blank).
 function openPlanner() {
-  emit('openPlanner', body(), order.value.sample && !order.value.demand.trim() && !order.value.people.trim())
+  emit('openPlanner', body(), false)
 }
 </script>
 
@@ -303,13 +284,13 @@ function openPlanner() {
           <div class="block">
             <p class="step"><span class="n" aria-hidden="true">2</span><label for="simple-demand">{{ t('simple.demandHead') }}</label></p>
             <p id="simple-demand-help" class="help">{{ t('simple.demandHelp') }}</p>
-            <input id="simple-demand" v-model="order.demand" class="t num" inputmode="decimal" autocomplete="off" :placeholder="t('run.defaultIs', { value: runDefaults.demand ?? 1 })" aria-describedby="simple-demand-help" data-testid="simple-demand">
+            <input id="simple-demand" v-model="order.demand" class="t num" inputmode="decimal" autocomplete="off" :placeholder="t('run.defaultIs', { value: runDefaults.demand ?? 1 })" aria-describedby="simple-demand-help" data-testid="simple-demand" @input="edited">
           </div>
 
           <div class="block">
             <p class="step"><span class="n" aria-hidden="true">3</span><label for="simple-people">{{ t('simple.peopleHead') }}</label></p>
             <p id="simple-people-help" class="help">{{ peopleHelp }}</p>
-            <input id="simple-people" v-model="order.people" class="t num" inputmode="decimal" autocomplete="off" :placeholder="t('run.defaultIs', { value: runDefaults.headcount ?? 1 })" aria-describedby="simple-people-help" data-testid="simple-people">
+            <input id="simple-people" v-model="order.people" class="t num" inputmode="decimal" autocomplete="off" :placeholder="t('run.defaultIs', { value: runDefaults.headcount ?? 1 })" aria-describedby="simple-people-help" data-testid="simple-people" @input="edited">
           </div>
 
           <div v-if="problems.length" role="alert" class="problem" data-testid="simple-problems">
@@ -317,13 +298,12 @@ function openPlanner() {
             <ul>
               <li v-for="problem in problems" :key="problem">{{ problem }}</li>
             </ul>
-            <div v-if="stopped" class="pick" data-testid="simple-method-pick">
+            <div v-if="stopped" class="stopnote" data-testid="simple-method-stop">
               <template v-if="configurator">
-                <p>{{ t('run.pickMethod', { product: productTypes[stopped.productType] ?? words(stopped.productType) }) }}</p>
-                <div class="acts">
-                  <button type="button" class="obtn" :disabled="picking" data-method="formboard" @click="pickMethod('formboard')">{{ methodWord('formboard') }}</button>
-                  <button type="button" class="obtn" :disabled="picking" data-method="point_to_point" @click="pickMethod('point_to_point')">{{ methodWord('point_to_point') }}</button>
-                </div>
+                <p>{{ t('simple.pickOnPlanner') }}</p>
+                <button type="button" class="obtn planner" data-testid="simple-stop-planner" @click="openPlanner">
+                  <IconStack2 class="ic" aria-hidden="true" /><span>{{ t('simple.plannerShort') }}</span>
+                </button>
               </template>
               <p v-else>{{ t('run.askForMethod') }}</p>
             </div>
@@ -360,7 +340,7 @@ function openPlanner() {
           </AnswerCard>
 
           <div class="after">
-            <SampleNote :sample="order.sample" :source="t('sample.source')" />
+            <SampleNote :sample="order.sample" :source="sampleSource" />
             <button v-if="order.sample" type="button" class="link" data-testid="simple-start-own" @click="startOwn">{{ t('simple.startOwn') }}</button>
             <button v-else type="button" class="link" data-testid="simple-sample-back" @click="sampleBack">{{ t('simple.sampleBack') }}</button>
           </div>
@@ -433,8 +413,7 @@ function openPlanner() {
 .problem { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warning-line); background: var(--warning-soft); color: var(--foreground); font-size: 15px; }
 .problem p { margin: 0 0 4px; font-weight: 600; }
 .problem ul { margin: 0; padding-left: 20px; }
-.pick { margin-top: 10px; }
-.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.stopnote { margin-top: 10px; }
 .verdict { display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 10px 12px; margin: 4px 0 10px; font-size: 17px; line-height: 1.35; font-weight: 600; background: var(--success-soft); color: var(--success); text-wrap: pretty; }
 .verdict .ic { margin-top: 2px; }
 .verdict.short { background: var(--card); color: var(--warning); border: 1px solid var(--warning-line); }

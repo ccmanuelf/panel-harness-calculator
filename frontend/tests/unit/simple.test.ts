@@ -5,8 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, language } from '@/i18n'
 import { asText } from '@/lib/formula'
 import { areasFor, blankFields, fromInputs, toInputs } from '@/lib/run'
-import { versionNote } from '@/lib/settingWords'
-import { blankOrder, gapFormula, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
+import { blankOrder, gapFormula, SAMPLE_WEEK, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
 import SimpleScreen from '@/screens/SimpleScreen.vue'
 import en from '@/guide/en.md?raw'
 import es from '@/guide/es.md?raw'
@@ -102,6 +101,17 @@ describe('the simple first screen\'s request', () => {
     }
   })
 
+  it('starts the sample with a week typed in, which the planner\'s own sample leaves blank', () => {
+    expect(SAMPLE_WEEK).toEqual({ demand: '1', people: '3' })
+    const formboard = settingsWith({ standard: 'formboard' })
+    const body = simpleBody(sampleOrder('a,b\n1,2'), formboard, SAMPLE)
+    expect(body).toMatchObject({ ...SAMPLE, demand: 1, headcount: { 'Formboard area': 3, 'Panel area': 3 } })
+    // The planner's sample body: the same list and words, demand and people blank.
+    const planners = plannerBody({ ...sampleOrder('a,b\n1,2'), demand: '', people: '' }, formboard)
+    expect(planners).toMatchObject({ ...SAMPLE, demand: null })
+    expect(planners.headcount).toEqual({})
+  })
+
   it('names an input that is not a number, so nothing is sent', () => {
     expect(unreadableInputs({ ...blankOrder('ft'), demand: 'four', people: '2' })).toEqual(['demand'])
     expect(unreadableInputs({ ...blankOrder('ft'), demand: '4', people: 'x' })).toEqual(['people'])
@@ -190,39 +200,54 @@ describe('the simple first screen, mounted', () => {
     expect(host.querySelector('[data-testid=simple-verdict]')?.textContent).toBe('Yes: 25.81 units a week to spare.')
     expect(host.querySelector('[data-testid=simple-condition]')?.textContent).toContain('With 1 person in each shop area, Engineering at its setting and the work at the 85 % target efficiency')
     expect(host.querySelector('[data-area="Formboard area"]')?.classList.contains('limit')).toBe(true)
-    // The sample's body: the planner's sample, nothing else filled in.
-    expect(sent[0]).toMatchObject({ name: 'Sample control cabinet', demand: null, headcount: {}, plan_year: null, length_unit: 'ft' })
+    // The sample's body: the planner's sample with its week typed in (one unit, three people in each shop area).
+    expect(sent[0]).toMatchObject({ name: 'Sample control cabinet', demand: 1, headcount: { 'Formboard area': 3, 'Panel area': 3 }, plan_year: null, length_unit: 'ft' })
+    expect(host.querySelector('[data-testid=sample-note]')?.textContent).toContain('Its week is made up too: 1 unit and 3 people in each shop area.')
+    expect((host.querySelector('[data-testid=simple-demand]') as HTMLInputElement).value).toBe('1')
+    expect((host.querySelector('[data-testid=simple-people]') as HTMLInputElement).value).toBe('3')
     language.value = 'es'
     await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-verdict]')?.textContent).toBe('Sí: sobran 25.81 unidades por semana.'))
-    expect(host.querySelector('[data-testid=simple-question]')?.textContent).toBe('¿Puede mi cuadrilla armar las unidades de esta semana?')
+    expect(host.querySelector('[data-testid=sample-note]')?.textContent).toContain('Su semana también es inventada: 1 unidad y 3 personas en cada área del taller.')
+    expect(host.querySelector('[data-testid=simple-question]')?.textContent).toBe('¿Puede mi cuadrilla armar 1 unidad esta semana?')
+    // A typed week makes the order the person's own (rule 15), as a change to the list does.
+    const demand = host.querySelector('[data-testid=simple-demand]') as HTMLInputElement
+    demand.value = '2'
+    demand.dispatchEvent(new Event('input'))
+    await nextTick()
+    expect(host.querySelector('[data-testid=sample-note]')?.textContent).not.toContain('Su semana')
+    expect(host.querySelector('[data-testid=simple-question]')?.textContent).toBe('¿Puede mi cuadrilla armar 2 unidades esta semana?')
   })
 
-  it('stops as the planner stops on a product type with no method, and the pick says where it was made', async () => {
-    const puts: { note: string }[] = []
-    vi.stubGlobal('fetch', vi.fn(async (path: string, init: RequestInit) => {
-      if (init.method === 'PUT') {
-        puts.push(JSON.parse(String(init.body)))
-        return new Response(JSON.stringify({ version: 7 }), { status: 200, headers: { 'Content-Type': 'application/json' } })
-      }
+  it('stops as the planner stops on a product type with no method, holds no pick, and sends a configurator to the planner', async () => {
+    const methods: string[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
+      methods.push(init.method ?? 'GET')
       return new Response(JSON.stringify({ detail: 'Method per product type for Standard panel is not set.' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })
     }))
     const fresh = { ...settings, settings: settingsWith({ standard: null }) }
-    const host = mount({ settings: fresh, canRun: true, configurator: true })
-    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-pick]')).not.toBeNull())
+    const opened: unknown[][] = []
+    const host = document.createElement('div')
+    document.body.append(host)
+    createApp({ render: () => h(SimpleScreen as never, { settings: fresh, canRun: true, configurator: true, onOpenPlanner: (...args: unknown[]) => opened.push(args) }) }).use(i18n).mount(host)
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-stop]')).not.toBeNull())
     expect(host.querySelector('[data-testid=simple-problems]')?.textContent).toContain('Method per product type for Standard panel is not set.')
     expect(host.querySelector('[data-testid=answer-empty]')?.textContent).toBe('Method per product type for Standard panel is not set.')
-    ;(host.querySelector('[data-method=formboard]') as HTMLButtonElement).click()
-    await vi.waitFor(() => expect(puts).toHaveLength(1))
-    expect(puts[0]!.note).toBe('Method for Standard panel: Formboard harness, picked on the This week screen')
-    expect(versionNote(puts[0]!.note)).toBe('Method for Standard panel: Formboard harness, picked on the This week screen')
-    language.value = 'es'
-    expect(versionNote(puts[0]!.note)).toBe('Método para Tablero estándar: Arnés en formboard, elegido en la pantalla Esta semana')
+    // No pick of anything on the quick screen (the owner, Dec 23): no method buttons, no select but the list's unit.
+    expect(host.querySelector('[data-method]')).toBeNull()
+    expect([...host.querySelectorAll('select')].map(s => s.id)).toEqual(['simple-list-unit'])
+    expect(host.querySelector('[data-testid=simple-method-stop]')?.textContent).toContain('Pick it on the full planner')
+    ;(host.querySelector('[data-testid=simple-stop-planner]') as HTMLButtonElement).click()
+    expect(opened).toHaveLength(1)
+    expect(opened[0]![0]).toMatchObject({ demand: 1 })
+    expect((opened[0]![0] as { headcount: object }).headcount).toEqual({})
+    expect(opened[0]![1]).toBe(false)
+    expect(methods.every(m => m === 'POST')).toBe(true)
   })
 
   it('tells everyone else who sets the method', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'x' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })))
     const host = mount({ settings: { ...settings, settings: settingsWith({ standard: null }) }, canRun: true, configurator: false })
-    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-pick]')?.textContent).toBe('Ask a PowerUser or Admin to set it.'))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-stop]')?.textContent).toBe('Ask a PowerUser or Admin to set it.'))
     expect(host.querySelector('[data-method]')).toBeNull()
   })
 })

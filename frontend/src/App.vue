@@ -124,7 +124,6 @@ const who = computed(() => {
             :configurator="isConfigurator"
             @open-planner="openPlanner"
             @open-saved="tab = 'saved'"
-            @settings-changed="loadSettings"
           />
         </KeepAlive>
       </TabsContent>

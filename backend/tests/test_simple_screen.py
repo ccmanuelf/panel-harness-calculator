@@ -19,6 +19,7 @@ from test_api import call
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES = {lang: ROOT / "frontend" / "src" / "guide" / f"{lang}.md" for lang in ("en", "es")}
+SIMPLE_TS = ROOT / "frontend" / "src" / "lib" / "simple.ts"
 LISTS = {"sample": ROOT / "examples" / "sample-control-cabinet.csv", "example": ROOT / "examples" / "example-wire-list.csv"}
 SAMPLE_WORDS = {"name": "Sample control cabinet", "product": "Control cabinet, model CC-500",
                 "description": "Made-up product for the published sample cabinet"}
@@ -83,7 +84,7 @@ def test_the_simple_screen_and_the_planner_lead_with_the_same_figure(server, met
     """The headline (units a week at the limiting area) for the sample and a few other orders, sent the simple
     screen's way and the planner's way with every people field typed (Engineering at its default of one person)."""
     set_method(server, method)
-    orders = [("sample", None, None, True), ("sample", 2, 3, False), ("example", 4, 1, False), ("example", 40, 0.5, False),
+    orders = [("sample", None, None, True), ("sample", *sample_week(), True), ("sample", 2, 3, False), ("example", 4, 1, False), ("example", 40, 0.5, False),
               ("sample", 1_000, 25, False)]
     for name, demand, people, sample in orders:
         wire = LISTS[name].read_text()
@@ -98,6 +99,34 @@ def test_the_simple_screen_and_the_planner_lead_with_the_same_figure(server, met
         assert [a["units_per_week"] for a in simple["result"]["areas"]] == [a["units_per_week"] for a in planner["result"]["areas"]]
         # Engineering kept its setting: one person, taken from Defaults for a run and named as a default.
         assert {"key": "headcount:Engineering", "value": 1, "unit": "people"} in simple["result"]["defaults_used"]
+
+
+def sample_week() -> tuple[float, float]:
+    """The week the simple screen's sample comes with (frontend/src/lib/simple.ts SAMPLE_WEEK): units, people."""
+    found = re.search(r"SAMPLE_WEEK = \{ demand: '([\d.]+)', people: '([\d.]+)' \}", SIMPLE_TS.read_text())
+    assert found, "SAMPLE_WEEK not found in lib/simple.ts"
+    return float(found[1]), float(found[2])
+
+
+@pytest.mark.parametrize(("method", "limit_area", "verdict", "gap"),
+                         [("formboard", "Formboard area", "spare", "0.48"), ("point_to_point", "Panel area", "short", "0.25")])
+def test_the_simple_screen_sample_reads_as_a_real_week(server, method, limit_area, verdict, gap):
+    """The owner, Dec 23: the sample comes with a week's demand and crew filled in, so it reads like a real week (one
+    unit, three people in each shop area). Through the real server, in the 2026 plan year (48 h a week), the sample's
+    answer names the limiting area and what is to spare or short; Engineering keeps its setting of one person."""
+    set_method(server, method)
+    demand, people = sample_week()
+    assert (demand, people) == (1, 3)
+    body = simple_body(LISTS["sample"].read_text(), method, demand, people, sample=True, plan_year=2026)
+    status, view = call(server, "POST", "/api/preview", body)
+    assert status == 200, view
+    result = view["result"]
+    assert result["limit_area"] == limit_area
+    assert {a["area"]: a["headcount"] for a in result["areas"]} == {"Engineering": 1, **{a: 3 for a in SHOP[method]}}
+    limit = Decimal(str(limit_units(view))).quantize(Decimal("0.01"))
+    shown = Decimal(str(result["demand"])).quantize(Decimal("0.01"))
+    assert (limit - shown if verdict == "spare" else shown - limit) == Decimal(gap)
+    assert all(a["units_per_week"] > 0 for a in result["areas"])
 
 
 def blocks(text: str) -> list[str]:
