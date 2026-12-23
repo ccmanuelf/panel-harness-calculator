@@ -110,6 +110,16 @@ His check on his own database found four gaps that a fresh database hides or the
    counts both come from.
 4. The math ends with labor and material as the answer shows them, so a reader sees how 22.985 becomes 22.98.
 
+## Settled Dec 23 (the owner's sweep of all four calculators)
+
+1. A result saved by the previous version on an older store no longer lists the crew and the units in a job as changes
+   nobody made: an entry a later version added reads as its shipped value on read; the saved result is not rewritten.
+2. The words the sweep found in English on the Spanish page read in its language: setting names in a change list, the
+   blank run name, the sample's words, who saved a version, field names in a refused value and export file names;
+   names a person typed stay as typed, and the hand-off JSON stays English with its own file name.
+3. A fresh database still gives no answer until a method is picked per product type (decision 1); the page says what
+   to do and offers the pick right there.
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under

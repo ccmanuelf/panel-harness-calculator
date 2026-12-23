@@ -99,6 +99,13 @@ test('on the Spanish page too, a product type with no method stops the run and t
   await expect(page.getByTestId('problems')).toHaveCount(0)
   // The changed setting names the method in Spanish too, as the settings page does.
   await expect(page.getByTestId('differences')).toContainText('→ Arnés en formboard')
+  // The pick's note is saved in English and reads in Spanish, and so does who saved it.
+  const versions: { note?: string | null }[] = await (await page.request.get('/api/settings/versions')).json()
+  expect(versions.some(v => v.note === 'Method for Side panel: Formboard harness, picked on the Run screen')).toBe(true)
+  await page.getByRole('tab', { name: 'Ajustes' }).click()
+  await expect(page.getByText('Método para Panel lateral: Arnés en formboard, elegido en la pantalla Calcular').first()).toBeVisible()
+  await expect(page.getByText(/por el usuario individual/).first()).toBeVisible()
+  await expect(page.getByText(/Solo user|seed file/)).toHaveCount(0)
 })
 
 test('on the Spanish page, the settings read in Spanish, the words inside their values too', async ({ page }) => {

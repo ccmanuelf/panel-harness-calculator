@@ -3,7 +3,9 @@
 // locale holds the seed file's own words: a setting shows the Spanish only while the backend still sends that shipped
 // English, so a note a PowerUser or Admin rewrote shows as they wrote it.
 import en from '@/locales/en.json'
+import es from '@/locales/es.json'
 import { i18n } from '@/i18n'
+import { PRODUCTS_ES } from './names'
 
 type Field = 'name' | 'unit' | 'note'
 interface Written { name: string, unit?: string, note?: string }
@@ -22,5 +24,50 @@ export const settingName = (key: string, s: Written) => word(key, 'name', s.name
 export const settingUnit = (key: string, s: Written) => word(key, 'unit', s.unit)
 export const settingNote = (key: string, s: Written) => word(key, 'note', s.note)
 
-/** A settings version's note: the seed version's note in the page's language, any other as its author wrote it. */
-export const versionNote = (note: string) => (note === shippedVersionNote ? i18n.global.t('words.versionNote.shipped') : note)
+// The note the Run screen's method pick saves, in either language as earlier versions wrote it ("Method for Standard
+// panel: Formboard harness, picked on the Run screen"); since Dec 23 it is saved in English and read in the page's.
+const METHODS = ['formboard', 'point_to_point'] as const
+const pattern = (template: string) => new RegExp(`^${template.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+  .replace('{product}', '(.+)').replace('{method}', '(.+)')}$`)
+const methodNotes = [pattern(en.run.methodNote), pattern(es.run.methodNote)]
+
+function methodPickNote(note: string): string | null {
+  for (const read of methodNotes) {
+    const found = read.exec(note)
+    if (!found)
+      continue
+    const [, product, method] = found
+    const key = METHODS.find(k => method === en.run.methods[k] || method === es.run.methods[k])
+    if (!key)
+      return null
+    const english = Object.entries(PRODUCTS_ES).find(([, spanish]) => spanish === product)?.[0] ?? product!
+    const lang = i18n.global.locale.value
+    return i18n.global.t('run.methodNote', { product: lang === 'es' ? PRODUCTS_ES[english] ?? english : english, method: i18n.global.t(`run.methods.${key}`) })
+  }
+  return null
+}
+
+/** The note the method pick saves: always in English, the words its readers translate (methodPickNote). */
+export const methodPickSaved = (product: string, method: 'formboard' | 'point_to_point') =>
+  i18n.global.t('run.methodNote', { product, method: en.run.methods[method] }, { locale: 'en' })
+
+/** A settings version's note: the seed version's note and the method pick's in the page's language, any other as its
+ * author wrote it. */
+export const versionNote = (note: string) => (note === shippedVersionNote
+  ? i18n.global.t('words.versionNote.shipped')
+  : methodPickNote(note) ?? note)
+
+/** Who saved a settings version or a result: the solo user and the seed file in the page's words, an account as its
+ * name. */
+export function personName(name: string): string {
+  if (name === en.words.people.solo)
+    return i18n.global.t('words.people.solo')
+  if (name === en.words.people.seed)
+    return i18n.global.t('words.people.seed')
+  return name
+}
+
+/** A result's name: a blank one, and "Untitled run" as earlier versions stored it, in the page's words. */
+export const runName = (name: string) => (name === '' || name === en.run.nameHint || name === es.run.nameHint
+  ? i18n.global.t('run.nameHint')
+  : name)

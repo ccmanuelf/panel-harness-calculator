@@ -160,7 +160,9 @@ def differs_from_default(settings: dict, overrides: dict) -> list[dict]:
 
 UNITS = Literal["us", "metric"]
 LANGS = Literal["en", "es"]
-NAMELESS = "Untitled run"
+# A blank run name is stored as "" since Dec 23 and reads as "Untitled run" in the page's language (words.UNTITLED);
+# earlier versions stored these English words, which read the same way.
+NAMELESS = words.UNTITLED[0]
 
 
 # Shipped wordings a later version replaced, by setting and field. A store saved before the change still holds the
@@ -195,6 +197,24 @@ def with_seed(settings: dict) -> dict:
             if key in settings and settings[key].get(field) in old:
                 settings[key][field] = seed[key][field]
     return settings
+
+
+def grown_filled(differs: list[dict]) -> list[dict]:
+    """A saved result's settings that differ, as read today: an entry a later version added inside a value (GROWN_VALUES)
+    and that the result's value or default lacks takes its shipped value, so a result saved on a store from before
+    that entry lists no change nobody made. Display only: the saved row is never changed."""
+    seed = seed_settings()
+    out = []
+    for d in differs:
+        entries = GROWN_VALUES.get(d.get("key"), [])
+        if entries and isinstance(d.get("value"), dict) and isinstance(d.get("default"), dict):
+            shipped = seed[d["key"]]["value"]
+            fill = lambda v: v | {e: shipped[e] for e in entries if e not in v and e in shipped}  # noqa: E731
+            d = d | {"value": fill(d["value"]), "default": fill(d["default"])}
+            if d["value"] == d["default"]:
+                continue
+        out.append(d)
+    return out
 
 
 def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
@@ -240,7 +260,8 @@ def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "u
     else:
         view = {"id": row.id, "name": row.name, "created_at": stamp(row.created_at), "created_by": row.created_by,
                 "settings_version": row.settings_version, "inputs": row.inputs, "one_run_changes": row.overrides,
-                "differs_from_default": row.differs_from_default, "result": row.result, "app_version": APP_VERSION}
+                "differs_from_default": grown_filled(row.differs_from_default), "result": row.result,
+                "app_version": APP_VERSION}
     if not who.configurator:
         view["one_run_changes"] = strip_costs({k: v for k, v in view["one_run_changes"].items() if k != "rates"})
         view["differs_from_default"] = [strip_costs(d) for d in view["differs_from_default"] if not d["cost"]
@@ -248,6 +269,15 @@ def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "u
         view = strip_costs(view)
     view["math"] = mathview.steps(view["result"], lang, units, who.configurator)
     return words.localize(view, lang)  # the engine's warnings, notes and rules in the page's language
+
+
+def download_name(result_id: int, name: str, ext: str, lang: str) -> str:
+    """An export's file name: "result" in the report's language, the id and the name as shown, in plain ASCII letters,
+    digits, "-" and "_" (a name in another script failed the download header). The hand-off JSON keeps its English
+    name."""
+    word = "resultado" if lang == "es" and ext != "json" else "result"
+    safe = "".join(c if (c.isascii() and c.isalnum()) or c in "-_" else "-" for c in name)[:60] or word
+    return f"{word}-{result_id}-{safe}.{ext}"
 
 
 def result_view(row: SavedResult, who: Who) -> dict:
@@ -482,7 +512,7 @@ def build_router(store: Store) -> APIRouter:
             require(who, run=True)
             version, settings, out, _ = calculated(body, who, s)
             return view_of(None, who, lang, units, preview={
-                "name": body.name.strip() or NAMELESS, "created_by": who.name, "settings_version": version.id,
+                "name": body.name.strip(), "created_by": who.name, "settings_version": version.id,
                 "inputs": out["inputs"], "one_run_changes": body.overrides,
                 "differs_from_default": differs_from_default(settings, body.overrides), "result": out["result"],
                 "app_version": APP_VERSION})
@@ -493,7 +523,7 @@ def build_router(store: Store) -> APIRouter:
         with s:
             require(who, run=True)
             version, settings, out, _ = calculated(body, who, s)
-            saved = SavedResult(created_by=who.name, name=body.name.strip() or NAMELESS, settings_version=version.id,
+            saved = SavedResult(created_by=who.name, name=body.name.strip(), settings_version=version.id,
                                 inputs=out["inputs"], overrides=body.overrides,
                                 differs_from_default=differs_from_default(settings, body.overrides),
                                 result=out["result"])
@@ -515,7 +545,7 @@ def build_router(store: Store) -> APIRouter:
             rows = s.scalars(select(SavedResult).order_by(SavedResult.id.desc()).limit(500))
             out = []
             for r in rows:
-                item = {"id": r.id, "name": r.name, "created_at": stamp(r.created_at),
+                item = {"id": r.id, "name": r.name or NAMELESS, "created_at": stamp(r.created_at),
                         "created_by": r.created_by, "settings_version": r.settings_version,
                         "product_type": r.result.get("product_type") or r.inputs.get("product_type"), "mode": r.result["mode"],
                         "limit_area": r.result["limit_area"], "total_hours": r.result["total_hours"],
@@ -546,13 +576,15 @@ def build_router(store: Store) -> APIRouter:
                 raise HTTPException(404, "No such result.")
             if kind not in EXPORTS:
                 raise HTTPException(404, "Export as csv, xlsx, pdf or json.")
-            # The reports read in the page's language; the hand-off file stays in English, as its readers are programs.
+            # The reports read in the page's language; the hand-off file stays in English, as its readers are programs,
+            # and keeps the name as stored (a blank one as "Untitled run", as earlier versions stored it).
             view = result_view(row, who)
-            body, media, ext = export(kind, view if kind == "json" else words.localize(view, lang), units=units,
-                                      lang=lang,
-                                      with_costs=who.configurator, tz=tz)
-            safe = "".join(c if c.isalnum() or c in "-_" else "-" for c in row.name)[:60] or "result"
+            if kind == "json":
+                view["name"] = row.name or NAMELESS
+            else:
+                view = words.localize(view, lang)
+            body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
             return Response(body, media_type=media, headers={
-                "content-disposition": f'attachment; filename="result-{row.id}-{safe}.{ext}"'})
+                "content-disposition": f'attachment; filename="{download_name(row.id, view["name"], ext, lang)}"'})
 
     return api

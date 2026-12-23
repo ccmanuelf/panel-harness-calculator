@@ -487,6 +487,40 @@
     },
     "versionNote": {
       "shipped": "Valores de fábrica"
+    },
+    "people": {
+      "solo": "el usuario individual",
+      "seed": "el archivo de valores de fábrica"
+    },
+    "field": {
+      "name": "Nombre de esta corrida",
+      "product": "Tablero o producto",
+      "description": "Descripción",
+      "product_type": "Tipo de producto",
+      "demand": "Demanda, unidades por semana",
+      "plan_year": "Año del plan",
+      "headcount": "Personas por área",
+      "estimated_elevations": "Elevaciones estimadas",
+      "estimated_jumpers": "Puentes estimados",
+      "labeling": "Método de etiquetado",
+      "cutting": "Método de corte",
+      "crew": "Cuadrilla",
+      "job_units": "Unidades en este trabajo",
+      "length_unit": "Unidad de longitud",
+      "wire_list": "Lista de cables",
+      "format": "Formato",
+      "content": "Contenido",
+      "filename": "Nombre del archivo",
+      "overrides": "Cambios para una corrida",
+      "changes": "Cambios",
+      "value": "Valor",
+      "source": "Origen",
+      "note": "Nota",
+      "username": "Usuario",
+      "password": "Contraseña",
+      "role": "Rol",
+      "mode": "Modo",
+      "active": "Activa"
     }
   },
   "errors": {

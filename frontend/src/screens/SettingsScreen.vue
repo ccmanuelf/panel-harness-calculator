@@ -8,7 +8,7 @@ import SettingValue from '@/components/harness/SettingValue.vue'
 import StatusChip from '@/components/shared/StatusChip.vue'
 import { api, ApiError } from '@/api'
 import { language } from '@/i18n'
-import { settingName, settingNote, settingUnit, versionNote } from '@/lib/settingWords'
+import { personName, settingName, settingNote, settingUnit, versionNote } from '@/lib/settingWords'
 
 // Every setting by its plain name (in the page's language, lib/settingWords.ts), with its unit, where its value came from and whether it is an estimate. Readers
 // and Creators read them (rates and prices are left out by the server); a PowerUser or Admin edits one at a time,
@@ -67,7 +67,7 @@ async function save(key: string) {
     <section class="panel" aria-labelledby="settings-heading">
       <h2 id="settings-heading" class="hic"><IconSettings class="ic" aria-hidden="true" />{{ t('settings.title') }}</h2>
       <p data-testid="settings-version">
-        {{ t('settings.version', { id: answer.version.id, when: when(answer.version.created_at), who: answer.version.created_by }) }}
+        {{ t('settings.version', { id: answer.version.id, when: when(answer.version.created_at), who: personName(answer.version.created_by) }) }}
       </p>
       <p class="muted">{{ answer.editable ? t('settings.editable') : t('settings.readOnly') }}</p>
     </section>
@@ -110,7 +110,7 @@ async function save(key: string) {
       <h2 id="versions-heading" class="hic"><IconHistory class="ic" aria-hidden="true" />{{ t('settings.versions') }}</h2>
       <ul class="vl">
         <li v-for="v in versions" :key="v.id">
-          {{ t('settings.version', { id: v.id, when: when(v.created_at), who: v.created_by }) }}<template v-if="v.note"> · {{ versionNote(v.note) }}</template>
+          {{ t('settings.version', { id: v.id, when: when(v.created_at), who: personName(v.created_by) }) }}<template v-if="v.note"> · {{ versionNote(v.note) }}</template>
         </li>
       </ul>
     </section>

@@ -1,12 +1,17 @@
 """A store saved before the crew and the units in a job (the Dec 20 seed): through the real server, it reads as today's
-settings without a change nobody made, and its note in today's wording, which the Spanish page translates."""
+settings without a change nobody made, and its note in today's wording, which the Spanish page translates; a result the
+previous version saved on it lists no change nobody made either, on the page and in every export."""
 
 import http.client
+import io
 import json
+from pathlib import Path
 
-from app.api import RETIRED_WORDS
+from app.api import GROWN_VALUES, RETIRED_WORDS, differs_from_default, grown_filled
 from app.settings_store import seed_settings
-from app.store import SettingsVersion, Store
+from app.store import SavedResult, SettingsVersion, Store
+
+EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
 
 # The run defaults as the Dec 20 seed shipped them, before the crew and the units in a job.
 DEC_20 = {"name": "Defaults for a run", "unit": "used when the Run screen leaves a field blank",
@@ -49,3 +54,110 @@ def test_a_note_someone_wrote_stays_as_written():
     mine = seed_settings()
     mine["run_defaults"]["note"] = "Our own note."
     assert with_seed(mine)["run_defaults"]["note"] == "Our own note."
+
+
+def call(server, method, path, body=None):
+    """Status, body (parsed when JSON) and the content-disposition header."""
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=60)
+    try:
+        conn.request(method, path, body=None if body is None else json.dumps(body),
+                     headers={"content-type": "application/json"})
+        response = conn.getresponse()
+        data = response.read()
+        kind = response.getheader("content-type", "")
+        parsed = json.loads(data) if kind.startswith("application/json") and data else data
+        return response.status, parsed, response.getheader("content-disposition", "")
+    finally:
+        conn.close()
+
+
+def text_of(kind, body) -> str:
+    if kind == "xlsx":
+        from openpyxl import load_workbook
+        book = load_workbook(io.BytesIO(body))
+        return " ".join(str(c) for ws in book for row in ws.iter_rows(values_only=True) for c in row if c is not None)
+    if kind == "pdf":
+        from tests.pdftext import pdf_text
+        return pdf_text(body)
+    return body.decode() if isinstance(body, bytes) else json.dumps(body)
+
+
+def test_a_result_the_previous_version_saved_on_an_older_store_lists_no_change_nobody_made(server, database):
+    """The sweep's finding: a result the previous version saved on a store from before the crew and the units in a job
+    listed "Crew: Learning → -" and "Job units: 1 → -". Its saved row is built here as that version saved it (its
+    settings that differ worked out on the store without those two entries, its blank name stored as "Untitled run");
+    the page and every export list only the real changes, and the saved row is never changed."""
+    status, _, _ = call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": {
+        **seed_settings()["method_by_product"]["value"], "standard": "formboard"}}}, "note": ""})
+    assert status == 200
+    body = {"product_type": "standard", "demand": 4, "plan_year": 2027, "labeling": "customer_file",
+            "cutting": "manual", "length_unit": "ft",
+            "wire_list": {"format": "text", "content": EXAMPLE.read_text(), "filename": "example-wire-list.csv"}}
+    status, fresh, _ = call(server, "POST", "/api/runs", body)  # today's: the blank name is stored as ""
+    assert status == 201
+    status, old, _ = call(server, "POST", "/api/runs", body)
+    assert status == 201
+
+    # As the previous version saved it on the Dec 20 store: no crew or job units in the run defaults' value.
+    then = with_seed_without_grown()
+    then["method_by_product"]["value"]["standard"] = "formboard"
+    then["run_defaults"]["value"]["demand"] = 3  # one real change, so a real one still shows
+    saved_then = differs_from_default(then, {})
+    assert {d["key"] for d in saved_then} == {"method_by_product", "run_defaults"}
+    store = Store(database)
+    with store.session() as s:
+        row = s.get(SavedResult, old["id"])
+        row.differs_from_default, row.name = saved_then, "Untitled run"
+        assert s.get(SavedResult, fresh["id"]).name == ""
+        s.commit()
+    stored = json.dumps(saved_then, sort_keys=True)
+
+    for lang, untitled in (("en", "Untitled run"), ("es", "Corrida sin nombre")):
+        for result_id in (old["id"], fresh["id"]):
+            status, view, _ = call(server, "GET", f"/api/results/{result_id}?lang={lang}")
+            assert status == 200 and view["name"] == untitled
+        status, view, _ = call(server, "GET", f"/api/results/{old['id']}?lang={lang}")
+        rd = {d["key"]: d for d in view["differs_from_default"]}
+        assert set(rd) == {"method_by_product", "run_defaults"}
+        # Only the real change is left inside the run defaults: demand 1 → 3, no crew or job units "→ -".
+        assert rd["run_defaults"]["value"] == seed_settings()["run_defaults"]["value"] | {"demand": 3}
+        assert rd["run_defaults"]["default"] == seed_settings()["run_defaults"]["value"]
+        for kind in ("csv", "xlsx", "pdf"):
+            status, export, disposition = call(server, "GET", f"/api/results/{old['id']}/export/{kind}?lang={lang}")
+            assert status == 200, (lang, kind)
+            text = text_of(kind, export)
+            assert untitled in text, (lang, kind)
+            for absent in ("› crew", "› job_units", "› Cuadrilla", "› Unidades en este trabajo"):
+                assert absent not in text, (lang, kind, absent)
+            assert ("› demand" if lang == "en" else "› Demanda") in text, (lang, kind)
+            word = "resultado" if lang == "es" else "result"
+            assert f'filename="{word}-{old["id"]}-{untitled.replace(" ", "-")}.{kind}"' in disposition
+        # The hand-off file stays English, with its name and file name as earlier versions wrote them.
+        status, handoff, disposition = call(server, "GET", f"/api/results/{fresh['id']}/export/json?lang={lang}")
+        assert status == 200 and handoff["order"]["name"] == "Untitled run"
+        assert f'filename="result-{fresh["id"]}-Untitled-run.json"' in disposition
+
+    with store.session() as s:  # display only: the saved rows are as they were
+        assert json.dumps(s.get(SavedResult, old["id"]).differs_from_default, sort_keys=True) == stored
+        assert s.get(SavedResult, old["id"]).name == "Untitled run" and s.get(SavedResult, fresh["id"]).name == ""
+
+
+def with_seed_without_grown() -> dict:
+    """Today's seed with the run defaults as the Dec 20 seed shipped them, before the crew and the units in a job."""
+    settings = seed_settings()
+    settings["run_defaults"] = json.loads(json.dumps(DEC_20))
+    return settings
+
+
+def test_an_entry_a_later_version_added_fills_from_the_seed_on_read_only():
+    shipped = seed_settings()["run_defaults"]["value"]
+    then = {k: v for k, v in shipped.items() if k not in GROWN_VALUES["run_defaults"]}
+    rows = [{"key": "run_defaults", "name": "Defaults for a run", "default": shipped, "value": then},
+            {"key": "ramp_weeks", "name": "Ramp-up weeks", "default": 6, "value": 8}]
+    before = json.dumps(rows, sort_keys=True)
+    assert [d["key"] for d in grown_filled(rows)] == ["ramp_weeks"]
+    assert json.dumps(rows, sort_keys=True) == before  # the saved list itself is untouched
+    # An entry someone set stays a change: crew "experienced" against the shipped "learning".
+    mine = [rows[0] | {"value": then | {"crew": "experienced"}}]
+    assert grown_filled(mine)[0]["value"] == shipped | {"crew": "experienced"}

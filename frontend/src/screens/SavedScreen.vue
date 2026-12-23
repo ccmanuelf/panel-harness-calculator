@@ -12,6 +12,7 @@ import { api } from '@/api'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
 import { areaName } from '@/lib/names'
+import { runName } from '@/lib/settingWords'
 import { shown } from '@/lib/units'
 import { words } from '@/lib/words'
 
@@ -27,7 +28,7 @@ const SOLO_USER = 'Solo user'
 const by = (name: string) => (name === SOLO_USER ? t('saved.solo') : name)
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(language.value === 'es' ? 'es-MX' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 const meta = computed(() => open.value
-  ? t('result.meta', { id: open.value.id, name: open.value.name, version: open.value.settings_version, by: by(open.value.created_by), at: when(open.value.created_at) })
+  ? t('result.meta', { id: open.value.id, name: runName(open.value.name), version: open.value.settings_version, by: by(open.value.created_by), at: when(open.value.created_at) })
   : '')
 
 async function refresh() {
@@ -70,7 +71,7 @@ defineExpose({ refresh })
             <tbody>
               <tr v-for="row in list" :key="row.id" :class="{ picked: open?.id === row.id }" :data-result="row.id">
                 <td class="r">{{ row.id }}</td>
-                <td>{{ row.name }}</td>
+                <td>{{ runName(row.name) }}</td>
                 <td class="wide">{{ row.product_type ? (props.productTypes?.[row.product_type] ?? words(row.product_type)) : '' }}</td>
                 <td>{{ row.limit_area ? areaName(row.limit_area, language) : '' }}</td>
                 <td class="r num wide">{{ shown(row.total_hours, 4, language) }}</td>

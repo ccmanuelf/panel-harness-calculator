@@ -487,6 +487,40 @@
     },
     "versionNote": {
       "shipped": "Shipped defaults"
+    },
+    "people": {
+      "solo": "Solo user",
+      "seed": "seed file"
+    },
+    "field": {
+      "name": "Name of this run",
+      "product": "Panel or product",
+      "description": "Description",
+      "product_type": "Product type",
+      "demand": "Demand, units a week",
+      "plan_year": "Plan year",
+      "headcount": "People per area",
+      "estimated_elevations": "Estimated elevations",
+      "estimated_jumpers": "Estimated jumpers",
+      "labeling": "Labeling method",
+      "cutting": "Cutting method",
+      "crew": "Crew",
+      "job_units": "Units in this job",
+      "length_unit": "Length unit",
+      "wire_list": "Wire list",
+      "format": "Format",
+      "content": "Content",
+      "filename": "File name",
+      "overrides": "One-run changes",
+      "changes": "Changes",
+      "value": "Value",
+      "source": "Source",
+      "note": "Note",
+      "username": "Username",
+      "password": "Password",
+      "role": "Role",
+      "mode": "Mode",
+      "active": "Active"
     }
   },
   "errors": {
