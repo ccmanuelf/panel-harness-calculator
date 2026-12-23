@@ -42,4 +42,28 @@ describe('the page and the server speak the page\'s language', () => {
     expect(error.problem).toBeNull()
     expect(error.problems).toEqual(['La solicitud falló (500)'])
   })
+
+  it('names a field the server refused in the page\'s words, not by the request\'s key', async () => {
+    language.value = 'es'
+    answer(422, { detail: [
+      { loc: ['body', 'demand'], msg: 'debe ser mayor que 0' },
+      { loc: ['body', 'plan_year'], msg: 'debe ser 2000 o más' },
+      { loc: ['body', 'password'], msg: 'necesita al menos 8 caracteres' },
+      { loc: ['body', 'headcount', 'Panel area'], msg: 'debe ser un número' },
+      { loc: ['body', 'changes', 'ramp_weeks', 'value'], msg: 'falta' },
+      { loc: ['body', 'overrides', 'my_key'], msg: 'falta' },
+    ] })
+    const error = await api.me().catch(e => e)
+    expect(error.problems).toEqual([
+      'Demanda, unidades por semana: debe ser mayor que 0',
+      'Año del plan: debe ser 2000 o más',
+      'Contraseña: necesita al menos 8 caracteres',
+      'Personas por área › Área de panel: debe ser un número',
+      'Cambios › Semanas de arranque › Valor: falta',
+      'Cambios para una corrida › my_key: falta',
+    ])
+    language.value = 'en'
+    answer(422, { detail: [{ loc: ['body', 'demand'], msg: 'Input should be greater than 0' }] })
+    expect((await api.me().catch(e => e)).problems).toEqual(['Demand, units a week: Input should be greater than 0'])
+  })
 })

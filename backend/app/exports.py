@@ -312,17 +312,24 @@ def _word(value: Any, lang: str) -> Any:
     product name); a number, a table or a name someone wrote as it is."""
     if lang != "es" or not isinstance(value, str):
         return value
-    return _product_keys().get(value) or words.term(value)
+    return _product_keys().get(value) or WORDS["es"]["crews"].get(value) or words.term(value)
+
+
+def _step_ids() -> dict[str, str]:
+    """The shipped method steps' ids by their Spanish names (buzz_test → Prueba de continuidad)."""
+    return {step["id"]: mathview.step_name(step["name"], "es")
+            for method in seed_settings()["methods"]["value"].values() for step in method["steps"]}
 
 
 def _path(path: str, lang: str) -> str:
     """A changed entry's path in the report's language: the setting's name (already in it) and each shipped area,
-    method and product type after it; a step id, row id or field key stays as the settings hold it."""
+    method, product type, step id and field name after it (the page's words); a row id or a key someone wrote stays as
+    the settings hold it."""
     if lang != "es":
         return path
-    keys = _product_keys()
+    keys, steps = _product_keys(), _step_ids()
     first, *rest = path.split(" › ")
-    return " › ".join([first] + [keys.get(p) or words.term(p) for p in rest])
+    return " › ".join([first] + [keys.get(p) or steps.get(p) or words.FIELDS.get(p) or words.term(p) for p in rest])
 
 
 def local_time(stamp: str, tz: str | None) -> str:

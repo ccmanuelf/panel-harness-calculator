@@ -31,7 +31,7 @@ import { areaName, productNames } from '@/lib/names'
 import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
-import { settingName } from '@/lib/settingWords'
+import { methodPickSaved, settingName } from '@/lib/settingWords'
 import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 
 // The Run screen in the calculator look: the answer leads and updates while the person types (nothing is saved until
@@ -217,8 +217,10 @@ async function pickMethod(method: 'formboard' | 'point_to_point') {
   try {
     const current = { ...(s.value.method_by_product?.value ?? {}) }
     current[stopped.value.productType] = method
+    // The note is saved in English and read in the page's language (lib/settingWords.ts versionNote).
+    const stored = (s.value.product_types?.value as Record<string, string> | undefined)?.[stopped.value.productType]
     const answer = await api.saveSettings({ method_by_product: { value: current } },
-      t('run.methodNote', { product: productTypes.value[stopped.value.productType] ?? words(stopped.value.productType), method: methodWord(method) }))
+      methodPickSaved(stored ?? words(stopped.value.productType), method))
     toast.success(t('settings.saved', { id: answer.version }))
     emit('settingsChanged')
     stopped.value = null

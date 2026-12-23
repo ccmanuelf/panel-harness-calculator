@@ -85,6 +85,41 @@ SETTINGS = {
 # The note the seed file's first settings version carries (shown to configurators in the version list).
 SHIPPED_VERSION_NOTE = ("Shipped defaults", "Valores de fábrica")
 
+# Words the app writes into a result's own fields, in English and Spanish (the page's run.nameHint and sample words,
+# which a test holds equal). A blank run name is stored as "" since Dec 23; "Untitled run" is what earlier versions
+# stored. The sample fills its name, product and description in the page's language, so a saved sample holds either.
+UNTITLED = ("Untitled run", "Corrida sin nombre")
+SAMPLE_WORDS = {
+    "name": ("Sample control cabinet", "Gabinete de control de muestra"),
+    "product": ("Control cabinet, model CC-500", "Gabinete de control, modelo CC-500"),
+    "description": ("Made-up product for the published sample cabinet",
+                    "Producto inventado para el gabinete de muestra publicado"),
+}
+
+# The field names inside the settings' tables and the run defaults (the page's lib/settingValueWords.ts FIELDS_ES,
+# which a test holds equal), for the paths of a changed entry in the reports.
+FIELDS = {
+    "product_type": "Tipo de producto", "demand": "Demanda", "headcount": "Personas por área",
+    "labeling": "Método de etiquetado", "cutting": "Método de corte", "crew": "Cuadrilla",
+    "job_units": "Unidades en este trabajo", "id": "Clave", "name": "Nombre", "stage": "Etapa",
+    "driver": "Se cuenta por", "minutes": "Minutos", "kind": "Tipo", "percent": "Porcentaje", "base": "Base",
+    "part": "Parte", "code": "Código", "gauge": "Calibre", "unit": "Unidad", "cost_per_unit": "Costo por unidad",
+    "size": "Tamaño", "style": "Estilo", "wire_range": "Rango de cable", "item": "Artículo",
+    "quantity_per_unit": "Cantidad por unidad", "applies_to": "Aplica a", "enabled_by": "Activado por",
+    "source": "Origen", "steps": "Pasos",
+}
+
+
+def result_text(text: str, field: str, lang: str) -> str:
+    """A result's name, product or description in the language: the blank name and the sample's shipped words in
+    either language read in this one; anything a person typed stays as typed."""
+    if field == "name" and text in ("", *UNTITLED):
+        return UNTITLED[lang == "es"]
+    shipped = SAMPLE_WORDS.get(field)
+    if shipped and text in shipped:
+        return shipped[lang == "es"]
+    return text
+
 # The two methods, by key and by the name the method table gives them (the page's run.methods words).
 METHODS = {"point_to_point": "Cableado punto a punto", "formboard": "Arnés en formboard",
            "Point-to-point wiring": "Cableado punto a punto", "Formboard harness": "Arnés en formboard"}
@@ -423,12 +458,19 @@ def localize(view: dict, lang: str) -> dict:
     """A result view with every text the engine wrote in the language: warnings, ignored-row reasons, the counts'
     notes, the legacy differences, the names of the settings that differ from the defaults and the part names the
     engine writes for a part the catalog lacks. The catalog's own part names stay as written, as the math view shows
-    them. Nothing is changed in place (the view may hold the saved row's own result)."""
-    if lang != "es":
-        return view
+    them. The result's name, product and description read in the language when they are the blank name or the
+    sample's shipped words. Nothing is changed in place (the view may hold the saved row's own result)."""
     out = dict(view)
-    out["differs_from_default"] = [d | {"name": say(d["name"], lang)} for d in view.get("differs_from_default", [])]
     r = dict(view["result"])
+    if "name" in view:
+        out["name"] = result_text(view["name"], "name", lang)
+    for field in ("product", "description"):
+        if isinstance(r.get(field), str):
+            r[field] = result_text(r[field], field, lang)
+    if lang != "es":
+        out["result"] = r
+        return out
+    out["differs_from_default"] = [d | {"name": say(d["name"], lang)} for d in view.get("differs_from_default", [])]
     r["warnings"] = [w | {"message": say(w["message"], lang)} for w in r.get("warnings", [])]
     r["material"] = [m | {"item": part_name(m["item"], lang)} for m in r.get("material", [])]
     r["ignored_rows"] = [g | {"reason": say(g["reason"], lang)} for g in r.get("ignored_rows", [])]

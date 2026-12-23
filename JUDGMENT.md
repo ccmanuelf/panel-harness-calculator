@@ -40,3 +40,15 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
   - Caught by: the owner's hands-on test, as a Production Planner.
   - Decision: settled by the agent: every example names its plan year; the limiting area is a formula; the card names
     the cause; the numbers lines carry the decimals a hand check needs; lines break only at spaces; each with a test.
+
+- **2026-12-23 â€” Fixed what the review found in the sweep fixes** (pull request 9)
+  - Produced: a saved list that showed the sample's name in the language of the page that saved it; export file names
+    that turned Spanish letters into "-" and so changed the hand-off file's name for an accented run name; a crash fix
+    and an older-result fix with no test shown failing first; two copies of the solo user's check; and older results
+    filled from today's seed instead of the value their run took.
+  - Wrong: the list and the file names show something other than what the page and earlier versions wrote; an
+    untested fix defends nothing; a seed that one day ships another crew would list a change nobody made.
+  - Caught by: the reviewer agent.
+  - Decision: settled by the agent: the list reads the sample's name in the page's words, the header keeps an ASCII
+    name with the accents dropped and the full name in `filename*`, the solo user has one helper, older results fill
+    from the run's fallback; each with a test shown failing on `main`.

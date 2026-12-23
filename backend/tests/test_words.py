@@ -171,7 +171,7 @@ def test_a_result_view_is_translated_without_touching_the_saved_result():
     before = json.dumps(view, sort_keys=True)
     es = words.localize(view, "es")
     assert json.dumps(view, sort_keys=True) == before
-    assert words.localize(view, "en") is view
+    assert words.localize(view, "en") == view  # English: nothing to translate here
     r = es["result"]
     assert r["warnings"][0]["message"] == "Sin largo de ruta; se cuenta como 0 ft."
     assert r["ignored_rows"][0]["reason"] == "sin calibre"
@@ -207,6 +207,26 @@ def test_the_page_shows_the_same_words_as_the_backend():
         name, unit, note = words.SETTINGS[key]
         assert es["setting"][key] == {f: v for f, v in (("name", name), ("unit", unit), ("note", note)) if v}, key
     assert (en["versionNote"]["shipped"], es["versionNote"]["shipped"]) == words.SHIPPED_VERSION_NOTE
+    page = {lang: json.loads((LOCALES / f"{lang}.json").read_text(encoding="utf-8")) for lang in ("en", "es")}
+    assert (page["en"]["run"]["nameHint"], page["es"]["run"]["nameHint"]) == words.UNTITLED
+    for field, shipped in words.SAMPLE_WORDS.items():
+        assert (page["en"]["sample"][field], page["es"]["sample"][field]) == shipped, field
+    # The field names inside a setting's value: the reports' Spanish is the page's (lib/settingValueWords.ts).
+    ts = (LOCALES.parent / "lib" / "settingValueWords.ts").read_text(encoding="utf-8")
+    block = ts.split("const FIELDS_ES: Record<string, string> = {", 1)[1].split("}", 1)[0]
+    assert dict(re.findall(r"^\s+(\w+): '([^']*)',$", block, flags=re.M)) == words.FIELDS
+
+
+def test_a_result_reads_its_blank_name_and_the_sample_words_in_the_language():
+    assert words.result_text("", "name", "es") == "Corrida sin nombre"
+    assert words.result_text("Untitled run", "name", "es") == "Corrida sin nombre"
+    assert words.result_text("", "name", "en") == "Untitled run"
+    assert words.result_text("Gabinete de control de muestra", "name", "en") == "Sample control cabinet"
+    assert words.result_text("Sample control cabinet", "name", "es") == "Gabinete de control de muestra"
+    assert words.result_text("Made-up product for the published sample cabinet", "description", "es") == \
+        "Producto inventado para el gabinete de muestra publicado"
+    assert words.result_text("Our cabinet", "name", "es") == "Our cabinet"  # typed: as typed
+    assert words.result_text("Untitled run", "product", "es") == "Untitled run"  # the blank wording is the name's
 
 
 # ----- through the app ---------------------------------------------------------------------------------------------
@@ -341,12 +361,21 @@ def test_a_changed_entry_reads_in_spanish_past_its_setting_name():
     assert exports._path("Tarifa de mano de obra por área › Panel area", "es") == \
         "Tarifa de mano de obra por área › Área de panel"
     assert exports._path("Método por tipo de producto › back", "es") == "Método por tipo de producto › Panel trasero"
+    # A shipped step id and a field name read as the page names them (the Settings screen, the change list).
     assert exports._path("Tablas de métodos › formboard › buzz_test › minutes", "es") == \
-        "Tablas de métodos › Arnés en formboard › buzz_test › minutes"
+        "Tablas de métodos › Arnés en formboard › Prueba de continuidad › Minutos"
+    assert exports._path("Valores por defecto para una corrida › crew", "es") == \
+        "Valores por defecto para una corrida › Cuadrilla"
+    assert exports._path("Valores por defecto para una corrida › job_units", "es") == \
+        "Valores por defecto para una corrida › Unidades en este trabajo"
+    assert exports._path("Tablas de métodos › formboard › unit_weighed › percent", "es") == \
+        "Tablas de métodos › Arnés en formboard › Pesado de la unidad › Porcentaje"
+    assert exports._path("Tablas de métodos › formboard › my_step › 2", "es") == "Tablas de métodos › Arnés en formboard › my_step › 2"
     assert exports._path("Labor rate per area › Panel area", "en") == "Labor rate per area › Panel area"
     # Its values too, when they are shipped keys or names; a number or a name someone wrote stays as it is.
-    assert [exports._word(v, "es") for v in ("formboard", "standard", "Panel area", "Our cell", 3.5)] == \
-        ["Arnés en formboard", "Tablero estándar", "Área de panel", "Our cell", 3.5]
+    assert [exports._word(v, "es") for v in ("formboard", "standard", "Panel area", "learning", "Our cell", 3.5)] == \
+        ["Arnés en formboard", "Tablero estándar", "Área de panel", "En aprendizaje (minutos de la tabla)", "Our cell",
+         3.5]
     assert exports._word("formboard", "en") == "formboard"
 
 

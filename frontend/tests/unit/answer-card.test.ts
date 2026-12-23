@@ -74,4 +74,25 @@ describe('beside and under the answer', () => {
     const host = render(AreasPanel, { view: plain })
     expect(host.querySelector('[data-fact=cost]')).toBeNull()
   })
+
+  it('names a changed entry\'s fields and steps in Spanish on the Spanish page, as the reports do', async () => {
+    i18n.global.locale.value = 'es'
+    const changed = JSON.parse(JSON.stringify(preview))
+    changed.differs_from_default = [
+      { key: 'run_defaults', name: 'Valores por defecto para una corrida', unit: '', one_run: false, cost: false,
+        default: { demand: 1, crew: 'learning', job_units: 1 }, value: { demand: 1, crew: 'experienced', job_units: 3 } },
+      { key: 'methods', name: 'Tablas de métodos', unit: '', one_run: false, cost: false,
+        default: { formboard: { steps: [{ id: 'unit_weighed', percent: 1 }] } }, value: { formboard: { steps: [{ id: 'unit_weighed', percent: 2 }] } } },
+    ]
+    const host = render(ResultDetails, { view: changed, mathId: 'run-math', productTypes: { standard: 'Tablero estándar' } })
+    await nextTick()
+    const lines = [...host.querySelectorAll('[data-testid=differences] li')].map(li => li.textContent?.trim())
+    expect(lines).toEqual([
+      'Valores por defecto para una corrida › Cuadrilla: En aprendizaje (minutos de la tabla) → Con experiencia',
+      'Valores por defecto para una corrida › Unidades en este trabajo: 1 → 3',
+      'Tablas de métodos › Arnés en formboard › Pasos › Pesado de la unidad › Porcentaje: 1 → 2',
+    ])
+    i18n.global.locale.value = 'en'
+  })
 })
+

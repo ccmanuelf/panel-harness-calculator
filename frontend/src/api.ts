@@ -3,6 +3,7 @@
 // is kept for this browser tab only and sent as a Bearer header.
 
 import { i18n, language } from '@/i18n'
+import { areaName } from '@/lib/names'
 
 export type Role = 'Reader' | 'Creator' | 'PowerUser' | 'Admin'
 export type Units = 'us' | 'metric'
@@ -248,13 +249,27 @@ function headers(json: boolean): Record<string, string> {
   return out
 }
 
+// A field problem's place in the page's words (Demand, units a week › …) instead of the request's own keys: a field, a
+// setting or an area by its name; a key someone wrote, or a row number, as it is.
+export function fieldPlace(loc: unknown[]): string {
+  const { t, te } = i18n.global
+  return loc.slice(1).map((part) => {
+    const p = String(part)
+    if (te(`words.field.${p}`))
+      return t(`words.field.${p}`)
+    if (te(`words.setting.${p}.name`))
+      return t(`words.setting.${p}.name`)
+    return areaName(p, language.value)
+  }).join(' › ')
+}
+
 // FastAPI sends a refusal as { detail: "..." }, or as a list of field problems when a value has the wrong shape.
 function problemsOf(body: any, status: number): string[] {
   const detail = body?.detail
   if (typeof detail === 'string')
     return [detail]
   if (Array.isArray(detail))
-    return detail.map((d: any) => (typeof d === 'string' ? d : `${(d.loc ?? []).slice(1).join('.')}: ${d.msg}`))
+    return detail.map((d: any) => (typeof d === 'string' ? d : `${fieldPlace(d.loc ?? [])}: ${d.msg}`))
   return [i18n.global.t('errors.requestFailed', { status })]
 }
 

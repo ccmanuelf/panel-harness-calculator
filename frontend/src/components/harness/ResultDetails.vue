@@ -12,7 +12,7 @@ import { language } from '@/i18n'
 import { useFolds } from '@/lib/folds'
 import { areaName, driverName, stageName, stepName } from '@/lib/names'
 import { lengthOf, plain, shown } from '@/lib/units'
-import { valueWord } from '@/lib/settingValueWords'
+import { keyWord, valueWord } from '@/lib/settingValueWords'
 import { leafChanges } from '@/lib/view'
 import { words } from '@/lib/words'
 
@@ -43,15 +43,16 @@ const sourceKey = (tag: string) => `source.${tag.replace(/[ ()]+/g, '_').replace
 const source = (tag: string) => (te(sourceKey(tag)) ? t(sourceKey(tag)) : words(tag))
 const method = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.${key}`) : words(key))
 const product = (key: string) => props.productTypes?.[key] ?? words(key)
-// A changed entry's path: the setting's name, then each key under it; on the Spanish page a shipped area, method or
-// product type reads in Spanish, as the reports print it. English keeps the keys as plain words.
+// A changed entry's path: the setting's name, then each key under it; on the Spanish page a shipped area, method,
+// product type, step id or field name (crew, job units, percent) reads in Spanish, as the reports print it and as the
+// Settings screen names it. English keeps the keys as plain words.
 function path(name: string) {
   const [first, ...rest] = name.split(' › ')
   const part = (p: string) => {
     if (lang.value !== 'es')
       return words(p)
     const area = areaName(p, lang.value)
-    return area !== p ? area : te(`run.methods.${p}`) ? t(`run.methods.${p}`) : props.productTypes?.[p] ?? words(p)
+    return area !== p ? area : te(`run.methods.${p}`) ? t(`run.methods.${p}`) : props.productTypes?.[p] ?? keyWord(p, lang.value)
   }
   return [words(first!), ...rest.map(part)].join(' › ')
 }

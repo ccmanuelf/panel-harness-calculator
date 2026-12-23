@@ -239,6 +239,19 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   today's wording (`RETIRED_WORDS`, api.py), and the words inside a setting's value read in Spanish on the Spanish
   page (`frontend/src/lib/settingValueWords.ts`). No figure changes.
 
+- D28 (Dec 23, the owner's sweep of all four calculators, his "address all findings") A result the previous version
+  saved on a store from before the crew and the units in a job lists no change nobody made: on read, an entry a later
+  version added inside a setting's value (`GROWN_VALUES`) takes the value its run took while it was missing (resolve's
+  fallback) where the saved list lacks it, and a setting left equal to its default is dropped (`grown_filled`,
+  api.py); the saved row is never changed. The saved list reads the sample's name in the page's language too. Words the
+  app writes read in the page's language: the field and step names in a changed entry's path, the blank run name
+  (stored as "" since Dec 23; "Untitled run" before), the sample's name, product and description, the solo user and
+  the seed file as who saved a version, the method pick's note (saved in English since Dec 23, read in either
+  language), the field named in a refused value, and the export's file name ("resultado-" on the Spanish page; the
+  hand-off JSON keeps its English name and contents). 【C】 The download header's plain file name is ASCII, its
+  accents dropped ("Línea" as "Linea"), since a name in another script failed the download; the name with its own
+  letters goes in `filename*`, so the hand-off JSON keeps the file name earlier versions gave it. No figure changes.
+
 ## Open questions
 
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
