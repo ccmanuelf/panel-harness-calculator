@@ -198,6 +198,7 @@ const help = computed(() => {
   const area = areaName(limit.value.area, language.value)
   return isEngineering(limit.value.area) ? t('simple.helpEngineering', { area }) : t('simple.helpShop', { area })
 })
+const verdictLine = computed(() => (help.value ? `${verdict.value} ${help.value}` : verdict.value))
 const shopPeople = computed(() => r.value?.areas.find(a => !isEngineering(a.area))?.headcount ?? null)
 const condition = computed(() => {
   if (!r.value)
@@ -345,7 +346,7 @@ function openPlanner() {
             <p v-if="verdict" class="verdict" :class="{ short: !week!.enough }" data-testid="simple-verdict">
               <IconCircleCheck v-if="week!.enough" class="ic" aria-hidden="true" />
               <IconAlertTriangle v-else class="ic" aria-hidden="true" />
-              <span>{{ verdict }}<template v-if="help"> {{ help }}</template></span>
+              <span>{{ verdictLine }}</span>
             </p>
             <p v-if="condition" class="cond" data-testid="simple-condition">{{ condition }}</p>
             <h3 class="sub">{{ t('simple.areasHead') }}</h3>

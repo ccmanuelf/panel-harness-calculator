@@ -139,9 +139,9 @@ async function overflowing(page: Page) {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
     const over = document.documentElement.scrollWidth - width
-    const wide = [...document.querySelectorAll('[data-testid="simple-screen"] *')]
-      .filter(el => (el as HTMLElement).offsetParent !== null && !el.closest('.slim') && el.getBoundingClientRect().right > width + 0.5)
-      .map(el => `${el.tagName.toLowerCase()}.${(el as HTMLElement).className}`)
+    const wide = [...document.querySelectorAll('body *')]
+      .filter(el => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
+      .map(el => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).slice(0, 40)}[${el.textContent?.trim().slice(0, 20)}]`)
     return { over, wide }
   })
 }
