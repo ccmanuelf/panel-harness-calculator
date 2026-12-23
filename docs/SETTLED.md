@@ -8,7 +8,8 @@ Dec 23, 2026.
 ## Method and values
 
 1. Method has no single default: a configurator sets it per product type, and capacity is reported per area (Dec 16).
-   Why: plants run both formboard and direct wiring on racks, panels and doors, in large shares.
+   Why: plants run both formboard and direct wiring on racks, panels and doors, in large shares. The untouched sample
+   carries its own method, for its run only (Dec 23, below).
 2. A sub-bundle is a branch to one device, any gauge; an optional column overrides; a legacy per-row option stays
    (Dec 16). Why: custom jobs mix gauges in one bundle.
 3. Elevations are depth levels of the mounting area, from three sources labeled "mounting layout", "estimated count"
@@ -120,7 +121,8 @@ His check on his own database found four gaps that a fresh database hides or the
    names. A name a person typed stays as typed unless it is word for word the blank name's or the sample's words; the
    hand-off JSON stays English with its own file name.
 3. A fresh database still gives no answer until a method is picked per product type (decision 1); the page names the
-   product type, shows a PowerUser or Admin the pick right there and tells anyone else to ask one.
+   product type, shows a PowerUser or Admin the pick right there and tells anyone else to ask one. Since the same day
+   this holds for an order of the person's own; the untouched sample answers on its own method (below).
 
 ## Settled Dec 23 (the owner's recheck and his footer feedback)
 
@@ -129,6 +131,15 @@ His check on his own database found four gaps that a fresh database hides or the
    licence files.
 2. On the Spanish page, a percent work line reads as the reports print it ("% de Ensamble"), and a setting's edit box
    shows a shipped note in Spanish; saved unchanged, the note stays as shipped.
+
+## Settled Dec 23 (the sample's own method)
+
+1. While the sample is untouched it carries its own method, point-to-point wiring, for its run only, on "This week"
+   and on the planner, even where the site set another method, the way the cutting room's sample carries its own
+   plies: a first visitor, the demo included, meets the sample's answer, not the method stop (the owner: "Sample
+   carries method", "Point-to-point"). Point-to-point fits the direct-wiring study the sample was checked against. The
+   result names it as the sample's own, for this run only. Any change makes the order the person's own, which takes
+   the method a configurator sets, or meets the method stop.
 
 ## Open, not faults yet
 

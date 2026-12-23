@@ -2,6 +2,31 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-23 — The sample carries its own method** (pull request `claude/simple-first-screen`)
+  - Produced: "This week" and the planner opening on the sample, which took the site's method like any order. On a
+    fresh install no product type has a method (settled decision 1), so a first visitor, the demo included, met "a
+    method isn't set" instead of the sample's answer.
+  - Wrong: the first screen a new person sees showed a stop where the sample was meant to show what the app answers.
+  - Caught by: a check of what a first visitor sees, put to the owner as a decision.
+  - Decision: "Sample carries method" (only while the sample is untouched, as the cutting room's sample carries its own
+    plies; an order of the person's own still needs the configurator's method) and "Point-to-point" (it fits the
+    direct-wiring study the sample was checked against).
+- **2026-12-23 — The planner filled from "This week" on a fresh install** (pull request `claude/simple-first-screen`)
+  - Produced: "Open the full planner" carried the order's request body only. On a fresh install no product type has a
+    method, so the body had no shop area to carry the people typed on "This week"; after the method was picked on the
+    planner, the planner answered with 1 person in each area while "This week" answered with the people typed. The
+    fill also replaced the planner's own inputs with no way back.
+  - Wrong: the two screens showed different figures for one order, and the fill threw work away silently.
+  - Caught by: the reviewer agent.
+  - Decision: settled by the agent, as the review asked: the people go along as typed, and the planner puts them in
+    every people field but Engineering's once the pick gives the method's areas, as a person typing them there would;
+    a fill that replaces the planner's own inputs shows the undo note, as loading the sample does.
+- **2026-12-23 — Engineering known by its area only** (pull request `claude/simple-first-screen`)
+  - Produced: "This week" took an area with an efficiency of 1 as Engineering, besides the area the method names.
+  - Wrong: with a 100 % target efficiency every area has an efficiency of 1, so every area read as Engineering and the
+    help line said more people in the shop areas would not help.
+  - Caught by: the reviewer agent.
+  - Decision: settled by the agent: Engineering is the area the method gives its engineering lines, nothing else.
 - **2026-12-23 — The short footer** (pull request `claude/recheck-fixes`)
   - Produced: a page footer that named the author, then the fonts, the icon sets and their licences; and a PDF
     footer that named the app and the author.

@@ -143,6 +143,8 @@ test('Source Sans 3 and Archivo really load, in the weights the page uses', asyn
   const methods = { ...settings.method_by_product.value, standard: settings.method_by_product.value.standard ?? 'formboard' }
   await page.request.put('/api/settings', { data: { changes: { method_by_product: { value: methods } }, note: 'Method for the font test' } })
   await page.goto('/')
+  // The planner's form uses every weight; the app opens on the simple first screen, so open the planner's tab.
+  await page.getByRole('tab', { name: 'Calculate', exact: true }).click()
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const loaded = (family: string) => page.evaluate(name => [...document.fonts]

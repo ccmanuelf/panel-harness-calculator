@@ -61,7 +61,12 @@ export const hasList = (f: RunFields) => !!(f.file?.content || f.pasted.trim())
 const num = (text: string) => (text.trim() ? numberOf(text) : null)
 const oneLine = (text: string) => text.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim()
 
-export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunInputs {
+/**
+ * The planner's request body. The untouched sample says so (`sample: true`, the key left out otherwise, so every other
+ * order's body is as it was): it carries its own method for that run, which the server checks it is still the sample
+ * before it applies.
+ */
+export function toInputs(f: RunFields, overrides: Record<string, unknown>, sample = false): RunInputs {
   return {
     name: f.name.trim(),
     // One line each: a tab or line break pasted from a spreadsheet becomes a space, which the server accepts.
@@ -82,6 +87,7 @@ export function toInputs(f: RunFields, overrides: Record<string, unknown>): RunI
       ? { format: f.file.format, content: f.file.content, filename: f.file.name }
       : { format: 'text', content: f.pasted, filename: '' },
     overrides,
+    ...(sample ? { sample: true as const } : {}),
   }
 }
 
@@ -109,9 +115,21 @@ export function fromInputs(last: Partial<RunInputs>, listUnit: 'ft' | 'm'): RunF
   }
 }
 
+/**
+ * The sample cabinet's own method (the owner, Dec 23, 2026: "Sample carries method", "Point-to-point"): while the sample
+ * is untouched its run takes this method, even where a site set another, as the server does (backend/app/sample.py,
+ * which a test holds equal). Any change makes the order the person's own, and the product type's method applies.
+ */
+export const SAMPLE_METHOD = 'point_to_point'
+
+/** The method a run takes: the sample's own while it is untouched, else the one set for the product type, if any. */
+export function methodFor(settings: Settings, productType: string, sample = false): string | null {
+  return sample ? SAMPLE_METHOD : (settings.method_by_product?.value?.[productType] ?? null)
+}
+
 /** The areas a product type's method builds in, in their order: the people fields. */
-export function areasFor(settings: Settings, productType: string): string[] {
-  const method = settings.method_by_product?.value?.[productType]
+export function areasFor(settings: Settings, productType: string, sample = false): string[] {
+  const method = methodFor(settings, productType, sample)
   const map = method ? settings.area_map?.value?.[method] : null
   return map ? [...new Set(Object.values(map) as string[])] : []
 }

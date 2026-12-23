@@ -128,7 +128,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "kind": "Kind", "item": "Item", "per_unit": "Per unit", "per_week": "Per week", "unit": "Unit",
         "waste": "Waste %", "price": "Price per unit", "note": "Note", "efficiency": "Efficiency %",
         "row": "Row", "message": "Message", "none": "None", "setting": "Setting", "default_value": "Default",
-        "used": "Used", "one_run": "this run only", "legacy_value": "Legacy", "corrected_value": "Corrected",
+        "used": "Used", "one_run": "this run only",
+        "sample_own": "the sample's own, this run only", "legacy_value": "Legacy", "corrected_value": "Corrected",
         "rule": "Rule", "percent_of": "% of {base}",
         "kinds": {"wire": "Wire", "terminal": "Terminal", "tie": "Tie wrap", "consumable": "Consumable"},
         # workbook
@@ -245,7 +246,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "cost_col": "Costo", "kind": "Tipo", "item": "Artículo", "per_unit": "Por unidad", "per_week": "Por semana",
         "unit": "Unidad", "waste": "Desperdicio %", "price": "Precio por unidad", "note": "Nota",
         "efficiency": "Eficiencia %", "row": "Fila", "message": "Mensaje", "none": "Ninguno", "setting": "Ajuste",
-        "default_value": "Por defecto", "used": "Usado", "one_run": "solo esta corrida", "legacy_value": "Anterior",
+        "default_value": "Por defecto", "used": "Usado", "one_run": "solo esta corrida",
+        "sample_own": "propio de la muestra, solo esta corrida", "legacy_value": "Anterior",
         "corrected_value": "Corregido", "rule": "Regla", "percent_of": "% de {base}",
         "kinds": {"wire": "Cable", "terminal": "Terminal", "tie": "Cincho", "consumable": "Consumible"},
         "inputs_sheet": "Entradas", "inputs_lead": "Las celdas con nombre de las que parte cada fórmula.",
@@ -319,6 +321,14 @@ def _step_ids() -> dict[str, str]:
     """The shipped method steps' ids by their Spanish names (buzz_test → Prueba de continuidad)."""
     return {step["id"]: mathview.step_name(step["name"], "es")
             for method in seed_settings()["methods"]["value"].values() for step in method["steps"]}
+
+
+def one_run_mark(d: dict, leaf: str, x: dict) -> str:
+    """A changed entry's mark: "this run only" for a one-run change; for the sample's own method (sample.py) only the
+    product type it set reads as the sample's, since the site's other entries in the setting are not this run's."""
+    if d.get("scope") == "sample":
+        return x["sample_own"] if leaf == f'{d["name"]} › {d["sample_key"]}' else ""
+    return x["one_run"] if d.get("one_run") else ""
 
 
 def _path(path: str, lang: str) -> str:
@@ -489,7 +499,7 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[_path(name, lang), _g(_word(before, lang)), _g(_word(after, lang)), x["one_run"] if d.get("one_run") else ""]
+    differ = [[_path(name, lang), _g(_word(before, lang)), _g(_word(after, lang)), one_run_mark(d, name, x)]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
