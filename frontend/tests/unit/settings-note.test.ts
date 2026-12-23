@@ -52,6 +52,13 @@ describe('a setting\'s edit box', () => {
     return { note, save }
   }
 
+  // The language switch can change while the box is open: the box keeps the words it opened with.
+  async function switched(to: 'en' | 'es') {
+    i18n.global.locale.value = to
+    language.value = to
+    await nextTick()
+  }
+
   it('shows the shipped note in Spanish on the Spanish page, and an unchanged save keeps it as shipped', async () => {
     const { note, save } = await opened('es')
     expect(note.value).toBe(es.words.setting.run_defaults.note)
@@ -68,6 +75,20 @@ describe('a setting\'s edit box', () => {
 
   it('shows and saves the shipped note in English on the English page', async () => {
     const { note, save } = await opened('en')
+    expect(note.value).toBe(shipped.note)
+    expect(await save()).toBe(shipped.note)
+  })
+
+  it('keeps the shipped note when the box was opened on the Spanish page and saved after switching to English', async () => {
+    const { note, save } = await opened('es')
+    await switched('en')
+    expect(note.value).toBe(es.words.setting.run_defaults.note)
+    expect(await save()).toBe(shipped.note)
+  })
+
+  it('keeps the shipped note when the box was opened on the English page and saved after switching to Spanish', async () => {
+    const { note, save } = await opened('en')
+    await switched('es')
     expect(note.value).toBe(shipped.note)
     expect(await save()).toBe(shipped.note)
   })

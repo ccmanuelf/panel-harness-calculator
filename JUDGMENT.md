@@ -2,6 +2,14 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-23 — The short footer** (pull request `claude/recheck-fixes`)
+  - Produced: a page footer that named the author, then the fonts, the icon sets and their licences; and a PDF
+    footer that named the app and the author.
+  - Wrong: the page's footer was too long and said more than a footer needs; the two footers did not say the same.
+  - Caught by: the owner's feedback, Dec 23.
+  - Decision: one short author line, "Made by Manuel Campos for the manufacturing industry" ("Hecho por Manuel Campos
+    para la industria manufacturera"); the font and icon credits moved to the README's Credits, beside their licence
+    files.
 - **2026-12-23 — Two Spanish-page gaps the recheck found** (pull request `claude/recheck-fixes`)
   - Produced: the Dec 23 sweep fixes, which left two words of the page in English: the work lines table's
     "Percent" on its three percent lines (the reports print "% de Ensamble"), and the note in the edit box of

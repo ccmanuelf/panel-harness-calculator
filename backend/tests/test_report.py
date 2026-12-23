@@ -299,7 +299,7 @@ def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
                                             ("es", "Hecho por Manuel Campos para la industria manufacturera", "Página")])
 def test_every_pdf_page_carries_the_short_author_line_within_its_half_of_the_footer(lang, line, page) -> None:
     """The footer says who made the app and for which industry, and nothing more: no font or icon licences (those stay
-    in the README's credits). It fits its half of the footer, so it never runs over the section label."""
+    in the README's credits). It fits its half of the footer, so up to page 100 it stays clear of the section label."""
     from app import report_kit
     body = export("pdf", lang=lang)
     text = pdf_text(body)
