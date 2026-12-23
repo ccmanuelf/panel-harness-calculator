@@ -129,16 +129,22 @@ for (const [language, line] of [['en', 'Made by Manuel Campos for the manufactur
   })
 }
 
-test('a percent work line names the stages it is a share of, as the reports print it, in both languages', async ({ page }) => {
+test('a percent work line names the stages it is a share of, as the reports print it', async ({ page }) => {
   await open(page)
   await toSample(page)
   const lines = page.getByTestId('lines')
   await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
   await expect(lines.locator('[data-step="visual_inspection"] td').nth(3)).toHaveText('% of Assembly')
   await expect(lines.locator('[data-step="visual_inspection_mounting"] td').nth(3)).toHaveText('% of Assembly + Mounting')
-  await page.evaluate(() => localStorage.setItem('language', 'es'))
-  await page.reload()
+})
+
+test('on the Spanish page, a percent work line names its stages in Spanish, with no "Percent" left', async ({ page }) => {
+  await setMethod(page)
+  await page.addInitScript(() => localStorage.setItem('language', 'es'))
+  await page.goto('/')
+  await expect(page.getByTestId('run-form')).toBeVisible()
   await toSample(page)
+  const lines = page.getByTestId('lines')
   await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
   await expect(lines.locator('[data-step="visual_inspection"] td').nth(2)).toHaveText('Inspección visual')
   await expect(lines.locator('[data-step="visual_inspection"] td').nth(3)).toHaveText('% de Ensamble')
