@@ -24,7 +24,8 @@ async function open(page: Page, units: 'us' | 'metric' = 'us') {
   await setMethod(page)
   await page.addInitScript(u => localStorage.setItem('units', u), units)
   await page.goto('/')
-  await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toBeVisible()
+  // The app opens on the simple first screen (This week); the full planner is the Calculate tab.
+  await page.getByRole('tab', { name: 'Calculate', exact: true }).click()
   await expect(page.getByTestId('run-form')).toBeVisible()
 }
 
@@ -88,6 +89,7 @@ test('on the Spanish page too, a product type with no method stops the run and t
   await setMethod(page)
   await page.addInitScript(() => localStorage.setItem('language', 'es'))
   await page.goto('/')
+  await page.getByRole('tab', { name: 'Calcular', exact: true }).click()
   await expect(page.getByTestId('run-form')).toBeVisible()
   await startEmpty(page)
   await page.getByTestId('wire-list').fill(EXAMPLE)
@@ -142,6 +144,7 @@ test('on the Spanish page, a percent work line names its stages in Spanish, with
   await setMethod(page)
   await page.addInitScript(() => localStorage.setItem('language', 'es'))
   await page.goto('/')
+  await page.getByRole('tab', { name: 'Calcular', exact: true }).click()
   await expect(page.getByTestId('run-form')).toBeVisible()
   await toSample(page)
   const lines = page.getByTestId('lines')

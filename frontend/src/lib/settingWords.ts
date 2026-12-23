@@ -40,10 +40,17 @@ export function settingNoteShown(key: string, s: Written): string[] {
 const METHODS = ['formboard', 'point_to_point'] as const
 const pattern = (template: string) => new RegExp(`^${template.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
   .replace('{product}', '(.+)').replace('{method}', '(.+)')}$`)
-const methodNotes = [pattern(en.run.methodNote), pattern(es.run.methodNote)]
+// The simple first screen saves its own wording, so the note says where the pick was made.
+const NOTE_KEYS = ['run.methodNote', 'simple.methodNote'] as const
+const methodNotes = [
+  { key: NOTE_KEYS[0], read: pattern(en.run.methodNote) },
+  { key: NOTE_KEYS[0], read: pattern(es.run.methodNote) },
+  { key: NOTE_KEYS[1], read: pattern(en.simple.methodNote) },
+  { key: NOTE_KEYS[1], read: pattern(es.simple.methodNote) },
+]
 
 function methodPickNote(note: string): string | null {
-  for (const read of methodNotes) {
+  for (const { key: noteKey, read } of methodNotes) {
     const found = read.exec(note)
     if (!found)
       continue
@@ -53,14 +60,15 @@ function methodPickNote(note: string): string | null {
       return null
     const english = Object.entries(PRODUCTS_ES).find(([, spanish]) => spanish === product)?.[0] ?? product!
     const lang = i18n.global.locale.value
-    return i18n.global.t('run.methodNote', { product: lang === 'es' ? PRODUCTS_ES[english] ?? english : english, method: i18n.global.t(`run.methods.${key}`) })
+    return i18n.global.t(noteKey, { product: lang === 'es' ? PRODUCTS_ES[english] ?? english : english, method: i18n.global.t(`run.methods.${key}`) })
   }
   return null
 }
 
-/** The note the method pick saves: always in English, the words its readers translate (methodPickNote). */
-export const methodPickSaved = (product: string, method: 'formboard' | 'point_to_point') =>
-  i18n.global.t('run.methodNote', { product, method: en.run.methods[method] }, { locale: 'en' })
+/** The note the method pick saves: always in English, the words its readers translate (methodPickNote). The planner's
+ * pick says the Run screen; the simple first screen's says its own. */
+export const methodPickSaved = (product: string, method: 'formboard' | 'point_to_point', where: typeof NOTE_KEYS[number] = 'run.methodNote') =>
+  i18n.global.t(where, { product, method: en.run.methods[method] }, { locale: 'en' })
 
 /** A settings version's note: the seed version's note and the method pick's in the page's language, any other as its
  * author wrote it. */

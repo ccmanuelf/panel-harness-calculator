@@ -23,7 +23,9 @@ const props = withDefaults(defineProps<{
   /** The heading while the answer is a minimum, e.g. "At least this many hours". */
   atLeastLabel?: string
   tone?: 'normal' | 'warning'
-}>(), { second: '', atLeast: false, atLeastLabel: '', tone: 'normal' })
+  /** The heading's id, for a page that shows two answer cards (the simple first screen beside the planner). */
+  labelId?: string
+}>(), { second: '', atLeast: false, atLeastLabel: '', tone: 'normal', labelId: 'answer-label' })
 
 const { t } = useI18n()
 const card = ref<HTMLElement | null>(null)
@@ -87,10 +89,10 @@ function backToCard() {
     class="answer"
     :class="{ warning: tone === 'warning', partial: atLeast }"
     tabindex="-1"
-    aria-labelledby="answer-label"
+    :aria-labelledby="labelId"
     data-testid="answer-card"
   >
-    <h2 id="answer-label" class="answer-label">
+    <h2 :id="labelId" class="answer-label">
       <slot name="icon" />
       <span>{{ atLeast && value != null && atLeastLabel ? atLeastLabel : label }}</span>
     </h2>

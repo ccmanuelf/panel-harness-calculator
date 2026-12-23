@@ -4,6 +4,23 @@ This calculator turns a control panel's wire list into work minutes per unit, th
 
 The calculator is built on published methods, and its results have been checked against a published study. Every default is a starting point: a PowerUser or Admin can change any of them to fit your shop.
 
+## This week
+
+The app opens on **This week**, for every role, with one question: "Can my crew build N units this week?" It needs three things: the job's wire list (pasted or a file; the sample comes first), the units this week, and the people in each shop area. That number goes to each shop area of the method (formboard and panel, or panel alone); Engineering keeps its setting. Everything else comes from the current settings, as a blank field does on **Calculate**, the full planner: both give the same figures.
+
+The answer is the units a week at the limiting area, then the units to spare or short: (units a week at the limit) − (demand). **See how it's figured** shows each step, and **Open the full planner** takes this job there. The screen uses the current year; this example uses 2027.
+
+```simple
+Wire list: sample
+Method: formboard
+Units this week: 2
+People in each shop area: 3
+Plan year: 2027
+Expect units a week at the limit: 1.42
+Expect units a week short: 0.58
+Expect formboard area people needed: 4.3
+```
+
 ## Run a wire list
 
 Open **Run**. The first time, it shows a sample: a 500-wire control cabinet shaped like the average cabinet in a published study, with the step-by-step guide on. Press **Start my own** to clear it, or **Load the sample** to see it again.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { SettingsAnswer } from '@/api'
+import type { RunInputs, SettingsAnswer } from '@/api'
 import { IconRuler2 } from '@tabler/icons-vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { productNames } from '@/lib/names'
 import AppShell from '@/components/shared/AppShell.vue'
@@ -13,6 +13,7 @@ import GuideScreen from '@/screens/GuideScreen.vue'
 import RunScreen from '@/screens/RunScreen.vue'
 import SavedScreen from '@/screens/SavedScreen.vue'
 import SettingsScreen from '@/screens/SettingsScreen.vue'
+import SimpleScreen from '@/screens/SimpleScreen.vue'
 import SignIn from '@/screens/SignIn.vue'
 import { canRun, isAdmin, isConfigurator, me, refreshMe } from '@/session'
 
@@ -21,6 +22,7 @@ const settings = ref<SettingsAnswer | null>(null)
 const failed = ref(false)
 const tab = ref('')
 const savedScreen = ref<InstanceType<typeof SavedScreen> | null>(null)
+const runScreen = ref<InstanceType<typeof RunScreen> | null>(null)
 const metric = computed(() => units.value === 'metric')
 const signedIn = computed(() => me.value?.signed_in === true)
 
@@ -44,12 +46,21 @@ watch(() => [me.value?.signed_in, me.value?.role, me.value?.name], async () => {
     return
   try {
     await loadSettings()
-    tab.value = canRun.value ? 'run' : 'saved'
+    // The simple first screen opens first, for every role (the owner, Dec 23); the full planner is one tab away.
+    tab.value = 'simple'
   }
   catch {
     failed.value = true
   }
 })
+
+// "Open the full planner" on the simple first screen: the planner, filled with that order.
+async function openPlanner(inputs: RunInputs, sample: boolean) {
+  runScreen.value?.fill(inputs, sample)
+  tab.value = 'run'
+  await nextTick()
+  window.scrollTo({ top: 0 })
+}
 
 async function signOut() {
   await api.signOut()
@@ -88,6 +99,7 @@ const who = computed(() => {
     <Tabs v-else-if="me && settings" v-model="tab" :unmount-on-hide="false">
       <div class="shell-wrap tabbar">
         <TabsList class="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
+          <TabsTrigger value="simple">{{ t('tabs.simple') }}</TabsTrigger>
           <TabsTrigger v-if="canRun" value="run">{{ t('tabs.run') }}</TabsTrigger>
           <TabsTrigger value="saved">{{ t('tabs.saved') }}</TabsTrigger>
           <TabsTrigger value="settings">{{ t('tabs.settings') }}</TabsTrigger>
@@ -101,8 +113,23 @@ const who = computed(() => {
         <span class="who" data-testid="who">{{ who }}</span>
         <button v-if="me.mode === 'team'" type="button" class="obtn" data-testid="sign-out" @click="signOut">{{ t('app.signOut') }}</button>
       </div>
+      <TabsContent value="simple">
+        <!-- Kept alive but out of the page while another tab shows, so the planner's fields and answer are the only ones
+             there, and the simple screen's order is still there on the way back. -->
+        <KeepAlive>
+          <SimpleScreen
+            v-if="tab === 'simple'"
+            :settings="settings"
+            :can-run="canRun"
+            :configurator="isConfigurator"
+            @open-planner="openPlanner"
+            @open-saved="tab = 'saved'"
+            @settings-changed="loadSettings"
+          />
+        </KeepAlive>
+      </TabsContent>
       <TabsContent v-if="canRun" value="run">
-        <RunScreen :settings="settings" :configurator="isConfigurator" @saved="savedScreen?.refresh()" @settings-changed="loadSettings" />
+        <RunScreen ref="runScreen" :settings="settings" :configurator="isConfigurator" @saved="savedScreen?.refresh()" @settings-changed="loadSettings" />
       </TabsContent>
       <TabsContent value="saved">
         <SavedScreen ref="savedScreen" :product-types="productNames(settings.settings.product_types?.value, locale)" />

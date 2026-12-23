@@ -4,6 +4,23 @@ Esta calculadora convierte la lista de cables de un tablero de control en minuto
 
 La calculadora se basa en métodos publicados, y sus resultados se han comparado con un estudio publicado. Cada valor por defecto es un punto de partida: un Usuario avanzado o un Administrador puede cambiar cualquiera para que se ajuste a su taller.
 
+## Esta semana
+
+La aplicación abre en **Esta semana**, para todos los roles, con una pregunta: "¿Puede mi cuadrilla armar N unidades esta semana?" Necesita tres cosas: la lista de cables del trabajo (pegada o en archivo; primero, la muestra), las unidades de esta semana y las personas en cada área del taller. Ese número va a cada área del taller del método (formboard y panel, o solo panel); Ingeniería se queda con su ajuste. Lo demás sale de los ajustes actuales, como un campo en blanco en **Calcular**, el planeador completo: los dos dan las mismas cifras.
+
+La respuesta son las unidades por semana en el área que limita, y luego las unidades que sobran o faltan: (unidades por semana en el límite) − (demanda). **Ver cómo se calcula** muestra cada paso, y **Abrir el planeador completo** lleva este trabajo ahí. La pantalla usa el año en curso; este ejemplo usa 2027.
+
+```simple
+Lista de cables: muestra
+Método: formboard
+Unidades esta semana: 2
+Personas en cada área del taller: 3
+Año del plan: 2027
+Esperado unidades por semana en el límite: 1.42
+Esperado unidades por semana que faltan: 0.58
+Esperado personas necesarias en el área de formboard: 4.3
+```
+
 ## Calcular una lista de cables
 
 Abra **Calcular**. La primera vez muestra una muestra: un gabinete de control de 500 cables con la forma del gabinete promedio de un estudio publicado, con la guía paso a paso activa. Pulse **Empezar la mía** para limpiarla, o **Cargar la muestra** para verla de nuevo.

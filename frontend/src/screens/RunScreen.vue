@@ -68,8 +68,21 @@ function loadSampleInto() {
   sample.value = true
 }
 
+// The simple first screen's "Open the full planner" fills the planner with its order: its request body read back into
+// the fields the way last time's inputs are, so the planner sends that same body. A fill wins over last time's inputs.
+let filled = false
+function fill(inputs: RunInputs, isSample: boolean) {
+  filled = true
+  fields.value = fromInputs(inputs, lengthUnit(units.value))
+  changes.value = []
+  sample.value = isSample
+}
+defineExpose({ fill })
+
 onMounted(async () => {
   const last: Partial<RunInputs> = await api.lastInputs().catch(() => ({}))
+  if (filled)
+    return
   if (last && last.wire_list?.content)
     fields.value = fromInputs(last, lengthUnit(units.value))
   else
