@@ -4,7 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, language } from '@/i18n'
 import { asText } from '@/lib/formula'
-import { areasFor, blankFields, fromInputs, toInputs } from '@/lib/run'
+import { areasFor, blankFields, fromInputs, SAMPLE_METHOD, toInputs } from '@/lib/run'
 import { blankOrder, gapFormula, SAMPLE_WEEK, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
 import { useUndoNote } from '@/composables/useUndoNote'
 import RunScreen from '@/screens/RunScreen.vue'
@@ -42,22 +42,23 @@ function generator(seedValue: number) {
 }
 
 // The planner, as a person fills it for the same order: the list and its unit, the demand, the same people in each
-// people field the planner shows except Engineering's, and every other field left blank. The sample carries its words.
+// people field the planner shows except Engineering's, and every other field left blank. The sample carries its words
+// and its own method (the owner, Dec 23), so the planner shows that method's people fields and says it is the sample.
 function plannerBody(o: SimpleOrder, settings: Record<string, any>) {
   const product = String(settings.run_defaults.value.product_type)
-  const method = settings.method_by_product.value[product]
+  const method = o.sample ? SAMPLE_METHOD : settings.method_by_product.value[product]
   const engineering = method ? settings.area_map.value[method].engineering : null
   const f: RunFields = blankFields(o.listUnit)
   f.pasted = o.pasted
   f.file = o.file
   f.demand = o.demand
-  for (const area of areasFor(settings, product)) {
+  for (const area of areasFor(settings, product, o.sample)) {
     if (area !== engineering && o.people.trim())
       f.headcount[area] = o.people
   }
   if (o.sample)
     Object.assign(f, SAMPLE)
-  return toInputs(f, {})
+  return toInputs(f, {}, o.sample)
 }
 
 describe('the simple first screen\'s request', () => {
@@ -99,19 +100,39 @@ describe('the simple first screen\'s request', () => {
     const settings = settingsWith({ standard: 'formboard' })
     for (const order of [sampleOrder('a,b\n1,2'), { ...blankOrder('m'), pasted: 'x', demand: '2.5', people: '4' }, { ...blankOrder('ft'), file: { name: 'l.xlsx', format: 'xlsx' as const, content: 'UEs=' }, demand: '6' }]) {
       const body = simpleBody(order, settings, SAMPLE)
-      expect(toInputs(fromInputs(body, 'ft'), {})).toEqual(body)
+      // The planner's fill takes the sample's flag beside the body, as App.vue passes it.
+      expect(toInputs(fromInputs(body, 'ft'), {}, order.sample)).toEqual(body)
     }
   })
 
   it('starts the sample with a week typed in, which the planner\'s own sample leaves blank', () => {
     expect(SAMPLE_WEEK).toEqual({ demand: '1', people: '3' })
+    // The sample carries its own method, point-to-point, even where the site set formboard (the owner, Dec 23), so its
+    // three people go to that method's one shop area.
     const formboard = settingsWith({ standard: 'formboard' })
     const body = simpleBody(sampleOrder('a,b\n1,2'), formboard, SAMPLE)
-    expect(body).toMatchObject({ ...SAMPLE, demand: 1, headcount: { 'Formboard area': 3, 'Panel area': 3 } })
+    expect(body).toMatchObject({ ...SAMPLE, demand: 1, sample: true })
+    expect(body.headcount).toEqual({ 'Panel area': 3 })
     // The planner's sample body: the same list and words, demand and people blank.
     const planners = plannerBody({ ...sampleOrder('a,b\n1,2'), demand: '', people: '' }, formboard)
-    expect(planners).toMatchObject({ ...SAMPLE, demand: null })
+    expect(planners).toMatchObject({ ...SAMPLE, demand: null, sample: true })
     expect(planners.headcount).toEqual({})
+  })
+
+  it('carries the sample\'s own method while it is untouched, on a fresh install too, and drops it on any change', () => {
+    expect(SAMPLE_METHOD).toBe('point_to_point')
+    const fresh = settingsWith({ standard: null })
+    const sample = simpleBody(sampleOrder('a,b\n1,2'), fresh, SAMPLE)
+    expect(sample.sample).toBe(true)
+    expect(sample.headcount).toEqual({ 'Panel area': 3 })
+    expect(shopAreas(fresh, 'standard', true)).toEqual(['Panel area'])
+    // Edited, the order is the person's own: no sample key at all, and the site's method (none here) gives the areas.
+    const own = simpleBody({ ...sampleOrder('a,b\n1,2'), demand: '2', sample: false }, fresh, SAMPLE)
+    expect('sample' in own).toBe(false)
+    expect(own.headcount).toEqual({})
+    const formboard = simpleBody({ ...sampleOrder('a,b\n1,2'), sample: false }, settingsWith({ standard: 'formboard' }), SAMPLE)
+    expect('sample' in formboard).toBe(false)
+    expect(formboard.headcount).toEqual({ 'Formboard area': 3, 'Panel area': 3 })
   })
 
   it('names an input that is not a number, so nothing is sent', () => {
@@ -202,8 +223,10 @@ describe('the simple first screen, mounted', () => {
     expect(host.querySelector('[data-testid=simple-verdict]')?.textContent).toBe('Yes: 25.81 units a week to spare.')
     expect(host.querySelector('[data-testid=simple-condition]')?.textContent).toContain('With 1 person in each shop area, Engineering at its setting and the work at the 85 % target efficiency')
     expect(host.querySelector('[data-area="Formboard area"]')?.classList.contains('limit')).toBe(true)
-    // The sample's body: the planner's sample with its week typed in (one unit, three people in each shop area).
-    expect(sent[0]).toMatchObject({ name: 'Sample control cabinet', demand: 1, headcount: { 'Formboard area': 3, 'Panel area': 3 }, plan_year: null, length_unit: 'ft' })
+    // The sample's body: the planner's sample with its week typed in (one unit, three people in each shop area of its own
+    // method, point-to-point, though this site set formboard), saying it is the sample.
+    expect(sent[0]).toMatchObject({ name: 'Sample control cabinet', demand: 1, plan_year: null, length_unit: 'ft', sample: true })
+    expect((sent[0] as { headcount: object }).headcount).toEqual({ 'Panel area': 3 })
     expect(host.querySelector('[data-testid=sample-note]')?.textContent).toContain('Its week is made up too: 1 unit and 3 people in each shop area.')
     expect((host.querySelector('[data-testid=simple-demand]') as HTMLInputElement).value).toBe('1')
     expect((host.querySelector('[data-testid=simple-people]') as HTMLInputElement).value).toBe('3')
@@ -222,8 +245,10 @@ describe('the simple first screen, mounted', () => {
 
   it('stops as the planner stops on a product type with no method, holds no pick, and sends a configurator to the planner', async () => {
     const methods: string[] = []
+    const sent: Record<string, unknown>[] = []
     vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
       methods.push(init.method ?? 'GET')
+      sent.push(JSON.parse(String(init.body)))
       return new Response(JSON.stringify({ detail: 'Method per product type for Standard panel is not set.' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })
     }))
     const fresh = { ...settings, settings: settingsWith({ standard: null }) }
@@ -231,6 +256,14 @@ describe('the simple first screen, mounted', () => {
     const host = document.createElement('div')
     document.body.append(host)
     createApp({ render: () => h(SimpleScreen as never, { settings: fresh, canRun: true, configurator: true, onOpenPlanner: (...args: unknown[]) => opened.push(args) }) }).use(i18n).mount(host)
+    // The untouched sample carries its own method; a typed value makes the order the person's own, which stops. (The
+    // screens mounted by the tests above stay mounted and may ask too, so this one's asks are told apart by demand.)
+    await vi.waitFor(() => expect(sent.some(b => b.sample === true && b.demand === 1)).toBe(true))
+    const before = sent.length
+    const demand = host.querySelector('[data-testid=simple-demand]') as HTMLInputElement
+    demand.value = '1'
+    demand.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(sent.slice(before).some(b => b.demand === 1 && !('sample' in b))).toBe(true))
     await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-stop]')).not.toBeNull())
     expect(host.querySelector('[data-testid=simple-problems]')?.textContent).toContain('Method per product type for Standard panel is not set.')
     expect(host.querySelector('[data-testid=answer-empty]')?.textContent).toBe('Method per product type for Standard panel is not set.')
@@ -263,6 +296,33 @@ describe('the simple first screen, mounted', () => {
     const atSetting = [...host.querySelectorAll('[data-testid=simple-areas] li')].filter(li => li.querySelector('.muted')).map(li => li.getAttribute('data-area'))
     expect(atSetting).toEqual(['Engineering'])
     expect(host.querySelector('[data-testid=simple-condition]')?.textContent).toContain('With 1 person in each shop area, Engineering at its setting')
+  })
+
+  it('answers with the sample on a fresh install, says the method is the sample\'s own, and opens the planner on the sample', async () => {
+    // The server's answer for the untouched sample: its own method, recorded as a one-run change of the sample's.
+    const answer = JSON.parse(JSON.stringify(preview))
+    answer.result.method = 'point_to_point'
+    answer.differs_from_default = [{ ...answer.differs_from_default[0], value: { ...answer.differs_from_default[0].value, standard: 'point_to_point' }, one_run: true, scope: 'sample', sample_key: 'standard' }]
+    const sent: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)))
+      return new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+    const opened: unknown[][] = []
+    const host = document.createElement('div')
+    document.body.append(host)
+    const fresh = { ...settings, settings: settingsWith({ standard: null }) }
+    createApp({ render: () => h(SimpleScreen as never, { settings: fresh, canRun: true, configurator: true, onOpenPlanner: (...args: unknown[]) => opened.push(args) }) }).use(i18n).mount(host)
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-verdict]')).not.toBeNull())
+    expect(host.querySelector('[data-testid=simple-method-stop]')).toBeNull()
+    expect(sent.at(-1)).toMatchObject({ sample: true, demand: 1, headcount: { 'Panel area': 3 } })
+    expect(host.querySelector('#simple-people-help')?.textContent).toContain('Panel area')
+    expect(host.querySelector('[data-use="product"]')?.textContent).toBe('Standard panel · Point-to-point wiring (the sample\'s own)')
+    language.value = 'es'
+    await vi.waitFor(() => expect(host.querySelector('[data-use="product"]')?.textContent).toBe('Tablero estándar · Cableado punto a punto (el propio de la muestra)'))
+    ;(host.querySelector('[data-testid=simple-open-planner]') as HTMLButtonElement).click()
+    expect(opened.at(-1)![1]).toBe(true)
+    expect(opened.at(-1)![0]).toMatchObject({ sample: true, headcount: { 'Panel area': 3 } })
   })
 
   it('tells everyone else who sets the method', async () => {
@@ -331,6 +391,38 @@ describe('the full planner, filled from the simple first screen', () => {
     expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('a,b\n1,2')
     expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '', 'Panel area': '5' })
     expect((host.querySelector('#run-demand') as HTMLInputElement).value).toBe('7')
+  })
+
+  it('takes the sample from This week as the sample: its own method\'s people fields, the flag sent, the change named', async () => {
+    const answer = JSON.parse(JSON.stringify(preview))
+    answer.differs_from_default = [{ ...answer.differs_from_default[0], value: { ...answer.differs_from_default[0].value, standard: 'point_to_point' }, one_run: true, scope: 'sample', sample_key: 'standard' }]
+    const sent: Record<string, unknown>[] = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (String(path).includes('/api/preview'))
+        sent.push(JSON.parse(String(init!.body)))
+      const json = String(path).includes('/api/last-inputs') ? {} : answer
+      return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+    const settings = { version, settings: settingsWith({ standard: null }), differs_from_default: [], editable: true, source_tags: [], roles: [], current_year: 2027 }
+    const planner = ref<InstanceType<typeof RunScreen> | null>(null)
+    const host = document.createElement('div')
+    document.body.append(host)
+    createApp({ render: () => h(RunScreen as never, { ref: planner, settings, configurator: true }) }).use(i18n).mount(host)
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=wire-list]')).not.toBeNull())
+    const order = sampleOrder('a,b\n1,2')
+    planner.value!.fill(simpleBody(order, settings.settings, SAMPLE), true, order.people)
+    await nextTick()
+    expect(people(host)).toEqual({ 'Engineering': '', 'Panel area': '3' })
+    await vi.waitFor(() => expect(sent.some(b => b.sample === true && b.demand === 1)).toBe(true))
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=differences]')?.textContent).toContain('the sample\'s own, this run only'))
+    expect(host.querySelector('[data-testid=sample-note]')?.textContent).toContain('Sample: a 500-wire control cabinet.')
+    // A change makes it the person's own: the flag goes, and on a fresh install the method's areas go with it.
+    const before = sent.length
+    const demand = host.querySelector('#run-demand') as HTMLInputElement
+    demand.value = '2'
+    demand.dispatchEvent(new Event('input'))
+    await vi.waitFor(() => expect(sent.slice(before).some(b => b.demand === 2 && !('sample' in b))).toBe(true))
+    expect(people(host)).toEqual({})
   })
 
   it('shows no undo note when the planner held the sample or the same job', async () => {

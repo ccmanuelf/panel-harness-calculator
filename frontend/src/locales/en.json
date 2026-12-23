@@ -143,6 +143,7 @@
     "uses": "What it uses",
     "usesNote": "The site's current settings and the planner's defaults. The full planner shows every one and can change them for a run.",
     "uProduct": "Product type and method",
+    "sampleMethod": "(the sample's own)",
     "uHours": "Hours a week per person",
     "uHoursArea": "Hours a week per person, {area}",
     "uTarget": "Target efficiency",
@@ -235,6 +236,7 @@
     },
     "changed": "Settings that differ from the defaults",
     "oneRun": "this run only",
+    "sampleOwn": "the sample's own, this run only",
     "legacyDiffs": "Where the legacy rules differ",
     "kind": {
       "wire": "Wire",

@@ -208,6 +208,9 @@ FIXED = {
     "That username is taken.": "Ese usuario ya existe.",
     "No such account.": "No existe esa cuenta.",
     "Team mode keeps at least one active Admin.": "El modo de equipo conserva al menos un Administrador activo.",
+    # sample.py
+    "The run is no longer the sample: send it without the sample choice.":
+        "La corrida ya no es la muestra: envíela sin la opción de muestra.",
     "Only a PowerUser or Admin changes a setting for one run; everyday users pick the labeling and cutting method, "
     "the crew and the units in the job.":
         "Solo un Usuario avanzado o un Administrador cambia un ajuste para una corrida; los demás usuarios eligen el "

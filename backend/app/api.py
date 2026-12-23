@@ -21,6 +21,7 @@ from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sig
 from .engine.calc import MissingSetting, calculate
 from .engine.wirelist import WireListError, parse_text, parse_xlsx
 from .exports import EXPORTS, export
+from .sample import apply_sample
 from .settings_store import seed_settings
 from .store import LastInputs, Meta, SavedResult, SettingsVersion, SignIn, Store, User, stamp
 
@@ -61,6 +62,8 @@ class RunIn(BaseModel):
     length_unit: Literal["ft", "m"] = "ft"
     wire_list: WireListIn
     overrides: dict[str, object] = {}
+    # The sample cabinet, untouched: it carries its own method for this run (sample.py). The page drops it on any change.
+    sample: bool = False
 
 
 class SettingChange(BaseModel):
@@ -150,13 +153,19 @@ def _list_template(old: list, item):
 
 
 def differs_from_default(settings: dict, overrides: dict) -> list[dict]:
+    """The settings the run used that differ from the shipped defaults. A one-run change is marked one_run; the
+    sample's own method (sample.py) is a one-run change too, with the scope "sample" and the product type it set as
+    sample_key, the one entry inside the setting that changed for this run only."""
     seed = seed_settings()
     out = []
     for key, entry in settings.items():
         default = seed.get(key, {}).get("value")
         if entry["value"] != default:
-            out.append({"key": key, "name": entry["name"], "unit": entry.get("unit", ""), "default": default,
-                        "value": entry["value"], "one_run": key in overrides, "cost": bool(entry.get("cost"))})
+            d = {"key": key, "name": entry["name"], "unit": entry.get("unit", ""), "default": default,
+                 "value": entry["value"], "one_run": key in overrides, "cost": bool(entry.get("cost"))}
+            if entry.get("source") == "sample":
+                d |= {"one_run": True, "scope": "sample", "sample_key": entry["sample_key"]}
+            out.append(d)
     return out
 
 
@@ -492,6 +501,8 @@ def build_router(store: Store) -> APIRouter:
                 raise HTTPException(422, f"{settings[key]['name']}: {problem}.")
             settings[key]["value"] = val
             settings[key]["source"] = "entered"
+        if body.sample:
+            apply_sample(body, settings)
         try:
             if body.wire_list.format == "xlsx":
                 data = base64.b64decode(body.wire_list.content, validate=True)

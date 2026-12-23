@@ -143,6 +143,7 @@
     "uses": "Lo que usa",
     "usesNote": "Los ajustes actuales del sitio y los valores por defecto del planeador. El planeador completo los muestra todos y puede cambiarlos para una corrida.",
     "uProduct": "Tipo de producto y método",
+    "sampleMethod": "(el propio de la muestra)",
     "uHours": "Horas por persona a la semana",
     "uHoursArea": "Horas por persona a la semana, {area}",
     "uTarget": "Eficiencia meta",
@@ -235,6 +236,7 @@
     },
     "changed": "Ajustes distintos de los valores por defecto",
     "oneRun": "solo esta corrida",
+    "sampleOwn": "propio de la muestra, solo esta corrida",
     "legacyDiffs": "Dónde difieren las reglas anteriores",
     "kind": {
       "wire": "Cable",

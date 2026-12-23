@@ -61,6 +61,9 @@ test('a new person meets the sample with its note, and any change makes it their
   await expect(page.getByTestId('answer-value')).toBeVisible()
   await expect(page.getByTestId('guide-hint')).toContainText('sample wire list')
   await expect(page.getByTestId('answer-product')).toHaveText('For: Control cabinet, model CC-500 · Made-up product for the published sample cabinet')
+  // The sample carries its own method, point-to-point, though this site set formboard, and says so (the owner, Dec 23).
+  await expect(page.getByTestId('differences')).toContainText('the sample\'s own, this run only')
+  await expect(page.getByLabel('People, Formboard area')).toHaveCount(0)
 
   await page.getByLabel('Demand, units a week').fill('2')
   await expect(page.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
@@ -134,6 +137,10 @@ for (const [language, line] of [['en', 'Made by Manuel Campos for the manufactur
 test('a percent work line names the stages it is a share of, as the reports print it', async ({ page }) => {
   await open(page)
   await toSample(page)
+  // The untouched sample runs on its own method, point-to-point; a typed value makes it the person's own, on the site's
+  // formboard method, whose lines these are.
+  await page.getByLabel('Demand, units a week').fill('1')
+  await expect(page.getByLabel('People, Formboard area')).toBeVisible()
   const lines = page.getByTestId('lines')
   await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
   await expect(lines.locator('[data-step="visual_inspection"] td').nth(3)).toHaveText('% of Assembly')
@@ -147,6 +154,9 @@ test('on the Spanish page, a percent work line names its stages in Spanish, with
   await page.getByRole('tab', { name: 'Calcular', exact: true }).click()
   await expect(page.getByTestId('run-form')).toBeVisible()
   await toSample(page)
+  // As above: the person's own order, on the site's formboard method.
+  await page.locator('#run-demand').fill('1')
+  await expect(page.getByLabel('Personas, Área de formboard')).toBeVisible()
   const lines = page.getByTestId('lines')
   await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
   await expect(lines.locator('[data-step="visual_inspection"] td').nth(2)).toHaveText('Inspección visual')

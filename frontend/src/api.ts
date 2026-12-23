@@ -38,6 +38,9 @@ export interface Difference {
   default: unknown
   value: unknown
   one_run: boolean
+  /** The sample's own method (the owner, Dec 23): a one-run change of the sample's, set for this product type only. */
+  scope?: 'sample'
+  sample_key?: string
 }
 
 export interface SettingsAnswer {
@@ -199,6 +202,8 @@ export interface RunInputs {
   length_unit: 'ft' | 'm'
   wire_list: WireList
   overrides: Record<string, unknown>
+  /** Sent only while the order is the untouched sample, which carries its own method (lib/run.ts SAMPLE_METHOD). */
+  sample?: true
 }
 
 // `problem` is a short code the server adds to a refusal the page acts on (such as "method-not-set"), since the

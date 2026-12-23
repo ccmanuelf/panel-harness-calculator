@@ -83,8 +83,13 @@ const lineDriver = (l: Line) => (l.kind === 'percent'
   : driverName(l.driver, lang.value))
 const ramp = computed(() => r.value.ramp ?? [])
 const rampAreas = computed(() => Object.keys(ramp.value[0]?.areas ?? {}))
+// The sample's own method (a one-run change with the scope "sample") is the one entry it set, for its product type;
+// the site's other entries in that setting are not this run's.
 const changes = computed(() => (props.view.differs_from_default ?? []).flatMap(d =>
-  leafChanges(d.name, d.default, d.value).map(c => ({ ...c, oneRun: d.one_run }))))
+  leafChanges(d.name, d.default, d.value).map((c) => {
+    const sample = d.scope === 'sample' && c.name === `${d.name} › ${d.sample_key}`
+    return { ...c, sample, oneRun: d.scope === 'sample' ? sample : d.one_run }
+  })))
 const material = computed(() => r.value.material.map((m) => {
   const wire = m.kind === 'wire' && m.unit === 'ft'
   return {
@@ -322,7 +327,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
       <ul class="wl">
         <li v-for="(c, i) in changes" :key="i">
-          {{ path(c.name) }}: {{ value(c.before) }} → {{ value(c.after) }}<template v-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
+          {{ path(c.name) }}: {{ value(c.before) }} → {{ value(c.after) }}<template v-if="c.sample"> · {{ t('result.sampleOwn') }}</template><template v-else-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
         </li>
       </ul>
     </section>

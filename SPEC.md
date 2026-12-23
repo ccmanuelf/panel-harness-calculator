@@ -34,8 +34,9 @@ Two ways to run: solo (no sign-in; the one person is Admin) and team (sign-in; t
 ## Scenarios
 
 ### S1 — A run before the method is set
-Given a fresh install, when anyone runs a job, then the run stops with "Method per product type for <type> is not
-set." and nothing is saved. 【M】 There is no single default method.
+Given a fresh install, when anyone runs a job of their own, then the run stops with "Method per product type for
+<type> is not set." and nothing is saved. 【M】 There is no single default method. The sample, while untouched,
+carries its own method (D32), so it answers.
 
 ### S2 — A configurator sets the method
 Given a PowerUser or Admin, when they save a setting, then a new settings version is recorded with who and when, and
@@ -65,7 +66,8 @@ this week?". Given a Creator, PowerUser or Admin, when they enter the job's wire
 people in each shop area, then the answer is the planner's for the same order: the units a week at the limiting area,
 then yes with the units to spare or no with the units short. The full planner is the next tab, and "Open the full
 planner" opens it with the order filled in. The sample opens with its week typed in (1 unit, 3 people in each shop
-area). A Reader sees a note and a way to saved results instead of the inputs.
+area) and its own method, point-to-point, so a fresh install opens on its answer (D32). A Reader sees a note and a way
+to saved results instead of the inputs.
 
 ## Expectations
 
@@ -128,7 +130,8 @@ time for the same inputs and settings version.
 | AC19 | An experienced crew works only the steps with a learning cushion at the pace setting, and a pace of 100 % is the learning crew; engineering is the job's minutes ÷ the units in the job, marked once per job on screen and in every export, and the math lands on the engine's figures for both | `test_engine.py` (crew and job tests), `test_mathview.py::test_the_crew_and_the_units_in_a_job_land_too`, `test_report.py` (LibreOffice recalculation with an experienced crew and 3 units), `test_api.py::test_a_run_takes_the_crew_and_the_units_in_the_job`, `test_user_guide.py` |
 | AC20 | 【M】 (Dec 22) The app shows its own mark, a multi-pin connector with three wires gathered by a tie on a gold tile (`frontend/public/logo.svg`, with PNG copies for browsers and home screens that take no SVG icon): beside the app's name in the app bar, above the sign-in fields and as the browser tab's icon, served by the backend; no number and no export changes | e2e `shell.spec.ts` |
 | AC21 | 【M】 (Dec 22) A run takes an optional panel or product (up to 120 characters) and description (up to 240), one line each, never calculated with; the answer, the PDF's cover, the CSV and the XLSX summary name them (or say the run names none), and a named one follows the result's name on each PDF section's footer, cut to its half of the footer, and atop each XLSX section sheet; a second line or too many characters stop the run with the field's name (the page sends a pasted tab or line break as a space); the sample carries a made-up product; no number and no hand-off field changes | `test_api.py::test_a_run_names_the_panel_or_product_it_is_for`, `test_report.py` (product tests), `frontend/tests/unit/run-inputs.test.ts`, e2e `calculator.spec.ts` |
-| AC22 | 【M】 (Dec 23) The app opens on the simple first screen, "This week", for every role. One question as its heading ("Can my crew build N units this week?", or "this week's units" until a demand is typed); three inputs: the job's wire list (pasted or a file, the sample first, with its note and "Start my own wire list" / "Bring the sample back"; 【M】 (Dec 23, 2026) the sample comes with its week typed in, 1 unit and 3 people in each shop area, and its note says that week is made up too; the planner's own sample stays as it is), the units this week, and the people in each shop area, sent as that number in each people field the planner shows except Engineering's, which keeps its setting; everything else left blank, as on the planner. The request body equals the planner's for the same order and goes to the planner's live-answer route, so the simple answer equals the planner's for the same order. One answer: the units a week at the limiting area, then yes with the units to spare or no with the units short, worded as help and naming its condition (the people, Engineering at its setting, the target efficiency), with each area's units a week and hours. "See how it's figured" starts closed and lists what the run used and the planner's capacity steps with the numbers in; "Open the full planner" opens Calculate with the order filled in. It holds no pick of product type, method, labeling, cutting, plan year or crew (its one select is the wire list's length unit); each is a default named under "See how it's figured": a fresh install shows the planner's method stop with the server's words, and sends a PowerUser or Admin to the full planner, where the pick is, and once the pick is made both screens answer alike for the same order; a Reader sees a reader note and a way to saved results. English and Spanish; at 360 px nothing scrolls sideways, every tap target is at least 44 px and no text is under 14 px; no figure changes | `frontend/tests/unit/simple.test.ts` (240 generated orders: the simple screen's body equals the planner's; the fill keeps it; the sample's week; the stop with no pick; the Reader; Engineering known by its area at a 100 % target; the planner putting the people in once a pick gives the areas, and its undo note), `backend/tests/test_simple_screen.py` (the same headline as the planner for the sample, the sample with its week and four other orders on both methods; the sample's week answer; the guide example in both languages; the fresh-install stop), e2e `simple.spec.ts` (the sample's answer equals the planner's after "Open the full planner") and `simple-fresh-install.spec.ts` (on a fresh install, after the pick on the planner, both screens show the same figure) |
+| AC22 | 【M】 (Dec 23) The app opens on the simple first screen, "This week", for every role. One question as its heading ("Can my crew build N units this week?", or "this week's units" until a demand is typed); three inputs: the job's wire list (pasted or a file, the sample first, with its note and "Start my own wire list" / "Bring the sample back"; 【M】 (Dec 23, 2026) the sample comes with its week typed in, 1 unit and 3 people in each shop area, and its note says that week is made up too; the planner's own sample stays as it is), the units this week, and the people in each shop area, sent as that number in each people field the planner shows except Engineering's, which keeps its setting; everything else left blank, as on the planner. The request body equals the planner's for the same order and goes to the planner's live-answer route, so the simple answer equals the planner's for the same order. One answer: the units a week at the limiting area, then yes with the units to spare or no with the units short, worded as help and naming its condition (the people, Engineering at its setting, the target efficiency), with each area's units a week and hours. "See how it's figured" starts closed and lists what the run used and the planner's capacity steps with the numbers in; "Open the full planner" opens Calculate with the order filled in. It holds no pick of product type, method, labeling, cutting, plan year or crew (its one select is the wire list's length unit); each is a default named under "See how it's figured": on a fresh install an order of the person's own shows the planner's method stop with the server's words, and sends a PowerUser or Admin to the full planner, where the pick is, and once the pick is made both screens answer alike for the same order; a Reader sees a reader note and a way to saved results. English and Spanish; at 360 px nothing scrolls sideways, every tap target is at least 44 px and no text is under 14 px; no figure changes | `frontend/tests/unit/simple.test.ts` (240 generated orders: the simple screen's body equals the planner's; the fill keeps it; the sample's week; the stop with no pick; the Reader; Engineering known by its area at a 100 % target; the planner putting the people in once a pick gives the areas, and its undo note), `backend/tests/test_simple_screen.py` (the same headline as the planner for the sample, the sample with its week and four other orders on both methods; the sample's week answer; the guide example in both languages; the fresh-install stop of an order of the person's own), e2e `simple.spec.ts` (the sample's answer equals the planner's after "Open the full planner") and `simple-fresh-install.spec.ts` (on a fresh install, after the pick on the planner, both screens show the same figure) |
+| AC23 | 【M】 (Dec 23, 2026: "Sample carries method", "Point-to-point") The sample carries its own method, point-to-point, for its run only and only while it is untouched, on both screens and even where the site set another method: a fresh install opens "This week" on the sample's answer, not the method stop, and "Open the full planner" shows the same figure; the sample's week answers no, 0.25 units a week short at the Panel area in the 2026 plan year. The page sends `sample: true` only while nothing changed; the server applies the method only after checking the run is still the sample (its shipped list in feet, every other field blank or the simple screen's week, no one-run change) and refuses a flag on any other run. The result records it as a one-run change of the sample's (`scope` "sample", for the sample's product type only): "See how it's figured" names the method as the sample's own, and the planner's and the reports' list of settings that differ marks that one entry "the sample's own, this run only" ("propio de la muestra, solo esta corrida"). Any change makes the order the person's own, which takes the configurator's method or meets the method stop. No figure of an order of the person's own changes | `backend/tests/test_simple_screen.py` (fresh install: the sample answers on point-to-point, 0.25 short, the planner's own sample too; a site on formboard: the sample still on point-to-point and says so, the same order without the flag on formboard; an edited sample stops, a flag on any changed run is refused; a saved sample run keeps its flag and the reports mark only its entry; the method, week and list equal the page's), `frontend/tests/unit/simple.test.ts` (the sample's body and areas on a fresh install and on formboard, dropped on any change; the screen naming the sample's own method and opening the planner on the sample; the planner taking it as the sample, then as the person's own after an edit), e2e `simple-fresh-install.spec.ts`, `simple.spec.ts`, `calculator.spec.ts` |
 
 ## Known-answer checks
 
@@ -146,7 +149,7 @@ assertion in `backend/tests/test_engine.py`.
 | Wire, 14 AWG, per panel | 9.35 ft | exact | (2 × 4 + 0.5) × 1.10 |
 | Hours per headcount week, plan years 2025 to 2031 | 48, 48, 46, 44, 42, 40, 40 | exact | the 2026 labor reform (README) |
 | Quick ramp, week 4 of 5, target 85 % | 85 % (capped; the legacy switch gives 89.76 %) | exact | the spec's correction rule |
-| A product type with no method set | no rule applies: the run stops | exact | S1 |
+| A product type with no method set, on an order of the person's own | no rule applies: the run stops | exact | S1 |
 
 The owner's four private cases (two panel calculators, an older reference panel and a time study) are checked to
 ± 0.01 h and ± $0.01 by the private check; their figures are not published.
@@ -290,11 +293,13 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   labeling, cutting, plan year or crew on the quick screen (its one select is the wire list's length unit), only what
   a line leader reads from the order or already knows) On "This week" the sample comes
   with 1 unit this week and 3 people in each shop area (`lib/simple.ts` SAMPLE_WEEK); Engineering keeps its setting.
-  They are typed values, so the planner's own sample (demand and people blank) and every figure stay as they were,
-  and "Open the full planner" carries them over as any typed order, with the planner's own-order note. The sample
+  They are typed values, so the planner's own sample (demand and people blank) and every figure stay as they were.
+  "Open the full planner" carries them over; since D32 the sample stays the sample there, with its own method and its
+  note, and any other order is the person's own, with the own-order note. The sample
   note adds that its week is made up too; a change to the week, like a change to the list, makes the order the
-  person's own. With the shipped settings in the 2026 plan year the sample answers yes, 0.48 units a week to spare at
-  the Formboard area on formboard, and no, 0.25 short at the Panel area on point-to-point. Until a number is typed, a
+  person's own. With the shipped settings in the 2026 plan year the sample's week answers yes, 0.48 units a week to
+  spare at the Formboard area on formboard (now an order of the person's own, as after any edit), and no, 0.25 short at
+  the Panel area on point-to-point, the sample's own method since D32. Until a number is typed, a
   Reader's question stays "this week's units". The method stop holds no pick: it shows the server's words and sends a
   PowerUser or Admin to the full planner, where the pick is (the settings note a pick saves is the planner's). Until
   then the method gives no shop area, so the body carries no people; "Open the full planner" carries the people as
@@ -302,6 +307,24 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   method's areas, as a person typing it there would, so both screens answer alike. A fill that replaces the planner's
   own inputs shows the undo note, as loading the sample does. Engineering is known by the area the method gives its
   engineering lines only, never by an efficiency of 1, which a 100 % target gives every area.
+
+- D32 (Dec 23, 2026, the owner's answers: "Sample carries method", to whether the sample carries its own method only
+  while it is untouched, the way the cutting room's sample carries its own 40 plies, an order of the person's own still
+  needing the configurator's method; and "Point-to-point", to which method, as it fits the direct-wiring study the
+  sample was checked against. On a fresh install no product type has a method (settled decision 1), so a first visitor,
+  the demo included, met "a method isn't set" instead of the sample's answer.) While the sample is untouched it runs on
+  point-to-point for its run only, even where the site set another method, as the cutting room's sample plies override
+  the site's maximum plies; the owner was told so and did not object. The page sends `sample: true` only while nothing
+  changed (`lib/run.ts` toInputs; the key is left out of every other body, so those bodies are as they were) and gives
+  the sample that method's people fields (`lib/run.ts` SAMPLE_METHOD, `areasFor`); the server (`app/sample.py`)
+  checks the run is still the sample, its shipped list (by digest) in feet with every other field blank or the simple
+  screen's week and no one-run change, and refuses the flag on any other run, then sets the method for the run default
+  product type and records it in the settings that differ as a one-run change with `scope` "sample" and that product
+  type as `sample_key`, so only that entry reads "the sample's own, this run only"; the saved inputs keep the flag, and
+  the planner reloading them takes the sample again. Any change makes the order the person's own: the configurator's
+  method, or the method stop. On "This week" the sample's week answers no, 0.25 units a week short at the Panel area
+  in the 2026 plan year (AC23), and "See how it's figured" names the method "(the sample's own)". The guide's example
+  sets its own method (formboard) with a typed week, so it is an order of the person's own and its figures stand.
 
 ## Open questions
 
@@ -323,4 +346,5 @@ the owner's request; D23 to D25 and AC19, added on 2026-12-22 from the plan the 
 blind test (an experienced-crew setting and engineering once per job). S7, AC22, D30 and D31, added on 2026-12-23: the simple first
 screen, which the owner approved that day for all four calculators ("Looks perfect!!!", "Yes, go with these.", "Yes,
 for every role") and for this one with the job's wire list as its first input ("Wire list"), with the sample's week
-filled in ("Yes", D31).
+filled in ("Yes", D31). AC23 and D32, added on 2026-12-23 on the owner's answers that day: the sample carries its own
+method ("Sample carries method"), point-to-point ("Point-to-point").

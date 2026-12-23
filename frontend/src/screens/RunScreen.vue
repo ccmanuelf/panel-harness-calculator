@@ -59,7 +59,8 @@ const sample = ref(false)
 const changes = ref<{ key: string, text: string }[]>([])
 
 const productInEffect = computed(() => fields.value.productType || String(runDefaults.value.product_type ?? ''))
-const areas = computed(() => areasFor(s.value, productInEffect.value))
+// The untouched sample carries its own method (lib/run.ts SAMPLE_METHOD), so its people fields are that method's areas.
+const areas = computed(() => areasFor(s.value, productInEffect.value, sample.value))
 const defaultIs = (value: unknown) => t('run.defaultIs', { value })
 const listPlaceholder = computed(() => fields.value.listUnit === 'm' ? t('run.listExampleM') : t('run.listExampleFt'))
 
@@ -81,7 +82,7 @@ const pendingPeople = ref<string | null>(null)
 function placePeople() {
   if (pendingPeople.value === null || !areas.value.length)
     return
-  for (const area of shopAreas(s.value, productInEffect.value))
+  for (const area of shopAreas(s.value, productInEffect.value, sample.value))
     fields.value.headcount[area] = pendingPeople.value
   pendingPeople.value = null
 }
@@ -105,8 +106,11 @@ onMounted(async () => {
   const last: Partial<RunInputs> = await api.lastInputs().catch(() => ({}))
   if (filled)
     return
-  if (last && last.wire_list?.content)
+  if (last && last.wire_list?.content) {
     fields.value = fromInputs(last, lengthUnit(units.value))
+    // Last time's run was the untouched sample: it is the sample again, which the server checks before it applies.
+    sample.value = last.sample === true
+  }
   else
     loadSampleInto()
 })
@@ -173,7 +177,7 @@ let asked = 0
 watch([fields, changes], () => {
   savedId.value = null
 }, { deep: true, flush: 'sync' })
-watch([fields, changes, language, units], () => {
+watch([fields, changes, sample, language, units], () => {
   clearTimeout(timer)
   const found = readProblems()
   if (!hasList(fields.value) || found.length) {
@@ -203,7 +207,7 @@ async function refresh() {
   try {
     const answer = savedId.value !== null
       ? await api.result(savedId.value, language.value as Lang, units.value)
-      : await api.preview(toInputs(fields.value, o), language.value as Lang, units.value)
+      : await api.preview(toInputs(fields.value, o, sample.value), language.value as Lang, units.value)
     if (mine !== asked)
       return
     view.value = answer
@@ -226,7 +230,7 @@ async function save() {
   }
   saving.value = true
   try {
-    const saved = await api.run(toInputs(fields.value, o), language.value as Lang, units.value)
+    const saved = await api.run(toInputs(fields.value, o, sample.value), language.value as Lang, units.value)
     asked++
     view.value = saved
     savedId.value = saved.id

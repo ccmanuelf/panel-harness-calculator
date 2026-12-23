@@ -2,7 +2,7 @@ import type { RunInputs, SavedView, Setting } from '@/api'
 import type { Formula, FormulaWords } from '@/lib/formula'
 import type { RunFields } from '@/lib/run'
 import { formula, quantity, subtract } from '@/lib/formula'
-import { areasFor, blankFields, numberOf, toInputs } from '@/lib/run'
+import { areasFor, blankFields, methodFor, numberOf, toInputs } from '@/lib/run'
 import { rounded } from '@/lib/units'
 import { mathValue } from '@/lib/view'
 
@@ -39,7 +39,8 @@ export function blankOrder(listUnit: 'ft' | 'm'): SimpleOrder {
 /**
  * The sample's week on this screen (the owner, Dec 23: "Yes" to a sample that comes with a week's demand and crew
  * filled in, so it reads like a real week): one unit, three people in each shop area. They are typed values, as a
- * person would type them, so the planner's own sample (demand and people blank) stays as it is.
+ * person would type them, so the planner's own sample (demand and people blank) stays as it is. The sample carries its
+ * own method (lib/run.ts SAMPLE_METHOD), so its three people go to that method's shop area.
  */
 export const SAMPLE_WEEK = { demand: '1', people: '3' } as const
 
@@ -53,20 +54,21 @@ export const hasOrderList = (o: SimpleOrder) => !!(o.file?.content || o.pasted.t
 /** The product type a run takes when the planner's field is left blank. */
 export const productInEffect = (settings: Settings) => String(settings.run_defaults?.value?.product_type ?? '')
 
-/** The area the product type's method gives its engineering lines, if it has a method. */
-export function engineeringArea(settings: Settings, productType: string): string | null {
-  const method = settings.method_by_product?.value?.[productType]
+/** The area the run's method gives its engineering lines, if it has a method (the sample's own while untouched). */
+export function engineeringArea(settings: Settings, productType: string, sample = false): string | null {
+  const method = methodFor(settings, productType, sample)
   const map = method ? settings.area_map?.value?.[method] : null
   return map?.engineering ?? null
 }
 
 /**
  * The shop areas: the areas the planner asks people for (its people fields, lib/run.ts areasFor), less the area the
- * engineering lines go to. Engineering keeps its setting; the people typed here go to each of these.
+ * engineering lines go to. Engineering keeps its setting; the people typed here go to each of these. The untouched
+ * sample takes its own method's areas, as the planner does for it.
  */
-export function shopAreas(settings: Settings, productType: string): string[] {
-  const engineering = engineeringArea(settings, productType)
-  return areasFor(settings, productType).filter(area => area !== engineering)
+export function shopAreas(settings: Settings, productType: string, sample = false): string[] {
+  const engineering = engineeringArea(settings, productType, sample)
+  return areasFor(settings, productType, sample).filter(area => area !== engineering)
 }
 
 /** The inputs that are not numbers, by name, so the page can say which and send nothing. */
@@ -90,7 +92,7 @@ export function plannerFields(o: SimpleOrder, settings: Settings, sampleWords: S
   fields.file = o.file ? { ...o.file } : null
   fields.demand = o.demand
   if (o.people.trim()) {
-    for (const area of shopAreas(settings, productInEffect(settings)))
+    for (const area of shopAreas(settings, productInEffect(settings), o.sample))
       fields.headcount[area] = o.people
   }
   if (o.sample) {
@@ -101,9 +103,12 @@ export function plannerFields(o: SimpleOrder, settings: Settings, sampleWords: S
   return fields
 }
 
-/** The request body the simple screen sends: the planner's own body for the same order, with no one-run changes. */
+/**
+ * The request body the simple screen sends: the planner's own body for the same order, with no one-run changes. The
+ * untouched sample says so, as the planner's does, and carries its own method.
+ */
 export function simpleBody(o: SimpleOrder, settings: Settings, sampleWords: SampleWords): RunInputs {
-  return toInputs(plannerFields(o, settings, sampleWords), {})
+  return toInputs(plannerFields(o, settings, sampleWords), {}, o.sample)
 }
 
 /**

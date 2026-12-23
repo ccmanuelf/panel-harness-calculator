@@ -30,7 +30,7 @@ async function answerFor(page: Page, demand: string) {
   return s.getByTestId('answer-value').innerText()
 }
 
-test('the app opens on the simple first screen with the sample, and its answer is the planner\'s', async ({ page }) => {
+test('the app opens on the simple first screen with the sample on its own method, and its answer is the planner\'s', async ({ page }) => {
   await setMethod(page)
   await page.goto('/')
   await expect(page.getByRole('tab', { name: 'This week' })).toHaveAttribute('aria-selected', 'true')
@@ -43,23 +43,28 @@ test('the app opens on the simple first screen with the sample, and its answer i
   await expect(s.getByTestId('sample-note')).toContainText('Its week is made up too: 1 unit and 3 people in each shop area.')
   await expect(s.getByTestId('simple-start-own')).toHaveText('Start my own wire list')
   const value = await answerFor(page, '1')
-  // On formboard the sample's week holds: yes, with what is to spare, the Formboard area setting the pace.
-  await expect(s.getByTestId('simple-verdict')).toContainText(/^Yes: [\d.]+ units a week to spare\.$/)
+  // The sample carries its own method, point-to-point, though this site set formboard (the owner, Dec 23): its week
+  // comes up short at the Panel area, its one shop area (0.25 units a week in the 2026 plan year, as the backend
+  // test pins; the screen takes the current year).
+  await expect(s.getByTestId('simple-verdict')).toContainText(/^No: [\d.]+ units? a week short\./)
   await expect(s.getByTestId('simple-condition')).toContainText('With 3 people in each shop area, Engineering at its setting')
-  await expect(s.getByTestId('simple-areas').locator('[data-area="Formboard area"]')).toHaveClass(/limit/)
+  await expect(s.getByTestId('simple-areas').locator('[data-area="Panel area"]')).toHaveClass(/limit/)
+  await expect(s.getByTestId('simple-areas').locator('[data-area="Formboard area"]')).toHaveCount(0)
 
   await openHow(s)
   await expect(s.getByTestId('simple-uses').locator('[data-use="engineering"]')).toHaveText('1')
+  await expect(s.getByTestId('simple-uses').locator('[data-use="product"]')).toHaveText('Standard panel · Point-to-point wiring (the sample\'s own)')
   await expect(s.getByTestId('simple-how')).toContainText('Units per week, limiting area = smaller of')
   await s.getByTestId('simple-open-planner').click()
   await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('run-form')).toBeVisible()
-  // The planner takes the sample's week as typed values, as any typed order: its note is the person's-own line.
+  // The planner holds the sample with its week typed in, on the sample's own method, and says so.
   await expect(page.getByLabel('Demand, units a week')).toHaveValue('1')
-  await expect(page.getByLabel('People, Formboard area')).toHaveValue('3')
   await expect(page.getByLabel('People, Panel area')).toHaveValue('3')
   await expect(page.getByLabel('People, Engineering')).toHaveValue('')
-  await expect(page.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
+  await expect(page.getByLabel('People, Formboard area')).toHaveCount(0)
+  await expect(page.getByTestId('sample-note')).toContainText('Sample: a 500-wire control cabinet.')
+  await expect(page.getByTestId('differences')).toContainText('the sample\'s own, this run only')
   await expect(page.getByTestId('answer-second')).toContainText('for 1 unit a week.')
   await expect(page.getByTestId('answer-value')).toHaveText(value)
 })

@@ -43,8 +43,9 @@ const sampleSource = computed(() => `${t('sample.source')} ${t('simple.sampleWee
 const sampleWords = () => ({ name: t('sample.name'), product: t('sample.product'), description: t('sample.description') })
 
 const product = computed(() => productInEffect(s.value))
-const shop = computed(() => shopAreas(s.value, product.value))
-const engineering = computed(() => engineeringArea(s.value, product.value))
+// The untouched sample carries its own method (lib/run.ts SAMPLE_METHOD), so its areas are that method's.
+const shop = computed(() => shopAreas(s.value, product.value, order.value.sample))
+const engineering = computed(() => engineeringArea(s.value, product.value, order.value.sample))
 
 function edited() {
   order.value.sample = false
@@ -139,7 +140,8 @@ async function refresh() {
   }
 }
 
-// The method stop (spec S1): the screen stops as the planner stops and shows the server's words. The quick screen holds
+// The method stop (spec S1): an order of the person's own stops as the planner stops and shows the server's words; the
+// untouched sample carries its own method and never stops here. The quick screen holds
 // no pick of product type, method, labeling, cutting, plan year or crew (the owner, Dec 23; its one select is the wire
 // list's length unit), so the method is picked on the full planner, which this order opens filled in; everyone else
 // is told who sets it, as on the planner.
@@ -208,6 +210,8 @@ const areaTiles = computed(() => (r.value?.areas ?? []).map(a => ({
 
 // ----------------------------------------------------------------- see how it's figured
 const open = ref(false)
+// The sample's own method, as the server recorded it for this run (a one-run change with the scope "sample").
+const sampleMethod = computed(() => (view.value?.differs_from_default ?? []).some(d => d.scope === 'sample'))
 const uses = computed(() => {
   const res = r.value
   if (!res)
@@ -215,7 +219,7 @@ const uses = computed(() => {
   const hours = [...new Set(res.areas.map(a => a.hours_per_week))]
   const eng = res.areas.find(a => isEngineering(a.area))
   return [
-    { key: 'product', label: t('simple.uProduct'), value: `${productTypes.value[res.product_type] ?? words(res.product_type)} · ${methodWord(res.method)}` },
+    { key: 'product', label: t('simple.uProduct'), value: `${productTypes.value[res.product_type] ?? words(res.product_type)} · ${methodWord(res.method)}${sampleMethod.value ? ` ${t('simple.sampleMethod')}` : ''}` },
     { key: 'year', label: t('run.planYear'), value: String(res.plan_year) },
     ...(hours.length === 1
       ? [{ key: 'hours', label: t('simple.uHours'), value: `${plain(hours[0], language.value, 2)} h` }]
@@ -231,11 +235,12 @@ const uses = computed(() => {
 const steps = computed(() => (view.value?.math ?? []).filter(step => step.ref === 'minutes' || step.ref === 'limit' || step.ref.startsWith('area:')))
 const asFormula = (f: unknown) => f as Formula
 
-// The sample's week is typed in, so the planner takes this order as any typed order: the planner's own sample stays
-// its own (demand and people blank). The people go along as typed too: where no product type has a method yet the body
-// has no shop area to carry them, and the planner puts them in each shop area once its pick gives the method's areas.
+// The planner opens on this same order: the untouched sample stays the sample there, with its week typed in and its own
+// method, so both screens show the same answer; any other order is the person's own. The people go along as typed too:
+// where no product type has a method yet an order of the person's own has no shop area to carry them, and the planner
+// puts them in each shop area once its pick gives the method's areas.
 function openPlanner() {
-  emit('openPlanner', body(), false, order.value.people)
+  emit('openPlanner', body(), order.value.sample, order.value.people)
 }
 </script>
 

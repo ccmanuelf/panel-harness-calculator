@@ -6,9 +6,11 @@ La calculadora se basa en métodos publicados, y sus resultados se han comparado
 
 ## Esta semana
 
-La aplicación abre en **Esta semana**, para cada rol, con una pregunta: "¿Puede mi cuadrilla armar N unidades esta semana?" Necesita tres cosas: la lista de cables del trabajo (pegada o en archivo; primero la muestra, con 1 unidad y 3 personas), las unidades de esta semana y las personas en cada área del taller. Ese número va a cada área del taller (formboard y panel, o solo panel); Ingeniería se queda con su ajuste. Lo demás sale de los ajustes actuales, como un campo en blanco en **Calcular**, el planeador completo: ambos dan las mismas cifras.
+La aplicación abre en **Esta semana**, para cada rol, y pregunta: "¿Puede mi cuadrilla armar N unidades esta semana?" Pide la lista de cables, las unidades de esta semana y las personas en cada área del taller (formboard y panel, o solo panel); Ingeniería se queda con su ajuste. Lo demás sale de los ajustes actuales, como un campo en blanco en **Calcular**, el planeador completo, y da las mismas cifras.
 
-La respuesta son las unidades por semana en el área que limita, y luego lo que sobra o falta: (unidades por semana en el límite) − (demanda). **Ver cómo se calcula** muestra cada paso, y **Abrir el planeador completo** lleva este trabajo ahí. La pantalla usa el año en curso; este ejemplo usa 2027.
+Primero sale la muestra (1 unidad, 3 personas) en punto a punto, su propio método, hasta que algo cambie; un trabajo suyo usa el método configurado, como este ejemplo en formboard.
+
+La respuesta son las unidades por semana en el área que limita, y lo que sobra o falta: (unidades por semana en el límite) − (demanda). **Ver cómo se calcula** muestra cada paso; **Abrir el planeador completo** lleva este trabajo. La pantalla usa el año en curso; este ejemplo, 2027.
 
 ```simple
 Lista de cables: muestra
