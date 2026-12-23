@@ -140,7 +140,8 @@ async function overflowing(page: Page) {
     const width = document.documentElement.clientWidth
     const over = document.documentElement.scrollWidth - width
     const wide = [...document.querySelectorAll('body *')]
-      .filter(el => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
+      // The toast list waits off the screen's edge until a toast shows; it never widens the page.
+      .filter(el => !el.closest('[data-sonner-toaster]') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
       .map(el => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).slice(0, 40)}[${el.textContent?.trim().slice(0, 20)}]`)
     return { over, wide }
   })

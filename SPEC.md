@@ -281,7 +281,9 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   planner's select. The inputs last while the app is open, across tabs, not across a reload, which brings the sample
   back. The method pick saved here says so in its note ("picked on the This week screen"). A Reader sees no planner
   and the planner shows a Reader no note, so the reader note is new words: what the account does, and a button to
-  saved results.
+  saved results. At exactly 360 px wide the units switch showed both in the app bar and in the tab row, and the
+  Spanish app bar passed the screen's edge by 6 px; the app bar's switch now steps aside below 361 px, where the tab
+  row's takes over.
 
 ## Open questions
 
