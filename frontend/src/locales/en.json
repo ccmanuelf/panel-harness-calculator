@@ -6,7 +6,7 @@
     "signOut": "Sign out",
     "solo": "Solo mode: you are Admin",
     "loadFailed": "The calculator could not reach its backend. Check that it is running, then reload the page.",
-    "footer": "By Manuel Campos · fonts: Archivo and Source Sans 3, SIL Open Font License · icons: Tabler Icons and Phosphor Icons, MIT License"
+    "footer": "Made by Manuel Campos for the manufacturing industry"
   },
   "shell": {
     "language": "Interface language",
@@ -157,6 +157,7 @@
   "result": {
     "oneTime": "{step} (once per job)",
     "paced": "{step} (experienced crew, {v} %)",
+    "percentOf": "% of {base}",
     "meta": "Result {id}, {name} · settings version {version} · {by} · {at}",
     "warnings": "Warnings",
     "row": "Row {row}",

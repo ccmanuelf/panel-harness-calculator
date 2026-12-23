@@ -6,7 +6,7 @@
     "signOut": "Cerrar sesión",
     "solo": "Modo individual: usted es Administrador",
     "loadFailed": "La calculadora no pudo conectarse con su backend. Revise que esté en marcha y vuelva a cargar la página.",
-    "footer": "Por Manuel Campos · tipografías: Archivo y Source Sans 3, SIL Open Font License · iconos: Tabler Icons y Phosphor Icons, licencia MIT"
+    "footer": "Hecho por Manuel Campos para la industria manufacturera"
   },
   "shell": {
     "language": "Idioma de la interfaz",
@@ -157,6 +157,7 @@
   "result": {
     "oneTime": "{step} (una vez por trabajo)",
     "paced": "{step} (cuadrilla con experiencia, {v} %)",
+    "percentOf": "% de {base}",
     "meta": "Resultado {id}, {name} · versión de ajustes {version} · {by} · {at}",
     "warnings": "Advertencias",
     "row": "Fila {row}",

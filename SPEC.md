@@ -252,6 +252,14 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   accents dropped ("Línea" as "Linea"), since a name in another script failed the download; the name with its own
   letters goes in `filename*`, so the hand-off JSON keeps the file name earlier versions gave it. No figure changes.
 
+- D29 (Dec 23, the owner's recheck on his Mac and his feedback on the footer) The page's footer and each PDF page's
+  footer read "Made by Manuel Campos for the manufacturing industry" ("Hecho por Manuel Campos para la industria
+  manufacturera"), the PDF's with its page number; the font and icon licences are named in the README's *Credits*
+  and in their licence files, not on the page. On the page, a percent work line names what it is counted by as the
+  reports print it, "% of Assembly" ("% de Ensamble"), in both languages. A setting's edit box shows a shipped note in
+  the page's language; saved unchanged, the note stays as shipped (English), so the Spanish page does not turn it
+  into a note of its own. No figure changes.
+
 ## Open questions
 
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a

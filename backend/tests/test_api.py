@@ -13,6 +13,7 @@ import pytest
 from openpyxl import Workbook, load_workbook
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
+LOCALES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
 COST_WORDS = ("rate", "cost")
 
 
@@ -210,6 +211,22 @@ def test_a_configurator_edits_the_method_tables(server):
     step["minutes"] = [2.0]
     status, body = call(server, "PUT", "/api/settings", {"changes": {"methods": {"value": edited}}})
     assert status == 422 and "Method tables" in body["detail"]
+
+
+def test_a_shipped_note_saved_unchanged_reads_back_unchanged(server):
+    """The edit box's unchanged save, through real storage: the shipped English note goes in as the page's locale holds
+    it and comes back byte for byte, so the page still knows it as shipped and shows it in Spanish."""
+    page = json.loads((LOCALES / "en.json").read_text(encoding="utf-8"))["words"]["setting"]["allowance_percent"]
+    status, s = call(server, "GET", "/api/settings")
+    before = s["settings"]["allowance_percent"]
+    assert status == 200 and before["note"] == page["note"]
+    status, body = call(server, "PUT", "/api/settings?lang=es", {
+        "changes": {"allowance_percent": {"value": before["value"], "note": page["note"]}}, "note": ""})
+    assert status == 200 and body["version"] == s["version"]["id"] + 1
+    status, s = call(server, "GET", "/api/settings")
+    after = s["settings"]["allowance_percent"]
+    assert s["version"]["id"] == body["version"]
+    assert after["note"] == page["note"] and after["value"] == before["value"]
 
 
 def test_a_setting_the_rules_cannot_use_is_refused_with_a_reason(server):

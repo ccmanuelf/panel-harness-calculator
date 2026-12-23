@@ -35,6 +35,11 @@ describe('the words people read', () => {
     expect(es.calc.role.admin).toBe('Administrador')
   })
 
+  it('end the page with the author and the industry alone, no licences (those are in the README\'s credits)', () => {
+    expect(en.app.footer).toBe('Made by Manuel Campos for the manufacturing industry')
+    expect(es.app.footer).toBe('Hecho por Manuel Campos para la industria manufacturera')
+  })
+
   it('say "Run on this computer" where a solo run would show a name', () => {
     expect(en.saved.solo).toBe('Run on this computer')
     expect(es.saved.solo).toBe('calculado en esta computadora')

@@ -42,7 +42,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "no_defaults": "Every value was typed; no default was used.",
         "standalone": "Each section stands alone: its question, the conditions it used, its answer and its own math.",
         "standalone_xlsx": "Each sheet stands alone: its question, conditions, answer, chart and live math.",
-        "footer": "Panel harness calculator · By Manuel Campos · Page {n}",
+        "footer": "Made by Manuel Campos for the manufacturing industry · Page {n}",
         "product": "Panel or product", "for": "For: {product}", "no_product": "The run names no panel or product",
         "meta": "{result} · Saved by {by}, {at} · Settings version {version} · {units}",
         "meta_solo": "{result} · Run on this computer, {at} · Settings version {version} · {units}",
@@ -156,7 +156,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "standalone": "Cada sección se sostiene sola: su pregunta, las condiciones que usó, su respuesta y su propio "
                       "cálculo.",
         "standalone_xlsx": "Cada hoja se sostiene sola: su pregunta, condiciones, respuesta, gráfica y cálculo vivo.",
-        "footer": "Calculadora de arneses de tablero · Por Manuel Campos · Página {n}",
+        "footer": "Hecho por Manuel Campos para la industria manufacturera · Página {n}",
         "product": "Tablero o producto", "for": "Para: {product}",
         "no_product": "La corrida no nombra tablero ni producto",
         "meta": "{result} · Guardado por {by}, {at} · Versión de ajustes {version} · {units}",

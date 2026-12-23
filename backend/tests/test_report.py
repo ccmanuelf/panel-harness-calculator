@@ -295,6 +295,23 @@ def test_a_long_product_keeps_the_cover_and_footer_whole() -> None:
     assert re.search(r"Example order 1 · P+…", text) and "P" * 120 not in text.replace("\n", "").split("Section 1")[1]
 
 
+@pytest.mark.parametrize("lang,line,page", [("en", "Made by Manuel Campos for the manufacturing industry", "Page"),
+                                            ("es", "Hecho por Manuel Campos para la industria manufacturera", "Página")])
+def test_every_pdf_page_carries_the_short_author_line_within_its_half_of_the_footer(lang, line, page) -> None:
+    """The footer says who made the app and for which industry, and nothing more: no font or icon licences (those stay
+    in the README's credits). It fits its half of the footer, so up to page 100 it stays clear of the section label."""
+    from app import report_kit
+    body = export("pdf", lang=lang)
+    text = pdf_text(body)
+    pages = len(re.findall(rb"/Type\s*/Page\b", body))
+    for n in range(1, pages + 1):
+        assert f"{line} · {page} {n}" in text
+    assert "By Manuel Campos" not in text and "Por Manuel Campos" not in text and "License" not in text
+    draw = report_kit._Draw(exports.pdf_report(saved_view(), lang, "us", True))
+    draw.pdf.set_font("Sans", "", 8)
+    assert draw.pdf.get_string_width(draw.r.words.footer.format(n=100)) <= draw.pdf.epw / 2 - 2 * draw.pdf.c_margin
+
+
 
 @pytest.mark.parametrize("parts,total", [((6.494, 0.494), 6.988), ((1.005, 2.004), 3.009), ((0.333, 0.333, 0.334), 1.0),
                                          ((88.6305, 78.70485, 57.659091), 224.994441)])

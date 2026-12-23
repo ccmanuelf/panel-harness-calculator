@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SavedView } from '@/api'
+import type { Line, SavedView } from '@/api'
 import type { Formula } from '@/lib/formula'
 import { IconAlertTriangle, IconListDetails, IconMathFunction, IconSettings, IconTable } from '@tabler/icons-vue'
 import { computed } from 'vue'
@@ -76,6 +76,11 @@ const defaults = computed(() => r.value.defaults_used.map((d) => {
 
 // The engine names a legacy difference by its driver's key ("driver: sub_bundles"); the page says it in words.
 const legacyItem = (item: string) => item.replace(/\b[a-z]+(?:_[a-z]+)+\b/g, key => driverName(key, lang.value))
+// What a line is counted by: a percent line names the stages its share is taken of, in the page's language, as the
+// reports print it ("% of Assembly + Mounting"); any other line names its count.
+const lineDriver = (l: Line) => (l.kind === 'percent'
+  ? t('result.percentOf', { base: (l.base ?? []).map(b => stageName(b, lang.value)).join(' + ') })
+  : driverName(l.driver, lang.value))
 const ramp = computed(() => r.value.ramp ?? [])
 const rampAreas = computed(() => Object.keys(ramp.value[0]?.areas ?? {}))
 const changes = computed(() => (props.view.differs_from_default ?? []).flatMap(d =>
@@ -269,7 +274,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
               <td>{{ stageName(l.stage, lang) }}</td>
               <td>{{ areaName(l.area, lang) }}</td>
               <td>{{ l.one_time ? t('result.oneTime', { step: stepName(l.step, lang) }) : l.crew_percent != null ? t('result.paced', { step: stepName(l.step, lang), v: plain(l.crew_percent, lang, 2) }) : stepName(l.step, lang) }}</td>
-              <td>{{ driverName(l.driver, lang) }}</td>
+              <td>{{ lineDriver(l) }}</td>
               <td class="r num">{{ plain(l.count, lang, 4) }}</td>
               <td class="r num">{{ plain(l.minutes_per_occurrence, lang, 4) }}</td>
               <td class="r num">{{ n(l.minutes, 4) }}</td>

@@ -10,7 +10,9 @@ import { PRODUCTS_ES } from './names'
 type Field = 'name' | 'unit' | 'note'
 interface Written { name: string, unit?: string, note?: string }
 
-const shipped = (en as { words: { setting: Record<string, Partial<Record<Field, string>>> } }).words.setting
+type Words = { words: { setting: Record<string, Partial<Record<Field, string>>> } }
+const shipped = (en as Words).words.setting
+const shippedEs = (es as Words).words.setting
 const shippedVersionNote = (en as { words: { versionNote: { shipped: string } } }).words.versionNote.shipped
 
 function word(key: string, field: Field, written: string | undefined): string {
@@ -23,6 +25,15 @@ function word(key: string, field: Field, written: string | undefined): string {
 export const settingName = (key: string, s: Written) => word(key, 'name', s.name)
 export const settingUnit = (key: string, s: Written) => word(key, 'unit', s.unit)
 export const settingNote = (key: string, s: Written) => word(key, 'note', s.note)
+
+/** Every way a page shows this setting's note: a shipped note in English and in Spanish, any other as written. An
+ * edit box opened in one language and saved in the other still holds the shipped note, not a note of its own. */
+export function settingNoteShown(key: string, s: Written): string[] {
+  const written = s.note ?? ''
+  if (!written || shipped[key]?.note !== written)
+    return [written]
+  return [written, shippedEs[key]?.note ?? written]
+}
 
 // The note the Run screen's method pick saves, in either language as earlier versions wrote it ("Method for Standard
 // panel: Formboard harness, picked on the Run screen"); since Dec 23 it is saved in English and read in the page's.

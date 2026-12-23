@@ -121,6 +121,65 @@ test('on the Spanish page, the settings read in Spanish, the words inside their 
   await expect(page.getByTestId('setting-methods')).toContainText('Prueba de continuidad')
 })
 
+for (const [language, line] of [['en', 'Made by Manuel Campos for the manufacturing industry'], ['es', 'Hecho por Manuel Campos para la industria manufacturera']] as const) {
+  test(`the footer names the author and the industry, and no licences, in ${language}`, async ({ page }) => {
+    await page.addInitScript(l => localStorage.setItem('language', l), language)
+    await page.goto('/')
+    await expect(page.getByRole('contentinfo')).toHaveText(line)
+  })
+}
+
+test('a percent work line names the stages it is a share of, as the reports print it', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  const lines = page.getByTestId('lines')
+  await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
+  await expect(lines.locator('[data-step="visual_inspection"] td').nth(3)).toHaveText('% of Assembly')
+  await expect(lines.locator('[data-step="visual_inspection_mounting"] td').nth(3)).toHaveText('% of Assembly + Mounting')
+})
+
+test('on the Spanish page, a percent work line names its stages in Spanish, with no "Percent" left', async ({ page }) => {
+  await setMethod(page)
+  await page.addInitScript(() => localStorage.setItem('language', 'es'))
+  await page.goto('/')
+  await expect(page.getByTestId('run-form')).toBeVisible()
+  await toSample(page)
+  const lines = page.getByTestId('lines')
+  await page.getByTestId('lines-section').getByTestId('fold-toggle').click()
+  await expect(lines.locator('[data-step="visual_inspection"] td').nth(2)).toHaveText('Inspección visual')
+  await expect(lines.locator('[data-step="visual_inspection"] td').nth(3)).toHaveText('% de Ensamble')
+  await expect(lines.locator('[data-step="unit_weighed"] td').nth(3)).toHaveText('% de Ensamble')
+  await expect(lines.locator('[data-step="visual_inspection_mounting"] td').nth(3)).toHaveText('% de Ensamble + Montaje')
+  await expect(lines).not.toContainText('Percent')
+})
+
+test('on the Spanish page, a setting\'s edit box shows its shipped note in Spanish, and saves it as shipped unless changed', async ({ page }) => {
+  const shipped = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/locales/en.json', import.meta.url)), 'utf8')).words.setting.run_defaults.note
+  const spanish = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/locales/es.json', import.meta.url)), 'utf8')).words.setting.run_defaults.note
+  await page.addInitScript(() => localStorage.setItem('language', 'es'))
+  await page.goto('/')
+  await page.getByRole('tab', { name: 'Ajustes' }).click()
+  const defaults = page.getByTestId('setting-run_defaults')
+  // The save is answered here, not by the server, so the shared store the other tests read stays as shipped.
+  const sent: { changes: Record<string, { note?: string }> }[] = []
+  await page.route(url => url.pathname === '/api/settings', async (route) => {
+    if (route.request().method() !== 'PUT')
+      return route.continue()
+    sent.push(route.request().postDataJSON())
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 1 }) })
+  })
+  await defaults.getByRole('button').first().click()
+  await expect(page.locator('#note-run_defaults')).toHaveValue(spanish)
+  await defaults.locator('.obtn.primary').click()
+  await expect.poll(() => sent.length).toBe(1)
+  expect(sent[0]!.changes.run_defaults!.note).toBe(shipped)
+  await defaults.getByRole('button').first().click()
+  await page.locator('#note-run_defaults').fill('Nuestra propia nota.')
+  await defaults.locator('.obtn.primary').click()
+  await expect.poll(() => sent.length).toBe(2)
+  expect(sent[1]!.changes.run_defaults!.note).toBe('Nuestra propia nota.')
+})
+
 test('the guide\'s first worked example, typed into the page, gives the guide\'s answers while typing', async ({ page }) => {
   await open(page)
   await startEmpty(page)

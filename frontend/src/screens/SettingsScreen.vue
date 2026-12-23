@@ -8,7 +8,7 @@ import SettingValue from '@/components/harness/SettingValue.vue'
 import StatusChip from '@/components/shared/StatusChip.vue'
 import { api, ApiError } from '@/api'
 import { language } from '@/i18n'
-import { personName, settingName, settingNote, settingUnit, versionNote } from '@/lib/settingWords'
+import { personName, settingName, settingNote, settingNoteShown, settingUnit, versionNote } from '@/lib/settingWords'
 
 // Every setting by its plain name (in the page's language, lib/settingWords.ts), with its unit, where its value came from and whether it is an estimate. Readers
 // and Creators read them (rates and prices are left out by the server); a PowerUser or Admin edits one at a time,
@@ -31,10 +31,17 @@ async function loadVersions() {
 onMounted(loadVersions)
 watch(() => props.answer.version.id, loadVersions)
 
+// The note box shows the note as the page reads it: a shipped note in the page's language. Left as shown, in either
+// language (the switch may change between opening the box and saving it), the save sends the note as stored, so a
+// Spanish save does not turn a shipped English note into a note of its own.
 function edit(key: string) {
   const s = props.answer.settings[key]!
   editing.value = key
-  draft.value = { text: JSON.stringify(s.value, null, 2), note: s.note ?? '', why: '' }
+  draft.value = { text: JSON.stringify(s.value, null, 2), note: settingNote(key, s), why: '' }
+}
+const noteToSave = (key: string) => {
+  const s = props.answer.settings[key]!
+  return settingNoteShown(key, s).includes(draft.value.note) ? s.note ?? '' : draft.value.note
 }
 
 async function save(key: string) {
@@ -48,7 +55,7 @@ async function save(key: string) {
   }
   saving.value = true
   try {
-    const answer = await api.saveSettings({ [key]: { value, note: draft.value.note } }, draft.value.why, language.value)
+    const answer = await api.saveSettings({ [key]: { value, note: noteToSave(key) } }, draft.value.why, language.value)
     toast.success(t('settings.saved', { id: answer.version }))
     editing.value = null
     emit('saved')
