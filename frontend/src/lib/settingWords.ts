@@ -58,16 +58,21 @@ export const versionNote = (note: string) => (note === shippedVersionNote
   : methodPickNote(note) ?? note)
 
 /** Who saved a settings version or a result: the solo user and the seed file in the page's words, an account as its
- * name. */
-export function personName(name: string): string {
+ * name. The saved list says the solo user's runs were run on this computer (soloKey). */
+export function personName(name: string, soloKey = 'words.people.solo'): string {
   if (name === en.words.people.solo)
-    return i18n.global.t('words.people.solo')
+    return i18n.global.t(soloKey)
   if (name === en.words.people.seed)
     return i18n.global.t('words.people.seed')
   return name
 }
 
-/** A result's name: a blank one, and "Untitled run" as earlier versions stored it, in the page's words. */
-export const runName = (name: string) => (name === '' || name === en.run.nameHint || name === es.run.nameHint
-  ? i18n.global.t('run.nameHint')
-  : name)
+/** A result's name: a blank one, "Untitled run" as earlier versions stored it and the sample's name (filled in the
+ * language of the page it was saved on) in the page's words; any other as typed. */
+export function runName(name: string): string {
+  if (name === '' || name === en.run.nameHint || name === es.run.nameHint)
+    return i18n.global.t('run.nameHint')
+  if (name === en.sample.name || name === es.sample.name)
+    return i18n.global.t('sample.name')
+  return name
+}

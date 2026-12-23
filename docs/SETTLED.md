@@ -113,12 +113,14 @@ His check on his own database found four gaps that a fresh database hides or the
 ## Settled Dec 23 (the owner's sweep of all four calculators)
 
 1. A result saved by the previous version on an older store no longer lists the crew and the units in a job as changes
-   nobody made: an entry a later version added reads as its shipped value on read; the saved result is not rewritten.
-2. The words the sweep found in English on the Spanish page read in its language: setting names in a change list, the
-   blank run name, the sample's words, who saved a version, field names in a refused value and export file names;
-   names a person typed stay as typed, and the hand-off JSON stays English with its own file name.
-3. A fresh database still gives no answer until a method is picked per product type (decision 1); the page says what
-   to do and offers the pick right there.
+   nobody made: an entry a later version added reads, on read, as the value its run took while the entry was missing;
+   the saved result is not rewritten.
+2. The words the sweep found in English on the Spanish page read in its language: field and step names in a change
+   list, the blank run name, the sample's words, who saved a version, field names in a refused value and export file
+   names. A name a person typed stays as typed unless it is word for word the blank name's or the sample's words; the
+   hand-off JSON stays English with its own file name.
+3. A fresh database still gives no answer until a method is picked per product type (decision 1); the page names the
+   product type, shows a PowerUser or Admin the pick right there and tells anyone else to ask one.
 
 ## Open, not faults yet
 

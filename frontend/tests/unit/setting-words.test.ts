@@ -63,6 +63,11 @@ describe('setting words', () => {
     expect(runName('')).toBe('Corrida sin nombre')
     expect(runName('Untitled run')).toBe('Corrida sin nombre')
     expect(runName('Line 4 cabinets')).toBe('Line 4 cabinets')
+    expect(runName('Sample control cabinet')).toBe('Gabinete de control de muestra')
+    expect(personName('Solo user', 'saved.solo')).toBe('calculado en esta computadora')
+    i18n.global.locale.value = 'en'
+    expect(runName('Gabinete de control de muestra')).toBe('Sample control cabinet')
+    expect(personName('Solo user', 'saved.solo')).toBe('Run on this computer')
   })
 })
 

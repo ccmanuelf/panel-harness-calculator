@@ -161,3 +161,22 @@ def test_an_entry_a_later_version_added_fills_from_the_seed_on_read_only():
     # An entry someone set stays a change: crew "experienced" against the shipped "learning".
     mine = [rows[0] | {"value": then | {"crew": "experienced"}}]
     assert grown_filled(mine)[0]["value"] == shipped | {"crew": "experienced"}
+
+
+def test_an_entry_a_later_version_added_reads_as_the_fallback_its_run_took(monkeypatch):
+    """A result saved on a store without the crew ran with resolve's fallback ("learning"), so its change list fills the
+    missing entry with that fallback, not with whatever today's seed ships."""
+    import app.api as api
+    shipped = seed_settings()
+    then = {k: v for k, v in shipped["run_defaults"]["value"].items() if k not in GROWN_VALUES["run_defaults"]}
+    later = seed_settings()
+    later["run_defaults"]["value"]["crew"] = "experienced"  # a seed that one day ships another crew
+    monkeypatch.setattr(api, "seed_settings", lambda: later)
+    rows = [{"key": "run_defaults", "name": "Defaults for a run", "value": then,
+             "default": then | {"crew": "learning", "job_units": 1}}]
+    assert grown_filled(rows) == []
+    # The fallback is the one resolve takes for a store that lacks the entries.
+    body = api.RunIn(product_type="standard", demand=1, plan_year=2027, wire_list={"format": "text", "content": ""})
+    settings = shipped | {"run_defaults": shipped["run_defaults"] | {"value": then}}
+    run, _ = api.resolve(body, settings)
+    assert {e: run[e] for e in GROWN_VALUES["run_defaults"]} == GROWN_VALUES["run_defaults"]

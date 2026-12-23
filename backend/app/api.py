@@ -6,7 +6,9 @@ import base64
 import binascii
 import copy
 import math
+import unicodedata
 from datetime import date
+from urllib.parse import quote
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -175,9 +177,10 @@ RETIRED_WORDS = {
                               "value that came from here."]},
 }
 
-# Entries a later version added inside a setting's value: a store saved before then gets their shipped value, so the
-# setting does not read as changed for an entry nobody set (the run takes the same value as its fallback).
-GROWN_VALUES = {"run_defaults": ["crew", "job_units"]}
+# Entries a later version added inside a setting's value, each with the value a run takes while the entry is missing
+# (resolve's fallback). A store saved before then gets the entry's shipped value, so the setting does not read as
+# changed for an entry nobody set; a result saved on such a store reads the entry as the fallback its run took.
+GROWN_VALUES = {"run_defaults": {"crew": "learning", "job_units": 1}}
 
 
 def with_seed(settings: dict) -> dict:
@@ -201,15 +204,14 @@ def with_seed(settings: dict) -> dict:
 
 def grown_filled(differs: list[dict]) -> list[dict]:
     """A saved result's settings that differ, as read today: an entry a later version added inside a value (GROWN_VALUES)
-    and that the result's value or default lacks takes its shipped value, so a result saved on a store from before
-    that entry lists no change nobody made. Display only: the saved row is never changed."""
-    seed = seed_settings()
+    and that the result's value or default lacks takes the value its run took while the entry was missing (resolve's
+    fallback), so a result saved on a store from before that entry lists no change nobody made. Display only: the
+    saved row is never changed."""
     out = []
     for d in differs:
-        entries = GROWN_VALUES.get(d.get("key"), [])
+        entries = GROWN_VALUES.get(d.get("key"), {})
         if entries and isinstance(d.get("value"), dict) and isinstance(d.get("default"), dict):
-            shipped = seed[d["key"]]["value"]
-            fill = lambda v: v | {e: shipped[e] for e in entries if e not in v and e in shipped}  # noqa: E731
+            fill = lambda v: v | {e: taken for e, taken in entries.items() if e not in v}  # noqa: E731
             d = d | {"value": fill(d["value"]), "default": fill(d["default"])}
             if d["value"] == d["default"]:
                 continue
@@ -221,6 +223,7 @@ def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
     """The run's inputs with every blank field filled from the run defaults (the plan year from today's date), and
     the list of values that came from a default, so the result can name each one."""
     defaults = settings["run_defaults"]["value"]
+    fallback = GROWN_VALUES["run_defaults"]  # what a run takes for an entry a store from before it lacks
     used: list[dict] = []
 
     def take(key: str, typed, fallback, unit: str = ""):
@@ -243,8 +246,8 @@ def resolve(body: RunIn, settings: dict) -> tuple[dict, list[dict]]:
         "plan_year": take("plan_year", body.plan_year, date.today().year),
         "labeling": take("labeling", body.labeling, defaults.get("labeling")),
         "cutting": take("cutting", body.cutting, defaults.get("cutting")),
-        "crew": take("crew", body.crew, defaults.get("crew", "learning")),
-        "job_units": take("job_units", body.job_units, defaults.get("job_units", 1), "units"),
+        "crew": take("crew", body.crew, defaults.get("crew", fallback["crew"])),
+        "job_units": take("job_units", body.job_units, defaults.get("job_units", fallback["job_units"]), "units"),
         "headcount": headcount,
         "estimated_elevations": body.estimated_elevations,
         "estimated_jumpers": body.estimated_jumpers,
@@ -271,13 +274,27 @@ def view_of(row: SavedResult | None, who: Who, lang: str = "en", units: str = "u
     return words.localize(view, lang)  # the engine's warnings, notes and rules in the page's language
 
 
-def download_name(result_id: int, name: str, ext: str, lang: str) -> str:
-    """An export's file name: "result" in the report's language, the id and the name as shown, in plain ASCII letters,
-    digits, "-" and "_" (a name in another script failed the download header). The hand-off JSON keeps its English
-    name."""
+def download_name(result_id: int, name: str, ext: str, lang: str) -> tuple[str, str]:
+    """An export's file name, as (plain, full): "result" in the report's language, the id and the name as shown, its
+    letters, digits, "-" and "_" kept and anything else as "-" (the hand-off JSON keeps its English word). The full name
+    keeps the name's own letters, as earlier versions wrote it; the plain one is ASCII, its accents dropped ("Línea"
+    as "Linea"), for the header's plain filename, since a name in another script failed the download header."""
     word = "resultado" if lang == "es" and ext != "json" else "result"
-    safe = "".join(c if (c.isascii() and c.isalnum()) or c in "-_" else "-" for c in name)[:60] or word
-    return f"{word}-{result_id}-{safe}.{ext}"
+
+    def part(text: str, keep) -> str:
+        return "".join(c if keep(c) or c in "-_" else "-" for c in text)[:60] or word
+
+    unaccented = "".join(c for c in unicodedata.normalize("NFKD", name) if not unicodedata.combining(c))
+    plain = part(unaccented, lambda c: c.isascii() and c.isalnum())
+    return f"{word}-{result_id}-{plain}.{ext}", f"{word}-{result_id}-{part(name, str.isalnum)}.{ext}"
+
+
+def disposition(result_id: int, name: str, ext: str, lang: str) -> str:
+    """The download header: the plain ASCII file name, and the full one as filename* (RFC 6266) when it differs, so a
+    browser saves the name with its own letters."""
+    plain, full = download_name(result_id, name, ext, lang)
+    header = f'attachment; filename="{plain}"'
+    return header if full == plain else f"{header}; filename*=UTF-8''{quote(full, safe='')}"
 
 
 def result_view(row: SavedResult, who: Who) -> dict:
@@ -585,6 +602,6 @@ def build_router(store: Store) -> APIRouter:
                 view = words.localize(view, lang)
             body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
             return Response(body, media_type=media, headers={
-                "content-disposition": f'attachment; filename="{download_name(row.id, view["name"], ext, lang)}"'})
+                "content-disposition": disposition(row.id, view["name"], ext, lang)})
 
     return api
