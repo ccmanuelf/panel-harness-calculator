@@ -23,10 +23,11 @@ import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 // The simple first screen (the owner, Dec 23): one floor question, three inputs a supervisor already knows (the job's
 // wire list, the week's demand, the people in each shop area) and one answer. Everything else is the site's current
 // settings and the planner's defaults: the screen sends the planner's own request body for the same order
-// (lib/simple.ts) to the planner's own live-answer route, and every number here is read from that answer. The full
-// planner is one tap away, filled with this order.
+// (lib/simple.ts) to the planner's own live-answer route, and every number here is read from that answer, but for
+// the units a week to spare or short, which is the plain difference of two of its figures as shown (lib/simple.ts
+// gapFormula). The full planner is one tap away, filled with this order.
 const props = defineProps<{ settings: SettingsAnswer, canRun: boolean, configurator: boolean }>()
-const emit = defineEmits<{ openPlanner: [inputs: RunInputs, sample: boolean], openSaved: [] }>()
+const emit = defineEmits<{ openPlanner: [inputs: RunInputs, sample: boolean, people: string], openSaved: [] }>()
 
 const { t, te } = useI18n()
 const s = computed(() => props.settings.settings)
@@ -139,8 +140,9 @@ async function refresh() {
 }
 
 // The method stop (spec S1): the screen stops as the planner stops and shows the server's words. The quick screen holds
-// no pick of anything (the owner, Dec 23), so the method is picked on the full planner, which this order opens filled
-// in; everyone else is told who sets it, as on the planner.
+// no pick of product type, method, labeling, cutting, plan year or crew (the owner, Dec 23; its one select is the wire
+// list's length unit), so the method is picked on the full planner, which this order opens filled in; everyone else
+// is told who sets it, as on the planner.
 
 // ----------------------------------------------------------------- what the answer says, all read from the server
 const r = computed(() => view.value?.result ?? null)
@@ -170,7 +172,9 @@ const verdict = computed(() => {
     return g === 0 ? t('simple.exact') : t('simple.yes', { gap: n(g, 2) }, pluralOf(g))
   return g === 0 ? t('simple.noTiny') : t('simple.no', { gap: n(g, 2) }, pluralOf(g))
 })
-const isEngineering = (area: string) => area === engineering.value || r.value?.areas.find(a => a.area === area)?.efficiency === 1
+// The area the method gives its engineering lines, by name only: an efficiency of 1 is no sign of it (a 100 % target
+// gives every area 1).
+const isEngineering = (area: string) => area === engineering.value
 const help = computed(() => {
   if (!week.value || week.value.enough || !limit.value)
     return ''
@@ -228,9 +232,10 @@ const steps = computed(() => (view.value?.math ?? []).filter(step => step.ref ==
 const asFormula = (f: unknown) => f as Formula
 
 // The sample's week is typed in, so the planner takes this order as any typed order: the planner's own sample stays
-// its own (demand and people blank).
+// its own (demand and people blank). The people go along as typed too: where no product type has a method yet the body
+// has no shop area to carry them, and the planner puts them in each shop area once its pick gives the method's areas.
 function openPlanner() {
-  emit('openPlanner', body(), false)
+  emit('openPlanner', body(), false, order.value.people)
 }
 </script>
 

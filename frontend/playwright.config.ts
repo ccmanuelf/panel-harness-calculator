@@ -15,6 +15,11 @@ export default defineConfig({
     baseURL: backend,
     viewport: { width: 1280, height: 800 },
   },
+  projects: [
+    { name: 'browser', testIgnore: /fresh-install\.spec\.ts$/ },
+    // A fresh install clears the method every other test relies on, so it runs after them, alone.
+    { name: 'fresh install', testMatch: /fresh-install\.spec\.ts$/, dependencies: ['browser'] },
+  ],
   webServer: {
     // The real backend serving the real build, started the way the README starts it. It needs backend/.venv: see the
     // README.

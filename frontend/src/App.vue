@@ -55,8 +55,8 @@ watch(() => [me.value?.signed_in, me.value?.role, me.value?.name], async () => {
 })
 
 // "Open the full planner" on the simple first screen: the planner, filled with that order.
-async function openPlanner(inputs: RunInputs, sample: boolean) {
-  runScreen.value?.fill(inputs, sample)
+async function openPlanner(inputs: RunInputs, sample: boolean, people: string) {
+  runScreen.value?.fill(inputs, sample, people)
   tab.value = 'run'
   await nextTick()
   window.scrollTo({ top: 0 })

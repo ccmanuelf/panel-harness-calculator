@@ -10,7 +10,7 @@ The bodies below are built the way frontend/src/lib/simple.ts builds them: blank
 import http.client
 import json
 import re
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
@@ -123,8 +123,8 @@ def test_the_simple_screen_sample_reads_as_a_real_week(server, method, limit_are
     result = view["result"]
     assert result["limit_area"] == limit_area
     assert {a["area"]: a["headcount"] for a in result["areas"]} == {"Engineering": 1, **{a: 3 for a in SHOP[method]}}
-    limit = Decimal(str(limit_units(view))).quantize(Decimal("0.01"))
-    shown = Decimal(str(result["demand"])).quantize(Decimal("0.01"))
+    limit = Decimal(str(limit_units(view))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    shown = Decimal(str(result["demand"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     assert (limit - shown if verdict == "spare" else shown - limit) == Decimal(gap)
     assert all(a["units_per_week"] > 0 for a in result["areas"])
 
@@ -157,8 +157,8 @@ def check(server, block: str, lang: str) -> None:
     status, view = call(server, "POST", "/api/preview", body)
     assert status == 200, view
     areas = {a["area"]: a for a in view["result"]["areas"]}
-    limit = Decimal(str(limit_units(view))).quantize(Decimal("0.01"))
-    demand = Decimal(str(view["result"]["demand"])).quantize(Decimal("0.01"))
+    limit = Decimal(str(limit_units(view))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    demand = Decimal(str(view["result"]["demand"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     for what, number in expects:
         kind, _, area = what.partition(":")
         value = {"limit": lambda: limit, "short": lambda: demand - limit, "spare": lambda: limit - demand,

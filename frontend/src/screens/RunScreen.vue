@@ -29,6 +29,7 @@ import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
 import { areaName, productNames } from '@/lib/names'
 import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
+import { shopAreas } from '@/lib/simple'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
 import { methodPickSaved, settingName } from '@/lib/settingWords'
@@ -66,16 +67,37 @@ function loadSampleInto() {
   fields.value = { ...blankFields('ft'), name: t('sample.name'), product: t('sample.product'), description: t('sample.description'), pasted: sampleList }
   changes.value = []
   sample.value = true
+  pendingPeople.value = null
 }
 
 // The simple first screen's "Open the full planner" fills the planner with its order: its request body read back into
 // the fields the way last time's inputs are, so the planner sends that same body. A fill wins over last time's inputs.
+// The people typed there go in every shop area's people field, Engineering's left blank: where no product type has a
+// method yet there are no people fields, so the number waits and goes in once the method's areas appear (a pick here),
+// exactly as a person typing it in each shop area would send it. When the planner held the person's own inputs, the
+// undo note brings them back (rule 14), as loading the sample does.
 let filled = false
-function fill(inputs: RunInputs, isSample: boolean) {
+const pendingPeople = ref<string | null>(null)
+function placePeople() {
+  if (pendingPeople.value === null || !areas.value.length)
+    return
+  for (const area of shopAreas(s.value, productInEffect.value))
+    fields.value.headcount[area] = pendingPeople.value
+  pendingPeople.value = null
+}
+watch(areas, placePeople)
+function fill(inputs: RunInputs, isSample: boolean, people = '') {
+  const saved = snapshot()
+  const hadOwn = !sample.value && !isEmpty.value
   filled = true
   fields.value = fromInputs(inputs, lengthUnit(units.value))
   changes.value = []
   sample.value = isSample
+  pendingPeople.value = people.trim() ? people : null
+  placePeople()
+  const same = JSON.stringify(saved.fields) === JSON.stringify(fields.value) && !saved.changes.length && saved.pendingPeople === pendingPeople.value
+  if (hadOwn && !same)
+    undoNote.show({ text: t('run.filled'), undoLabel: t('run.undoFill'), undo: () => restore(saved), dropOnEdit: true })
 }
 defineExpose({ fill })
 
@@ -268,11 +290,14 @@ function edited() {
   sample.value = false
   undoNote.edited()
 }
-const snapshot = () => ({ fields: JSON.parse(JSON.stringify(fields.value)) as RunFields, changes: changes.value.map(c => ({ ...c })), sample: sample.value })
+function snapshot() {
+  return { fields: JSON.parse(JSON.stringify(fields.value)) as RunFields, changes: changes.value.map(c => ({ ...c })), sample: sample.value, pendingPeople: pendingPeople.value }
+}
 function restore(saved: ReturnType<typeof snapshot>) {
   fields.value = saved.fields
   changes.value = saved.changes
   sample.value = saved.sample
+  pendingPeople.value = saved.pendingPeople
 }
 const isEmpty = computed(() => {
   const f = fields.value
@@ -294,6 +319,7 @@ function startOwn() {
   fields.value = blankFields(lengthUnit(units.value))
   changes.value = []
   sample.value = false
+  pendingPeople.value = null
   if (!wasSample)
     undoNote.show({ text: t('run.cleared'), undoLabel: t('run.undoClear'), undo: () => restore(saved), dropOnEdit: true })
   nextTick(() => document.getElementById('run-list')?.focus())

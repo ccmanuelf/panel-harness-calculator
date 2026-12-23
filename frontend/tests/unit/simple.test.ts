@@ -1,11 +1,13 @@
 import type { RunFields } from '@/lib/run'
 import type { SimpleOrder } from '@/lib/simple'
-import { createApp, h, nextTick } from 'vue'
+import { createApp, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, language } from '@/i18n'
 import { asText } from '@/lib/formula'
 import { areasFor, blankFields, fromInputs, toInputs } from '@/lib/run'
 import { blankOrder, gapFormula, SAMPLE_WEEK, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
+import { useUndoNote } from '@/composables/useUndoNote'
+import RunScreen from '@/screens/RunScreen.vue'
 import SimpleScreen from '@/screens/SimpleScreen.vue'
 import en from '@/guide/en.md?raw'
 import es from '@/guide/es.md?raw'
@@ -241,7 +243,26 @@ describe('the simple first screen, mounted', () => {
     expect(opened[0]![0]).toMatchObject({ demand: 1 })
     expect((opened[0]![0] as { headcount: object }).headcount).toEqual({})
     expect(opened[0]![1]).toBe(false)
+    // The people go along as typed, for the planner to put in each shop area once its pick gives the method's areas.
+    expect(opened[0]![2]).toBe('3')
     expect(methods.every(m => m === 'POST')).toBe(true)
+  })
+
+  it('knows Engineering by its area only: at a 100 % target every area\'s efficiency is 1, and the shop areas stay shop areas', async () => {
+    const full = JSON.parse(JSON.stringify(preview))
+    full.result.demand = 40
+    for (const a of full.result.areas)
+      a.efficiency = 1
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(full), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+    const host = mount({ settings, canRun: true, configurator: true })
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-verdict]')).not.toBeNull())
+    const limit = full.result.limit_area as string
+    expect(limit).not.toBe('Engineering')
+    expect(host.querySelector('[data-testid=simple-verdict]')?.textContent).toContain(`More people in ${limit} raise this`)
+    // Only Engineering's tile reads "at its setting", and the condition names the shop areas' people, not Engineering's.
+    const atSetting = [...host.querySelectorAll('[data-testid=simple-areas] li')].filter(li => li.querySelector('.muted')).map(li => li.getAttribute('data-area'))
+    expect(atSetting).toEqual(['Engineering'])
+    expect(host.querySelector('[data-testid=simple-condition]')?.textContent).toContain('With 1 person in each shop area, Engineering at its setting')
   })
 
   it('tells everyone else who sets the method', async () => {
@@ -249,5 +270,81 @@ describe('the simple first screen, mounted', () => {
     const host = mount({ settings: { ...settings, settings: settingsWith({ standard: null }) }, canRun: true, configurator: false })
     await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-stop]')?.textContent).toBe('Ask a PowerUser or Admin to set it.'))
     expect(host.querySelector('[data-method]')).toBeNull()
+  })
+})
+
+describe('the full planner, filled from the simple first screen', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useUndoNote().close(false)
+  })
+
+  const version = { id: 1, created_at: '', created_by: '', note: '' }
+  const answer = (settings: Record<string, any>) => ({ version, settings, differs_from_default: [], editable: true, source_tags: [], roles: [], current_year: 2027 })
+
+  function mountPlanner(settings: ReturnType<typeof ref>, last: object) {
+    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
+      const json = String(path).includes('/api/last-inputs') ? last : preview
+      return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+    const planner = ref<InstanceType<typeof RunScreen> | null>(null)
+    const host = document.createElement('div')
+    document.body.append(host)
+    createApp({ render: () => h(RunScreen as never, { ref: planner, settings: settings.value, configurator: true }) }).use(i18n).mount(host)
+    return { host, planner }
+  }
+  const people = (host: HTMLElement) => Object.fromEntries([...host.querySelectorAll<HTMLInputElement>('input[id^=run-people-]')].map(i => [i.id.slice(11), i.value]))
+
+  it('puts the typed people in each shop area once a pick gives the method\'s areas, Engineering\'s left blank', async () => {
+    const settings = ref(answer(settingsWith({ standard: null })))
+    const { host, planner } = mountPlanner(settings, {})
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=wire-list]')).not.toBeNull())
+    const order = { ...blankOrder('ft'), pasted: 'From device,To device\nTB1,K1', demand: '4', people: '3' }
+    const body = simpleBody(order, settings.value.settings, SAMPLE)
+    expect(body.headcount).toEqual({})
+    planner.value!.fill(body, false, order.people)
+    await nextTick()
+    expect(people(host)).toEqual({})
+    // The pick on the planner saves a settings version; the app reloads the settings and the method's areas appear.
+    settings.value = answer(settingsWith({ standard: 'formboard' }))
+    await nextTick()
+    await nextTick()
+    expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '3', 'Panel area': '3' })
+    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe(order.pasted)
+  })
+
+  it('shows the undo note when the fill replaces the person\'s own inputs, and Undo brings them back', async () => {
+    const settings = ref(answer(settingsWith({ standard: 'formboard' })))
+    const own = { name: 'Mine', demand: 7, headcount: { 'Panel area': 5 }, length_unit: 'ft', wire_list: { format: 'text', content: 'a,b\n1,2', filename: '' } }
+    const { host, planner } = mountPlanner(settings, own)
+    await vi.waitFor(() => expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('a,b\n1,2'))
+    const note = useUndoNote()
+    expect(note.current.value).toBeNull()
+    const order = { ...blankOrder('ft'), pasted: 'x,y\n3,4', demand: '2', people: '4' }
+    planner.value!.fill(simpleBody(order, settings.value.settings, SAMPLE), false, order.people)
+    await nextTick()
+    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('x,y\n3,4')
+    expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '4', 'Panel area': '4' })
+    expect(note.current.value).toMatchObject({ text: 'The job from This week replaced your inputs.', undoLabel: 'Undo opening the job from This week' })
+    note.undo()
+    await nextTick()
+    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('a,b\n1,2')
+    expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '', 'Panel area': '5' })
+    expect((host.querySelector('#run-demand') as HTMLInputElement).value).toBe('7')
+  })
+
+  it('shows no undo note when the planner held the sample or the same job', async () => {
+    const settings = ref(answer(settingsWith({ standard: 'formboard' })))
+    const { host, planner } = mountPlanner(settings, {})
+    await vi.waitFor(() => expect(host.querySelector('[data-testid=start-own]')).not.toBeNull())
+    const note = useUndoNote()
+    const order = { ...blankOrder('ft'), pasted: 'x,y\n3,4', demand: '2', people: '4' }
+    const body = simpleBody(order, settings.value.settings, SAMPLE)
+    planner.value!.fill(body, false, order.people)
+    await nextTick()
+    expect(note.current.value).toBeNull()
+    planner.value!.fill(body, false, order.people)
+    await nextTick()
+    expect(note.current.value).toBeNull()
   })
 })

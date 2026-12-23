@@ -106,6 +106,8 @@
     "keepEditing": "Seguir editando",
     "cleared": "Sus datos se limpiaron.",
     "undoClear": "Deshacer la limpieza",
+    "filled": "El trabajo de Esta semana reemplazó sus datos.",
+    "undoFill": "Deshacer la apertura del trabajo de Esta semana",
     "what": "Tablero o producto",
     "whatHint": "Para qué son los números",
     "description": "Descripción"

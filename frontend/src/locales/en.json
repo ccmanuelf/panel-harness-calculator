@@ -106,6 +106,8 @@
     "keepEditing": "Keep editing",
     "cleared": "Your inputs were cleared.",
     "undoClear": "Undo clearing",
+    "filled": "The job from This week replaced your inputs.",
+    "undoFill": "Undo opening the job from This week",
     "what": "Panel or product",
     "whatHint": "What the numbers are for",
     "description": "Description"
