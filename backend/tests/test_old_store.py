@@ -130,7 +130,7 @@ def test_a_result_the_previous_version_saved_on_an_older_store_lists_no_change_n
             assert untitled in text, (lang, kind)
             for absent in ("› crew", "› job_units", "› Cuadrilla", "› Unidades en este trabajo"):
                 assert absent not in text, (lang, kind, absent)
-            assert ("› demand" if lang == "en" else "› Demanda") in text, (lang, kind)
+            assert ("› Demand" if lang == "en" else "› Demanda") in text, (lang, kind)
             word = "resultado" if lang == "es" else "result"
             assert f'filename="{word}-{old["id"]}-{untitled.replace(" ", "-")}.{kind}"' in disposition
         # The hand-off file stays English, with its name and file name as earlier versions wrote them.

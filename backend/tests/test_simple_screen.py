@@ -196,7 +196,7 @@ def test_a_saved_sample_run_keeps_the_sample_and_marks_only_its_own_entry(server
     assert saved["inputs"]["sample"] is True
     assert saved["result"]["method"] == "point_to_point"
     for lang, setting, mark, own in (
-            ("en", "Method per product type ›", "the sample's own, this run only", "standard"),
+            ("en", "Method per product type ›", "the sample's own, this run only", "Standard,"),
             ("es", "Método por tipo de producto ›", "propio de la muestra, solo esta corrida", "Tablero estándar")):
         status, csv = call(server, "GET", f"/api/results/{saved['id']}/export/csv?lang={lang}")
         assert status == 200

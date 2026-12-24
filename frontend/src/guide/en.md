@@ -132,7 +132,7 @@ The math and the five full tables under the answer (capacity by area, the ramp-u
 
 ## Saved results and exports
 
-**Save** keeps the run with who ran it, when, the settings version and any one-run changes; a saved run is never changed. Open it under **Saved results**. Export it as a PDF report, an XLSX workbook whose math is live formulas on named cells, a CSV, or the JSON hand-off file for a capacity plan, which never carries rates or costs. Times print on your clock, with the zone.
+**Save** keeps the run with who ran it, when, the settings version and any one-run changes; a saved run is never changed. Open it under **Saved results**. Export it as a PDF report, an XLSX workbook whose math is live formulas on named cells, a CSV, or the JSON hand-off file for a capacity plan, which never carries rates or costs. Each report names what the screen names, in its words. Times print on your clock, with the zone.
 
 On **Run** you can name the panel or product the numbers are for, with a short description, one line each. The answer and every report name it, or say the run names none; it never changes a number. The PDF, XLSX and CSV run in the order a harness area plans: capacity, material, labor, then cost. Where a report shows parts beside a total, such as labor and material beside the cost per unit, the parts are rounded so they add up to the total as shown, so one part can read a hundredth off its own rounding.
 

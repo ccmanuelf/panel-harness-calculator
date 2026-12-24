@@ -16,6 +16,7 @@ import csv
 import io
 import json
 import re
+import string
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -38,7 +39,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "math_lead": "Each formula names every value and brackets every group, then repeats with this run's numbers.",
         "math_xlsx_lead": "Live formulas on named cells: change a value on the Inputs sheet and every section follows.",
         "appendix": "Appendix: full tables", "appendix_lead": "Every number the sections used, in one place.",
-        "defaults": "Filled with defaults", "defaults_lead": "Left blank, so the calculation used these values.",
+        "defaults": "Filled with defaults", "defaults_lead": "Left blank, so the calculation used these",
         "no_defaults": "Every value was typed; no default was used.",
         "standalone": "Each section stands alone: its question, the conditions it used, its answer and its own math.",
         "standalone_xlsx": "Each sheet stands alone: its question, conditions, answer, chart and live math.",
@@ -49,16 +50,13 @@ WORDS: dict[str, dict[str, Any]] = {
         "solo_by": "Run on this computer",
         "units_us": "Wire in feet", "units_metric": "Wire in meters",
         "default": "default", "estimate": "estimate", "legacy": "legacy rules",
-        "unit_one": "unit", "unit_many": "units", "a_week": "a week",
         # capacity
         "capacity": "Capacity",
         "q_capacity": "How many units a week can each area build with the people entered, which area limits the "
-                      "output, and how many people does a demand of {demand} a week need?",
-        "capacity_label": "Units a week, at the limiting area", "capacity_unit": "units a week",
-        "capacity_line": "Limited by {area}: {needed} people needed there for {demand} a week.",
-        "area_line": "{area}: {units} a week, {hours} h per unit, {needed} people needed",
+                      "output, and how many people does a demand of {demand} need?",
+        "area_line": "{area}: {units} {unit} · {hours} · {people}",
         "no_limit_label": "People needed for the demand, most of any area", "people_unit": "people",
-        "tile_area": "units a week · {hours} h per unit · {needed} people needed",
+        "tile_area": "{unit} · {hours} · {people}",
         "chart_areas": "Units a week, by area", "chart_areas_caption":
             "With the people entered. The limiting area, the one with the fewest units a week, is in blue.",
         "area_axis": "Area", "units_axis": "Units a week",
@@ -71,8 +69,6 @@ WORDS: dict[str, dict[str, Any]] = {
         "c_ramp": "Ramp-up", "ramp_value": "{weeks} weeks, {curve}",
         "demand_value": "{v} units a week", "demand_one": "{v} unit a week",
         "people_value": "{v}", "hours_value": "{v} h",
-        "curves": {"linear": "linear", "slow": "slow", "quick": "quick", "none": "none"},
-        "methods": {"point_to_point": "Point-to-point wiring", "formboard": "Formboard harness"},
         # labor
         "labor": "Labor per unit",
         "q_labor": "How many minutes does one unit take, area by area and stage by stage?",
@@ -83,17 +79,13 @@ WORDS: dict[str, dict[str, Any]] = {
         "stage_axis": "Stage", "minutes_axis": "Minutes",
         "c_allowance": "Allowance", "c_labeling": "Labeling method", "c_cutting": "Cutting method",
         "c_crew": "Crew", "c_crew_pace": "Experienced crew pace", "c_job_units": "Units in this job",
-        "crews": {"learning": "Learning (table minutes)", "experienced": "Experienced"},
         "crew_pace_value": "{v} % of the table minutes",
         "one_time": "{step} (once per job)", "paced": "{step} (experienced crew, {v} %)",
         "c_count": "{driver}", "c_mode": "Rules",
-        "labeling": {"customer_file": "Customer file", "hand_file": "Hand file", "masking_tape": "Masking tape"},
-        "cutting": {"manual": "Manual", "automatic": "Automatic"},
-        "mode_corrected": "Corrected", "mode_legacy": "Legacy (the old sheets' rules)",
         # material
         "material": "Material per unit",
         "q_material": "What wire, terminals and tie wraps does one unit use, and how much wire does a demand of "
-                      "{demand} a week need?",
+                      "{demand} need?",
         "material_label": "Wire per unit, all gauges", "material_unit_ft": "ft per unit", "material_unit_m": "m per unit",
         "gauge_line": "{gauge} AWG: {length} {u} per unit, {week} {u} a week",
         "parts_line": "Terminals: {terminals} pc; tie wraps: {ties} pc.",
@@ -111,22 +103,12 @@ WORDS: dict[str, dict[str, Any]] = {
         "chart_cost_caption": "Rates and prices from the settings. The parts are rounded so they add up to the cost "
                               "per unit.",
         "labor_part": "Labor", "material_part": "Material", "c_rate": "Labor rate, {area}", "rate_value": "{v} per h",
-        "cover_capacity": "Limited by {area}; {needed} people needed there",
+        "cover_capacity": "Limited by {area}; {people} there",
         "cover_capacity_none": "No headcount entered, so no area is named as the limit",
         "cover_labor": "{hours} h per unit", "cover_material": "Terminals {terminals} pc; tie wraps {ties} pc",
         "cover_cost": "Labor {labor}; material {material}",
         # tables
-        "areas_table": "Areas", "lines_table": "Labor lines", "material_table": "Material", "counts_table":
-            "Counts from the wire list", "ramp_table": "Ramp-up", "warnings_table": "Warnings",
-        "settings_table": "Settings that differ from the defaults", "legacy_table": "Differences from the legacy rules",
-        "settings_sheet": "Settings changed", "legacy_sheet": "Legacy differences",
-        "area": "Area", "minutes_unit": "Minutes per unit", "hours_unit": "Hours per unit",
-        "hours_week": "Hours per person-week", "people": "People", "units_week": "Units a week",
-        "units_hour": "Units an hour", "needed": "People needed", "cost_unit": "Cost per unit",
-        "stage": "Stage", "step": "Step", "driver": "Driver", "count": "Count", "minutes_per": "Minutes per occurrence",
-        "minutes": "Minutes", "source": "Source", "rate": "Rate per h", "cost_col": "Cost",
-        "kind": "Kind", "item": "Item", "per_unit": "Per unit", "per_week": "Per week", "unit": "Unit",
-        "waste": "Waste %", "price": "Price per unit", "note": "Note", "efficiency": "Efficiency %",
+        "item": "Item", "unit": "Unit", "note": "Note",
         "row": "Row", "message": "Message", "none": "None", "setting": "Setting", "default_value": "Default",
         "used": "Used", "one_run": "this run only",
         "sample_own": "the sample's own, this run only", "legacy_value": "Legacy", "corrected_value": "Corrected",
@@ -151,8 +133,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "math_xlsx_lead": "Fórmulas vivas sobre celdas con nombre: cambie un valor en la hoja Entradas y cada sección "
                           "lo sigue.",
         "appendix": "Apéndice: tablas completas", "appendix_lead": "Cada número que usaron las secciones, en un solo lugar.",
-        "defaults": "Llenado con valores por defecto",
-        "defaults_lead": "Quedaron en blanco, así que el cálculo usó estos valores.",
+        "defaults": "Con valores por defecto",
+        "defaults_lead": "Quedaron en blanco, así que el cálculo usó estos",
         "no_defaults": "Cada valor se escribió; no se usó ningún valor por defecto.",
         "standalone": "Cada sección se sostiene sola: su pregunta, las condiciones que usó, su respuesta y su propio "
                       "cálculo.",
@@ -165,29 +147,24 @@ WORDS: dict[str, dict[str, Any]] = {
         "solo_by": "calculado en esta computadora",
         "units_us": "Cable en pies", "units_metric": "Cable en metros",
         "default": "por defecto", "estimate": "estimado", "legacy": "reglas anteriores",
-        "unit_one": "unidad", "unit_many": "unidades", "a_week": "a la semana",
         "capacity": "Capacidad",
-        "q_capacity": "¿Cuántas unidades a la semana puede hacer cada área con las personas indicadas, qué área limita "
-                      "la producción y cuántas personas necesita una demanda de {demand} a la semana?",
-        "capacity_label": "Unidades a la semana, en el área que limita", "capacity_unit": "unidades a la semana",
-        "capacity_line": "Área que limita: {area}; ahí se necesitan {needed} personas para {demand} a la semana.",
-        "area_line": "{area}: {units} a la semana, {hours} h por unidad, {needed} personas necesarias",
+        "q_capacity": "¿Cuántas unidades por semana puede hacer cada área con las personas indicadas, qué área limita "
+                      "la producción y cuántas personas necesita una demanda de {demand}?",
+        "area_line": "{area}: {units} {unit} · {hours} · {people}",
         "no_limit_label": "Personas necesarias para la demanda, lo más de cualquier área", "people_unit": "personas",
-        "tile_area": "unidades a la semana · {hours} h por unidad · {needed} personas necesarias",
-        "chart_areas": "Unidades a la semana, por área", "chart_areas_caption":
-            "Con las personas indicadas. El área que limita, la de menos unidades a la semana, va en azul.",
-        "area_axis": "Área", "units_axis": "Unidades a la semana",
+        "tile_area": "{unit} · {hours} · {people}",
+        "chart_areas": "Unidades por semana, por área", "chart_areas_caption":
+            "Con las personas indicadas. El área que limita, la de menos unidades por semana, va en azul.",
+        "area_axis": "Área", "units_axis": "Unidades por semana",
         "chart_ramp": "Arranque, {area}", "chart_ramp_caption":
-            "Unidades a la semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
+            "Unidades por semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
             "muestra para el área que limitaba la corrida al guardarla; con otras entradas puede limitar otra área.",
         "week_axis": "Semana", "week": "Semana {n}",
         "c_product": "Tipo de producto", "c_method": "Método", "c_demand": "Demanda", "c_year": "Año del plan",
         "c_people": "Personas, {area}", "c_hours": "Horas por persona a la semana, {area}",
         "c_target": "Eficiencia meta", "c_ramp": "Arranque", "ramp_value": "{weeks} semanas, {curve}",
-        "demand_value": "{v} unidades a la semana", "demand_one": "{v} unidad a la semana",
+        "demand_value": "{v} unidades por semana", "demand_one": "{v} unidad por semana",
         "people_value": "{v}", "hours_value": "{v} h",
-        "curves": {"linear": "lineal", "slow": "lenta", "quick": "rápida", "none": "ninguna"},
-        "methods": {"point_to_point": "Cableado punto a punto", "formboard": "Arnés en formboard"},
         "labor": "Mano de obra por unidad",
         "q_labor": "¿Cuántos minutos lleva una unidad, área por área y etapa por etapa?",
         "labor_label": "Minutos por unidad, todas las áreas", "labor_unit": "min por unidad",
@@ -199,16 +176,12 @@ WORDS: dict[str, dict[str, Any]] = {
         "c_allowance": "Tolerancia", "c_labeling": "Método de etiquetado", "c_cutting": "Método de corte",
         "c_crew": "Cuadrilla", "c_crew_pace": "Ritmo de la cuadrilla con experiencia",
         "c_job_units": "Unidades en este trabajo",
-        "crews": {"learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"},
         "crew_pace_value": "{v} % de los minutos de la tabla",
         "one_time": "{step} (una vez por trabajo)", "paced": "{step} (cuadrilla con experiencia, {v} %)",
         "c_count": "{driver}", "c_mode": "Reglas",
-        "labeling": {"customer_file": "Archivo del cliente", "hand_file": "Archivo a mano", "masking_tape": "Cinta masking"},
-        "cutting": {"manual": "Manual", "automatic": "Automático"},
-        "mode_corrected": "Corregidas", "mode_legacy": "Anteriores (las reglas de las hojas)",
         "material": "Material por unidad",
         "q_material": "¿Qué cable, terminales y cinchos usa una unidad, y cuánto cable necesita una demanda de "
-                      "{demand} a la semana?",
+                      "{demand}?",
         "material_label": "Cable por unidad, todos los calibres", "material_unit_ft": "ft por unidad",
         "material_unit_m": "m por unidad",
         "gauge_line": "{gauge} AWG: {length} {u} por unidad, {week} {u} a la semana",
@@ -229,23 +202,12 @@ WORDS: dict[str, dict[str, Any]] = {
                               "por unidad.",
         "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
         "rate_value": "{v} por h",
-        "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
+        "cover_capacity": "Área que limita: {area}; {people} ahí",
         "cover_capacity_none": "No se indicaron personas, así que ningún área se nombra como límite",
         "cover_labor": "{hours} h por unidad", "cover_material": "Terminales {terminals} pz; cinchos {ties} pz",
         "cover_cost": "Mano de obra {labor}; material {material}",
-        "areas_table": "Áreas", "lines_table": "Líneas de mano de obra", "material_table": "Material",
-        "counts_table": "Conteos de la lista de cables", "ramp_table": "Arranque", "warnings_table": "Advertencias",
-        "settings_table": "Ajustes distintos de los valores por defecto",
-        "settings_sheet": "Ajustes cambiados", "legacy_sheet": "Diferencias anteriores",
-        "legacy_table": "Diferencias con las reglas anteriores",
-        "area": "Área", "minutes_unit": "Minutos por unidad", "hours_unit": "Horas por unidad",
-        "hours_week": "Horas por persona a la semana", "people": "Personas", "units_week": "Unidades a la semana",
-        "units_hour": "Unidades por hora", "needed": "Personas necesarias", "cost_unit": "Costo por unidad",
-        "stage": "Etapa", "step": "Paso", "driver": "Base de conteo", "count": "Conteo",
-        "minutes_per": "Minutos por ocurrencia", "minutes": "Minutos", "source": "Fuente", "rate": "Tarifa por h",
-        "cost_col": "Costo", "kind": "Tipo", "item": "Artículo", "per_unit": "Por unidad", "per_week": "Por semana",
-        "unit": "Unidad", "waste": "Desperdicio %", "price": "Precio por unidad", "note": "Nota",
-        "efficiency": "Eficiencia %", "row": "Fila", "message": "Mensaje", "none": "Ninguno", "setting": "Ajuste",
+        "item": "Artículo", "unit": "Unidad", "note": "Nota",
+        "row": "Fila", "message": "Mensaje", "none": "Ninguno", "setting": "Ajuste",
         "default_value": "Por defecto", "used": "Usado", "one_run": "solo esta corrida",
         "sample_own": "propio de la muestra, solo esta corrida", "legacy_value": "Anterior",
         "corrected_value": "Corregido", "rule": "Regla", "percent_of": "% de {base}",
@@ -261,6 +223,77 @@ WORDS: dict[str, dict[str, Any]] = {
     },
 }
 
+# The page's own words for what the screen and the reports both show (frontend/src/locales; test_screen_words.py holds
+# each equal to its locale entry): a method, a ramp-up curve, the rules, a value that is not set, the list of defaults,
+# the ignored rows, and the full tables' titles and columns. The reports print these, so an export says what the
+# screen says (the owner's rule, Dec 24). A plural is (one, many), as the page picks it (lib/view.ts pluralOf).
+PAGE: dict[str, dict[str, Any]] = {
+    "en": {
+        "not_set": "not set", "missing": "—",
+        "methods": {"customer_file": "Customer file", "hand_file": "Hand-written file", "masking_tape": "Masking tape",
+                    "manual": "Manual", "automatic": "Automatic", "formboard": "Formboard harness",
+                    "point_to_point": "Point-to-point wiring", "learning": "Learning (table minutes)",
+                    "experienced": "Experienced"},
+        "curves": {"linear": "linear", "slow": "slow start", "quick": "quick start", "none": "no ramp"},
+        "modes": {"corrected": "corrected rules", "legacy": "legacy rules"},
+        "defaults_title": "Filled with defaults", "defaults_lead": "left blank, so the calculation used these",
+        "people_assigned": ("{n} person assigned", "{n} people assigned"), "demand_label": "Demand, units a week",
+        "demand": ("{n} unit a week", "{n} units a week"),
+        "answer": {"label": "Units a week, at the limiting area", "unit": ("unit a week", "units a week"),
+                   "second": "Limited by {area}: {people} there for {demand}.",
+                   "people": ("{n} person needed", "{n} people needed")},
+        "side_hours": "{h} h per unit", "route_length": "Route length, all wire",
+        "row": "Row {row}", "rows": "Rows {from} to {to}", "ignored": "ignored:",
+        "titles": {"capacity": "Capacity by area", "lines": "Work lines", "material": "Material per unit",
+                   "drivers": "Counts from the wire list", "ramp": "Ramp-up", "warnings": "Warnings",
+                   "changed": "Settings that differ from the defaults", "legacyDiffs": "Where the legacy rules differ"},
+        "col": {"area": "Area", "minutes": "Minutes", "hoursPerUnit": "Hours per unit",
+                "hoursPerWeek": "Hours per person-week", "people": "People", "unitsWeek": "Units a week",
+                "unitsHour": "Units an hour", "needed": "People needed", "cost": "Cost", "stage": "Stage",
+                "step": "Step", "driver": "Counted by", "count": "Count", "minPer": "Minutes each", "source": "Source",
+                "rate": "Rate per hour", "kind": "Kind", "item": "Item", "perUnit": "Per unit", "unit": "Unit",
+                "perWeek": "Per week", "waste": "Waste", "price": "Price per unit", "week": "Week",
+                "efficiency": "Efficiency", "unitsIn": "Units a week, {area}"},
+    },
+    "es": {
+        "not_set": "sin fijar", "missing": "—",
+        "methods": {"customer_file": "Archivo del cliente", "hand_file": "Archivo hecho a mano",
+                    "masking_tape": "Cinta masking", "manual": "Manual", "automatic": "Automático",
+                    "formboard": "Arnés en formboard", "point_to_point": "Cableado punto a punto",
+                    "learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"},
+        "curves": {"linear": "lineal", "slow": "inicio lento", "quick": "inicio rápido", "none": "sin arranque"},
+        "modes": {"corrected": "reglas corregidas", "legacy": "reglas anteriores"},
+        "defaults_title": "Con valores por defecto", "defaults_lead": "quedaron en blanco, así que el cálculo usó estos",
+        "people_assigned": ("{n} persona asignada", "{n} personas asignadas"),
+        "demand_label": "Demanda, unidades por semana", "demand": ("{n} unidad por semana", "{n} unidades por semana"),
+        "answer": {"label": "Unidades por semana, en el área que limita",
+                   "unit": ("unidad por semana", "unidades por semana"),
+                   "second": "Área que limita: {area}; {people} ahí para {demand}.",
+                   "people": ("{n} persona necesaria", "{n} personas necesarias")},
+        "side_hours": "{h} h por unidad", "route_length": "Largo de ruta, todo el cable",
+        "row": "Fila {row}", "rows": "Filas {from} a {to}", "ignored": "ignorada:",
+        "titles": {"capacity": "Capacidad por área", "lines": "Líneas de trabajo", "material": "Material por unidad",
+                   "drivers": "Conteos de la lista de cables", "ramp": "Arranque", "warnings": "Advertencias",
+                   "changed": "Ajustes distintos de los valores por defecto",
+                   "legacyDiffs": "Dónde difieren las reglas anteriores"},
+        "col": {"area": "Área", "minutes": "Minutos", "hoursPerUnit": "Horas por unidad",
+                "hoursPerWeek": "Horas por persona a la semana", "people": "Personas", "unitsWeek": "Unidades por semana",
+                "unitsHour": "Unidades por hora", "needed": "Personas necesarias", "cost": "Costo", "stage": "Etapa",
+                "step": "Paso", "driver": "Se cuenta por", "count": "Conteo", "minPer": "Minutos cada uno",
+                "source": "Fuente", "rate": "Tarifa por hora", "kind": "Tipo", "item": "Artículo",
+                "perUnit": "Por unidad", "unit": "Unidad", "perWeek": "Por semana", "waste": "Desperdicio",
+                "price": "Precio por unidad", "week": "Semana", "efficiency": "Eficiencia",
+                "unitsIn": "Unidades por semana, {area}"},
+    },
+}
+# The full tables' sheets in the workbook keep their short names: a title the page gives a table ("Material per
+# unit") can be a section's sheet name too, and a sheet name is unique.
+SHEETS = {"en": {"capacity": "Areas", "lines": "Labor lines", "material": "Material", "drivers": "Counts from the wire list",
+                 "ramp": "Ramp-up", "warnings": "Warnings", "changed": "Settings changed", "legacyDiffs": "Legacy differences"},
+          "es": {"capacity": "Áreas", "lines": "Líneas de mano de obra", "material": "Material",
+                 "drivers": "Conteos de la lista de cables", "ramp": "Arranque", "warnings": "Advertencias",
+                 "changed": "Ajustes cambiados", "legacyDiffs": "Diferencias anteriores"}}
+
 ANSWER_CODE = {"capacity": "limit_units", "labor": "total_min", "material": "wire_total", "cost": "unit_cost"}
 NUMBER_FORMAT = {"capacity": "#,##0.00", "labor": "#,##0.00", "material": "#,##0.00", "cost": "#,##0.00"}
 ESTIMATE_KEYS = {k for k, v in seed_settings().items() if v.get("estimate")}
@@ -271,6 +304,12 @@ def _num(value: float | None, places: int) -> str:
     if value is None:
         return ""
     return f"{mathview.rounded(value, places):,.{places}f}"
+
+
+def _trimmed(value: float, most: int) -> str:
+    """A number as the page's plain() shows it: at most `most` decimals, trailing zeros dropped (lib/units.ts)."""
+    text = f"{mathview.rounded(value, most):,.{most}f}"
+    return text.rstrip("0").rstrip(".") if most else text
 
 
 def _g(value: Any) -> str:
@@ -300,8 +339,34 @@ def leaf_changes(name: str, before: Any, after: Any) -> list[tuple[str, Any, Any
         return leaf_changes(name, keyed(before), keyed(after))
     if before == after:
         return []
-    show = lambda v: json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list)) else v  # noqa: E731
-    return [(name, show(before), show(after))]
+    return [(name, before, after)]
+
+
+def _js(value: Any) -> Any:
+    """A value as the page's JSON.stringify holds it: a whole float is a whole number (1.0 is 1)."""
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e21:
+        return int(value)
+    if isinstance(value, dict):
+        return {k: _js(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_js(v) for v in value]
+    return value
+
+
+def product_types(view: dict) -> dict[str, str]:
+    """The product types by key as the screen names them: the settings in use now, where the export route put them
+    (the page's Run and Saved screens read the current settings' names), else the shipped ones."""
+    names = view.get("product_types")
+    return names if isinstance(names, dict) else seed_settings()["product_types"]["value"]
+
+
+def product_word(key: Any, view: dict, lang: str) -> str:
+    """A product type by its key, as the screen names it (ResultDetails `product`): its name in the settings in use,
+    a shipped name in Spanish; a key the settings no longer hold as plain words."""
+    name = product_types(view).get(str(key))
+    if name is None:
+        return _plain(str(key))
+    return PRODUCTS_ES.get(name, name) if lang == "es" else name
 
 
 def _product_keys() -> dict[str, str]:
@@ -319,12 +384,9 @@ CATALOG_FIELDS = {"part", "item", "code", "gauge", "wire_range"}
 CATALOG_NAMES = {"part", "item"}
 # The page's own words, where they are not the reports' (its run.methods, result.curve and source locale words; its
 # size, unit, style and kind words; its count names, "Jobs per unit" among them).
-PAGE_METHODS_ES = {"customer_file": "Archivo del cliente", "hand_file": "Archivo hecho a mano",
-                   "masking_tape": "Cinta masking", "manual": "Manual", "automatic": "Automático",
-                   "formboard": "Arnés en formboard", "point_to_point": "Cableado punto a punto",
-                   "learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"}
+PAGE_METHODS_ES = PAGE["es"]["methods"]
 PAGE_METHOD_NAMES = {"Point-to-point wiring": "point_to_point", "Formboard harness": "formboard"}
-PAGE_CURVES_ES = {"linear": "lineal", "slow": "inicio lento", "quick": "inicio rápido", "none": "sin arranque"}
+PAGE_CURVES_ES = PAGE["es"]["curves"]
 PAGE_SIZES_ES = {"small": "Chico", "medium": "Mediano", "long": "Largo"}
 PAGE_UNITS_ES = {"ft": "ft", "pc": "pz", "roll": "Rollo"}
 PAGE_STYLES_ES = {"barrel": "Barril", "stud": "Perno"}
@@ -380,13 +442,34 @@ def page_value_word(text: str, field: str | None) -> str:
     return _plain(text)
 
 
+def value_word(text: str, lang: str, field: str | None = None) -> str:
+    """A text inside a setting's value as the page prints it (lib/settingValueWords.ts valueWord): a catalog field as
+    page_value_word says; elsewhere the English page shows a code-style key as plain words, the Spanish page
+    page_value_word's word."""
+    if lang == "es" or field in CATALOG_FIELDS:
+        return page_value_word(text, field) if lang == "es" else text
+    return _plain(text)
+
+
+def key_word(key: str, lang: str) -> str:
+    """A field name or key inside a setting's value as the page prints it (lib/settingValueWords.ts keyWord)."""
+    if lang != "es":
+        return _plain(key)
+    return words.FIELDS.get(key) or _shipped(key) or _plain(key)
+
+
 def _word(value: Any, lang: str, field: str | None = None) -> Any:
-    """A changed entry's value in the report's language: in Spanish a text reads as the page's list prints it
-    (page_value_word); a number, a table and every English value as it is. `field` is the last key of the entry's
-    path, as the page's list passes it."""
-    if lang != "es" or not isinstance(value, str):
-        return value
-    return page_value_word(value, field)
+    """A changed entry's value as the page's list prints it (ResultDetails `value`): a number as it is (the reports
+    print it as the page does, _g); a value that is not set as "not set"; a text as value_word says; true or false,
+    a table or a list as the page's JSON. `field` is the last key of the entry's path, as the page's list passes
+    it."""
+    if isinstance(value, bool) or isinstance(value, (dict, list)):
+        return json.dumps(_js(value), ensure_ascii=False, separators=(",", ":"))
+    if value is None:
+        return PAGE[lang]["not_set"]
+    if isinstance(value, str):
+        return value_word(value, lang, field)
+    return value
 
 
 def _leaf(path: str) -> str:
@@ -408,15 +491,26 @@ def one_run_mark(d: dict, leaf: str, x: dict) -> str:
     return x["one_run"] if d.get("one_run") else ""
 
 
-def _path(path: str, lang: str) -> str:
-    """A changed entry's path in the report's language: the setting's name (already in it) and each shipped area,
-    method, product type, step id and field name after it (the page's words); a row id or a key someone wrote stays as
-    the settings hold it."""
-    if lang != "es":
-        return path
-    keys, steps = _product_keys(), _step_ids()
+def _path(path: str, lang: str, view: dict | None = None) -> str:
+    """A changed entry's path as the page's list prints it (ResultDetails `path`): the setting's name (already in the
+    language), then each key after it. The English page shows a key as plain words; the Spanish page shows a shipped
+    area or method in Spanish, a product type by its name in the settings in use (product_word), and any other key as
+    key_word says. A row id or a key someone wrote stays as the settings hold it."""
     first, *rest = path.split(" › ")
-    return " › ".join([first] + [keys.get(p) or steps.get(p) or words.FIELDS.get(p) or words.term(p) for p in rest])
+    if lang != "es":
+        return " › ".join([_plain(first)] + [_plain(p) for p in rest])
+    names = product_types(view or {})
+
+    def part(p: str) -> str:
+        area = mathview.area_name(p, "es")
+        if area != p:
+            return area
+        if p in PAGE_METHODS_ES:
+            return PAGE_METHODS_ES[p]
+        if p in names:
+            return product_word(p, view or {}, "es")
+        return key_word(p, "es")
+    return " › ".join([_plain(first)] + [part(p) for p in rest])
 
 
 def local_time(stamp: str, tz: str | None) -> str:
@@ -437,8 +531,27 @@ def _cell(value: Any) -> Any:
     return ("'" + value) if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
 
 
-def _plural(x: dict, n: float) -> str:
-    return x["unit_one"] if n == 1 else x["unit_many"]
+def _places(text: str) -> int:
+    """The decimals a number's text shows ("1,000.5" has one)."""
+    return len(text.split(".", 1)[1]) if "." in text else 0
+
+
+def _text_live(form: str, expr: str, places: int | None) -> str:
+    """A phrase with one number in it ("{n} people needed") as a workbook text expression: the number shown with
+    FIXED, as the report's sentences show theirs."""
+    pieces = []
+    for literal, name, _spec, _conv in string.Formatter().parse(form):
+        if literal:
+            pieces.append('"' + literal.replace('"', '""') + '"')
+        if name is not None:
+            pieces.append(f"FIXED({expr},{places})" if places is not None else f"({expr})")
+    return "&".join(pieces) or '""'
+
+
+def _plural_live(forms: tuple[str, str], expr: str, places: int | None) -> tuple[str, None]:
+    """The page's phrase for a number, one or many as it picks them (lib/view.ts pluralOf: 1 is one), as a workbook
+    expression, so a recalculated sentence picks the same form the page would."""
+    return f"IF(({expr})=1,{_text_live(forms[0], expr, places)},{_text_live(forms[1], expr, places)})", None
 
 
 def _area(area: str, lang: str) -> str:
@@ -453,21 +566,32 @@ def _length(feet: float, units: str) -> float:
     return feet * M_PER_FT if units == "metric" else feet
 
 
+# The counts by the names the page's tables give them (frontend lib/names.ts DRIVERS, which test_words.py holds
+# equal): the math's names, but a job reads "Jobs per unit".
+PAGE_DRIVERS = {"en": {key: en[0] for key, (en, _) in mathview.DRIVERS.items()} | {"job": "Jobs per unit"},
+                "es": PAGE_DRIVERS_ES}
+
+
 def _driver_label(key: str, lang: str) -> str:
-    pair = mathview.DRIVERS.get(key)
-    return pair[0 if lang == "en" else 1][0] if pair else key
+    """A count by the name the page gives it (lib/names.ts driverName): a key it does not know as plain words."""
+    return PAGE_DRIVERS[lang].get(key) or _plain(key)
 
 
 @dataclass
 class Num:
     """A table number: its value, the decimals the page shows it with, and, in the workbook, the formula that
-    recalculates it from the named cells (when the workbook has them)."""
+    recalculates it from the named cells (when the workbook has them). `trim` marks a number the page shows with
+    plain() (at most that many decimals, trailing zeros dropped) rather than with a fixed count; a missing value
+    reads as the page shows it, "—"."""
     value: float | None
     decimals: int
     formula: str | None = None
+    trim: bool = False
 
     def text(self) -> str:
-        return _num(self.value, self.decimals)
+        if self.value is None:
+            return PAGE["en"]["missing"]
+        return _trimmed(self.value, self.decimals) if self.trim else _num(self.value, self.decimals)
 
 
 @dataclass
@@ -487,8 +611,12 @@ def _text(v: Any) -> str:
 
 # ----------------------------------------------------------------------------------------------- the tables
 def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
-    """The full tables, the same for CSV, XLSX and PDF. A rate or cost column appears only for PowerUser and Admin."""
-    x = WORDS[lang]
+    """The full tables, the same for CSV, XLSX and PDF, with the titles, columns and words the page's own tables use
+    (ResultDetails), and its numbers as it shows them. A column whose cells the page shows with a unit ("10 %")
+    carries the unit in its title instead ("Waste %"), so a cell stays a number. A rate or cost column appears only
+    for PowerUser and Admin."""
+    x, page = WORDS[lang], PAGE[lang]
+    col, title, sheet = page["col"], page["titles"], SHEETS[lang]
     r = view["result"]
     lu = "m" if units == "metric" else "ft"
     costs = with_costs and "total_cost" in r
@@ -497,17 +625,18 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     area_rows = []
     for k, a in enumerate(r["areas"], start=1):
         row = [_area(a["area"], lang), Num(a["minutes"], 4, f"area_min_a{k}"), Num(a["hours_per_unit"], 4, f"h_unit_a{k}"),
-               Num(a["hours_per_week"], 1, f"hpw_a{k}"),
-               Num(a.get("headcount"), 1, f"people_a{k}" if a.get("headcount") is not None else None),
+               Num(a["hours_per_week"], 2, f"hpw_a{k}", trim=True),
+               Num(a.get("headcount"), 2, f"people_a{k}" if a.get("headcount") is not None else None, trim=True),
                Num(a.get("units_per_week"), 2, f"units_week_a{k}" if a.get("units_per_week") is not None else None),
                Num(a.get("units_per_hour"), 4, f"units_hour_a{k}" if a.get("units_per_hour") is not None else None),
                Num(a.get("headcount_needed"), 1, f"people_needed_a{k}")]
         if costs:
             row.append(Num(a.get("cost"), 2, f"labor_cost_a_a{k}"))
         area_rows.append(row)
-    out.append(Table(x["areas_table"], [x["area"], x["minutes_unit"], x["hours_unit"], x["hours_week"], x["people"],
-                                        x["units_week"], x["units_hour"], x["needed"]] + ([x["cost_unit"]] if costs else []),
-                     area_rows, [34, 18, 16, 18, 12, 16, 16, 16] + ([16] if costs else [])))
+    out.append(Table(title["capacity"], [col["area"], col["minutes"], col["hoursPerUnit"], col["hoursPerWeek"],
+                                         col["people"], col["unitsWeek"], col["unitsHour"], col["needed"]]
+                     + ([col["cost"]] if costs else []),
+                     area_rows, [34, 18, 16, 18, 12, 16, 16, 16] + ([16] if costs else []), sheet["capacity"]))
 
     line_rows = []
     for n, line in enumerate(r["lines"], start=1):
@@ -518,18 +647,20 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         step = _step(line["step"], lang)
         if line.get("one_time"):
             step = x["one_time"].format(step=step)
-        elif "crew_percent" in line:
-            step = x["paced"].format(step=step, v=_g(line["crew_percent"]))
+        elif line.get("crew_percent") is not None:
+            step = x["paced"].format(step=step, v=_trimmed(line["crew_percent"], 2))
         row = [mathview.stage_name(line["stage"], lang), _area(line["area"], lang), step, driver,
-               Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None),
-               Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None),
+               Num(line["count"], 4, f"drv_{mathview.safe(line['driver'])}" if line["kind"] != "percent" else None,
+                   trim=True),
+               Num(line["minutes_per_occurrence"], 4, f"mpo_l{n}" if line["kind"] != "percent" else None, trim=True),
                Num(line["minutes"], 4, f"(std_l{n})*((1)+((allowance)/(100)))"), source_name(line["source"], lang)]
         if costs:
             row += [Num(line.get("rate"), 2), Num(line.get("cost"), 4)]
         line_rows.append(row)
-    out.append(Table(x["lines_table"], [x["stage"], x["area"], x["step"], x["driver"], x["count"], x["minutes_per"],
-                                        x["minutes"], x["source"]] + ([x["rate"], x["cost_col"]] if costs else []),
-                     line_rows, [18, 22, 34, 20, 12, 14, 14, 14] + ([12, 12] if costs else [])))
+    out.append(Table(title["lines"], [col["stage"], col["area"], col["step"], col["driver"], col["count"],
+                                      col["minPer"], col["minutes"], col["source"]]
+                     + ([col["rate"], col["cost"]] if costs else []),
+                     line_rows, [18, 22, 34, 20, 12, 14, 14, 14] + ([12, 12] if costs else []), sheet["lines"]))
 
     mat_rows = []
     counter = {"wire": 0, "terminal": 0, "tie": 0}
@@ -537,8 +668,12 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         kind = m["kind"]
         counter[kind] = counter.get(kind, 0) + 1
         k = counter[kind]
+        price = m.get("cost_per_unit")
         if kind == "wire" and m["unit"] == "ft":
             qty, unit = _length(m["length_ft"], units), lu
+            # A wire price is kept per foot; the page shows it per meter in a metric run (ResultDetails material).
+            if price is not None and units == "metric":
+                price = price / M_PER_FT
             code = f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}"
         elif kind == "wire":
             qty, unit, code = m["quantity"], m["unit"], f"wire_m_w{k}"
@@ -550,18 +685,25 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
             qty, unit, code = m["quantity"], m["unit"], None
         row = [x["kinds"].get(kind, kind), m["item"], Num(qty, 2 if kind == "wire" else 0, code), unit,
                Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
-               Num(m.get("waste_percent", 0), 1), source_name(m["source"], lang)]
+               Num(m.get("waste_percent", 0), 2, trim=True), source_name(m["source"], lang)]
         if costs:
-            row += [Num(m.get("cost_per_unit"), 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
+            row += [Num(price, 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
         mat_rows.append(row)
-    out.append(Table(x["material_table"], [x["kind"], x["item"], x["per_unit"], x["unit"], x["per_week"], x["waste"],
-                                           x["source"]] + ([x["price"], x["cost_col"]] if costs else []),
-                     mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else [])))
+    out.append(Table(title["material"], [col["kind"], col["item"], col["perUnit"], col["unit"], col["perWeek"],
+                                         f'{col["waste"]} %', col["source"]]
+                     + ([col["price"], col["cost"]] if costs else []),
+                     mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else []), sheet["material"]))
 
-    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}"), source_name(d["source"], lang),
-               d.get("note", "")]
-              for key, d in r["drivers"].items()]
-    out.append(Table(x["counts_table"], [x["driver"], x["count"], x["source"], x["note"]], counts, [34, 14, 22, 60]))
+    def count_row(key: str, d: dict) -> list[Any]:
+        if key == "cable_ft" and units == "metric":
+            # The page's route length in a metric run is in meters (ResultDetails counts); the named cell stays in feet.
+            return [f'{page["route_length"]} (m)', Num(d["value"] * M_PER_FT, 2, f"(drv_cable_ft)*{M_PER_FT}"),
+                    source_name(d["source"], lang), d.get("note", "")]
+        return [_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}", trim=key != "cable_ft"),
+                source_name(d["source"], lang), d.get("note", "")]
+    counts = [count_row(key, d) for key, d in r["drivers"].items()]
+    out.append(Table(title["drivers"], [col["driver"], col["count"], col["source"], x["note"]], counts,
+                     [34, 14, 22, 60], sheet["drivers"]))
 
     if r["ramp"]:
         names = list(r["ramp"][0]["areas"])
@@ -569,30 +711,44 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         for w in r["ramp"]:
             ramp_rows.append([w["week"], Num(w["efficiency"] * 100, 2, f"ramp_eff_n{w['week']}")]
                              + [Num(v["units_per_week"], 2, None) for v in w["areas"].values()])
-        out.append(Table(x["ramp_table"], [x["week_axis"], x["efficiency"]]
-                         + [f'{x["units_week"]}, {_area(a, lang)}' for a in names], ramp_rows,
-                         [10, 16] + [24] * len(names)))
+        out.append(Table(title["ramp"], [col["week"], f'{col["efficiency"]} %']
+                         + [col["unitsIn"].format(area=_area(a, lang)) for a in names], ramp_rows,
+                         [10, 16] + [24] * len(names), sheet["ramp"]))
 
-    warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
-    out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
+    # Every warning by its row, then every ignored row or run of rows, as the page lists them ("Rows 5 to 9: ignored:
+    # blank row"); the column names the row, so a cell holds its number or its run ("5 to 9").
+    rows_word = page["rows"].split(" ", 1)[1]
+    warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]]
+    warn_rows += [[rows_word.format(**{"from": g["row"], "to": g["to_row"]}) if g.get("to_row") else g["row"],
+                   f'{page["ignored"]} {g["reason"]}'] for g in r.get("ignored_rows", [])]
+    out.append(Table(title["warnings"], [x["row"], x["message"]], warn_rows or [[x["none"], ""]], [12, 150],
+                     sheet["warnings"]))
 
-    differ = [[_path(name, lang), _g(_word(before, lang, _leaf(name))), _g(_word(after, lang, _leaf(name))),
+    differ = [[_path(name, lang, view), _g(_word(before, lang, _leaf(name))), _g(_word(after, lang, _leaf(name))),
                one_run_mark(d, name, x)]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
-    out.append(Table(x["settings_table"], [x["setting"], x["default_value"], x["used"], ""], differ, [40, 50, 50, 20],
-                     x["settings_sheet"]))
+    out.append(Table(title["changed"], [x["setting"], x["default_value"], x["used"], ""], differ, [40, 50, 50, 20],
+                     sheet["changed"]))
 
     if r.get("legacy_differences"):
-        out.append(Table(x["legacy_table"], [x["item"], x["legacy_value"], x["corrected_value"], x["rule"]],
-                         [[d["item"], d["legacy"] if not isinstance(d["legacy"], float) else Num(d["legacy"], 4),
-                           d["corrected"] if not isinstance(d["corrected"], float) else Num(d["corrected"], 4),
-                           d["rule"]] for d in r["legacy_differences"]], [36, 18, 18, 90], x["legacy_sheet"]))
+        def legacy_value(v: Any) -> Any:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                return Num(v, 6, trim=True)
+            return _word(v, lang)
+        out.append(Table(title["legacyDiffs"], [x["item"], x["legacy_value"], x["corrected_value"], x["rule"]],
+                         [[legacy_item(d["item"], lang), legacy_value(d["legacy"]), legacy_value(d["corrected"]),
+                           d["rule"]] for d in r["legacy_differences"]], [36, 18, 18, 90], sheet["legacyDiffs"]))
     # The order a harness area plans, as the report's sections: capacity (areas, then the ramp-up), material, labor
     # (the work lines), then the counts both come from; warnings, settings and legacy rules close.
-    order = [x["areas_table"], x["ramp_table"], x["material_table"], x["lines_table"], x["counts_table"]]
+    order = [title["capacity"], title["ramp"], title["material"], title["lines"], title["drivers"]]
     return sorted(out, key=lambda t: order.index(t.title) if t.title in order else len(order))
+
+
+def legacy_item(item: str, lang: str) -> str:
+    """A legacy difference's item as the page prints it (ResultDetails legacyItem): a count's key by its name."""
+    return re.sub(r"\b[a-z]+(?:_[a-z]+)+\b", lambda m: _driver_label(m.group(0), lang), item)
 
 
 # ----------------------------------------------------------------------------------------------- CSV
@@ -610,12 +766,6 @@ SOURCES_ES = {"counted": "contado", "default": "por defecto", "derived": "deriva
 def source_name(tag: str, lang: str) -> str:
     """A source tag in the report's language; a tag the app does not ship stays as written."""
     return SOURCES_ES.get(tag, tag) if lang == "es" else tag
-
-
-def product_name(r: dict, lang: str) -> str:
-    """The product type by its name, never its key; a shipped name in Spanish, a name a configurator wrote as is."""
-    name = r.get("product_type_name") or str(r["product_type"])
-    return PRODUCTS_ES.get(name, name) if lang == "es" else name
 
 
 def shown_parts(total: float, total_expr: str | None, parts: list[tuple[float, str | None]],
@@ -676,7 +826,9 @@ def to_csv(view: dict, units: str, lang: str, with_costs: bool, tz: str | None =
         writer.writerow([_cell(t.title)])
         writer.writerow([_cell(c) for c in t.columns])
         for row in t.rows:
-            writer.writerow([_cell(_g(v.value) if isinstance(v, Num) else v) for v in row])  # full precision
+            # Full precision; a missing number as the page shows it.
+            writer.writerow([_cell((v.text() if v.value is None else _g(v.value)) if isinstance(v, Num) else v)
+                             for v in row])
     return buffer.getvalue().encode("utf-8-sig")
 
 
@@ -685,32 +837,39 @@ def _demand_text(x: dict, demand: float) -> str:
     return (x["demand_one"] if demand == 1 else x["demand_value"]).format(v=_g(demand))
 
 
-def _defaults(r: dict, lang: str) -> list[tuple[str, str]]:
-    """Every run input that took a default, with the value it took (the same list the page shows)."""
-    x = WORDS[lang]
+def method_word(key: Any, lang: str) -> str:
+    """A method, labeling or cutting method or crew by the page's words (run.methods), else as plain words."""
+    return PAGE[lang]["methods"].get(key) or _plain(str(key))
+
+
+def _plural_of(value: Any) -> int:
+    """The plural the page picks (lib/view.ts pluralOf): 1 reads as one, every other number as many."""
+    return 0 if value == 1 else 1
+
+
+def _defaults(view: dict, lang: str) -> list[tuple[str, str]]:
+    """Every run input that took a default, with the value it took, in the words of the page's list
+    (ResultDetails `defaults`)."""
+    x, page = WORDS[lang], PAGE[lang]
+    r = view["result"]
     out = []
-    names = {"product_type": x["c_product"], "demand": x["c_demand"], "plan_year": x["c_year"],
-             "labeling": x["c_labeling"], "cutting": x["c_cutting"], "crew": x["c_crew"],
-             "job_units": x["c_job_units"]}
+    names = {"product_type": x["c_product"], "plan_year": x["c_year"], "labeling": x["c_labeling"],
+             "cutting": x["c_cutting"], "crew": x["c_crew"], "job_units": x["c_job_units"]}
     for d in r.get("defaults_used", []):
         key, value = d["key"], d["value"]
         if key.startswith("headcount:"):
-            out.append((x["c_people"].format(area=_area(key.split(":", 1)[1], lang)), _g(value)))
+            out.append((x["c_people"].format(area=_area(key.split(":", 1)[1], lang)),
+                        page["people_assigned"][_plural_of(value)].format(n=_trimmed(float(value), 2))))
         elif key == "demand":
-            out.append((names[key], _demand_text(x, value)))
-        elif key == "labeling":
-            out.append((names[key], x["labeling"].get(value, value)))
-        elif key == "cutting":
-            out.append((names[key], x["cutting"].get(value, value)))
-        elif key == "crew":
-            out.append((names[key], x["crews"].get(value, value)))
-        elif key == "product_type":
-            out.append((names[key], product_name({"product_type": value, "product_type_name":
-                                                   r.get("product_type_name") if value == r.get("product_type") else None}, lang)))
+            out.append((page["demand_label"], page["demand"][_plural_of(value)].format(n=_trimmed(float(value), 2))))
         elif key == "plan_year":
             out.append((names[key], str(int(value))))
+        elif key == "job_units":
+            out.append((names[key], _trimmed(float(value), 0)))
+        elif key == "product_type":
+            out.append((names[key], product_word(value, view, lang)))
         elif key in names:
-            out.append((names[key], _g(value)))
+            out.append((names[key], method_word(value, lang)))
     return out
 
 
@@ -752,8 +911,8 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     limit = r.get("limit_area")
     cap_conditions = []
     tags, warn = chip("product_type")
-    cap_conditions.append(K.Condition(x["c_product"], product_name(r, lang), tags, warn))
-    cap_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+    cap_conditions.append(K.Condition(x["c_product"], product_word(r["product_type"], view, lang), tags, warn))
+    cap_conditions.append(K.Condition(x["c_method"], method_word(r["method"], lang)))
     tags, warn = chip("demand")
     cap_conditions.append(K.Condition(x["c_demand"], demand_text, tags, warn, live=demand_live))
     tags, warn = chip("plan_year")
@@ -773,23 +932,45 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         cap_conditions.append(K.Condition(x["c_target"], x["percent_value"].format(v=_g(ramp_settings["target_percent"])),
                                           tags, warn, live=L(x["percent_value"], v=("target", None))))
         tags, warn = chip("", "ramp_weeks")
-        curve = x["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
+        curve = PAGE[lang]["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
         cap_conditions.append(K.Condition(x["c_ramp"], x["ramp_value"].format(weeks=ramp_settings["weeks"], curve=curve),
                                           tags, warn))
 
     def needed_of(area: dict) -> float:
         return v.get(f"people_needed_a{ks[area['area']]}", area["headcount_needed"])
 
+    # The capacity's words are the page's (its answer card and its area tiles): "Limited by Engineering: 0.2 people
+    # needed there for 4 units a week.", "29.81 units a week · 0.0335 h per unit · 0.2 people needed".
+    page = PAGE[lang]
+    answer = page["answer"]
+
+    def people_text(n: float) -> str:
+        return answer["people"][_plural_of(n)].format(n=_num(n, 1))
+
+    def unit_text(n: float | None) -> str:
+        return answer["unit"][_plural_of(n)]
+
+    def hours_text(h: float) -> str:
+        return page["side_hours"].format(h=_num(h, 4))
+
+    demand_places = _places(_trimmed(demand, 2))
+    demand_page = page["demand"][_plural_of(demand)].format(n=_trimmed(demand, 2))
+    demand_page_live = _plural_live(page["demand"], "demand", demand_places)
+
     area_lines, area_live = [], []
     for a in areas:
         k = ks[a["area"]]
         if a.get("units_per_week") is None:
             continue
-        area_lines.append(x["area_line"].format(area=_area(a["area"], lang), units=_num(v.get(f"units_week_a{k}", a["units_per_week"]), 2),
-                                                hours=_num(v.get(f"h_unit_a{k}", a["hours_per_unit"]), 4),
-                                                needed=_num(needed_of(a), 1)))
+        units_now = v.get(f"units_week_a{k}", a["units_per_week"])
+        area_lines.append(x["area_line"].format(area=_area(a["area"], lang), units=_num(units_now, 2),
+                                                unit=unit_text(units_now),
+                                                hours=hours_text(v.get(f"h_unit_a{k}", a["hours_per_unit"])),
+                                                people=people_text(needed_of(a))))
         area_live.append(L(x["area_line"], area=_area(a["area"], lang), units=(f"units_week_a{k}", 2),
-                           hours=(f"h_unit_a{k}", 4), needed=(f"people_needed_a{k}", 1)))
+                           unit=_plural_live(answer["unit"], f"units_week_a{k}", None),
+                           hours=(_text_live(page["side_hours"], f"h_unit_a{k}", 4), None),
+                           people=_plural_live(answer["people"], f"people_needed_a{k}", 1)))
     # In the XLSX the limiting area is a formula too: whichever staffed area has the fewest units a week, so a change
     # on the Inputs sheet that moves the limit moves the sentence with it.
     staffed_k = [(a["area"], ks[a["area"]]) for a in areas if a.get("units_per_week") is not None
@@ -810,15 +991,16 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         else:
             live_area, live_needed = _area(limit, lang), (f"people_needed_a{lk}", 1)
         cap_value = v.get("limit_units", la["units_per_week"])
-        cap_answer = K.Answer(x["capacity_label"], _num(cap_value, 2), x["capacity_unit"],
-                              [x["capacity_line"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1),
-                                                         demand=_g(demand))] + area_lines,
+        live_people = _plural_live(answer["people"], *live_needed)
+        cap_answer = K.Answer(answer["label"], _num(cap_value, 2), unit_text(cap_value),
+                              [answer["second"].format(area=_area(limit, lang), people=people_text(needed_of(la)),
+                                                       demand=demand_page)] + area_lines,
                               ticks=(demand, cap_value) if cap_value else None,
-                              live_lines=[L(x["capacity_line"], area=live_area, needed=live_needed,
-                                            demand=("demand", None))] + area_live)
-        cap_cover = x["cover_capacity"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1))
-        cap_cover_live = L(x["cover_capacity"], area=live_area, needed=live_needed)
-        cap_cover_value, cap_cover_unit = _num(cap_value, 2), x["capacity_unit"]
+                              live_lines=[L(answer["second"], area=live_area, people=live_people,
+                                            demand=demand_page_live)] + area_live)
+        cap_cover = x["cover_capacity"].format(area=_area(limit, lang), people=people_text(needed_of(la)))
+        cap_cover_live = L(x["cover_capacity"], area=live_area, people=live_people)
+        cap_cover_value, cap_cover_unit = _num(cap_value, 2), unit_text(cap_value)
     else:
         most = max(areas, key=needed_of)
         cap_answer = K.Answer(x["no_limit_label"], _num(needed_of(most), 1), x["people_unit"],
@@ -829,8 +1011,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     cap_tiles = [K.Tile("users", _area(a["area"], lang),
                         _num(v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]), 2)
                         if a.get("units_per_week") is not None else _num(needed_of(a), 1),
-                        x["tile_area"].format(hours=_num(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"]), 4),
-                                              needed=_num(needed_of(a), 1)))
+                        x["tile_area"].format(unit=unit_text(v.get(f"units_week_a{ks[a['area']]}",
+                                                                   a["units_per_week"])),
+                                              hours=hours_text(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"])),
+                                              people=people_text(needed_of(a))))
                  for a in areas]
     staffed = [a for a in areas if a.get("units_per_week") is not None]
     cap_visuals: list = []
@@ -844,7 +1028,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     ramp_area = limit or next((a["area"] for a in areas if a["efficiency"] != 1.0), None)
     ramp_rows = [w for w in r.get("ramp", []) if w["areas"].get(ramp_area, {}).get("units_per_week") is not None]
     if ramp_rows and ramp_settings:
-        curve = x["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
+        curve = PAGE[lang]["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
         units_by_week = [v.get(f"ramp_units_n{w['week']}", w["areas"][ramp_area]["units_per_week"]) for w in ramp_rows]
         cap_visuals.append(K.BarChart(
             x["chart_ramp"].format(area=_area(ramp_area, lang)), x["chart_ramp_caption"].format(curve=curve),
@@ -856,14 +1040,14 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     tags, warn = chip("", "allowance_percent")
     lab_conditions.append(K.Condition(x["c_allowance"], x["percent_value"].format(v=_g(r["allowance_percent"])), tags,
                                       warn, live=L(x["percent_value"], v=("allowance", None))))
-    lab_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+    lab_conditions.append(K.Condition(x["c_method"], method_word(r["method"], lang)))
     tags, warn = chip("labeling")
-    lab_conditions.append(K.Condition(x["c_labeling"], x["labeling"].get(r["labeling"], r["labeling"]), tags, warn))
+    lab_conditions.append(K.Condition(x["c_labeling"], method_word(r["labeling"], lang), tags, warn))
     tags, warn = chip("cutting")
-    lab_conditions.append(K.Condition(x["c_cutting"], x["cutting"].get(r["cutting"], r["cutting"]), tags, warn))
+    lab_conditions.append(K.Condition(x["c_cutting"], method_word(r["cutting"], lang), tags, warn))
     crew = r.get("crew", "learning")
     tags, warn = chip("crew")
-    lab_conditions.append(K.Condition(x["c_crew"], x["crews"].get(crew, crew), tags, warn))
+    lab_conditions.append(K.Condition(x["c_crew"], method_word(crew, lang), tags, warn))
     if crew == "experienced" and r.get("crew_percent") is not None:
         tags, warn = chip("", "experienced_crew_percent")
         lab_conditions.append(K.Condition(x["c_crew_pace"], x["crew_pace_value"].format(v=_g(r["crew_percent"])), tags,
@@ -872,7 +1056,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     lab_conditions.append(K.Condition(x["c_job_units"], _g(r.get("job_units", 1)), tags, warn,
                                       live=L("{v}", v=("job_units", None))))
     if r["mode"] == "legacy":
-        lab_conditions.append(K.Condition(x["c_mode"], x["mode_legacy"], [x["legacy"]], True))
+        lab_conditions.append(K.Condition(x["c_mode"], PAGE[lang]["modes"]["legacy"], [x["legacy"]], True))
     used_drivers = []
     for line in r["lines"]:
         if line["kind"] != "percent" and line["driver"] not in used_drivers:
@@ -954,11 +1138,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                               [_num(wire_len(k, m), 2) for k, m in enumerate(wires, start=1)], None,
                               x["gauge_axis"], x["wire_axis"].format(u=lu), label_all=True)] if wires else []
 
-    demand_q = (x["unit_one"] if demand == 1 else x["unit_many"])
     sections = [
-        K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=f"{_g(demand)} {demand_q}"),
+        K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=demand_page),
                   cap_conditions, answer=cap_answer, tiles=cap_tiles, visuals=cap_visuals),
-        K.Section("material", "package", x["material"], x["q_material"].format(demand=f"{_g(demand)} {demand_q}"),
+        K.Section("material", "package", x["material"], x["q_material"].format(demand=demand_page),
                   mat_conditions,
                   answer=K.Answer(x["material_label"], _num(wire_total, 2),
                                   x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
@@ -989,7 +1172,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                                        x["rate_value"].format(v=_num(a["rate"], 2)),
                                        live=L(x["rate_value"], v=(f"rate_a{ks[a['area']]}", 2)))
                            for a in areas if a.get("rate") is not None]
-        cost_conditions.append(K.Condition(x["c_method"], x["methods"].get(r["method"], r["method"])))
+        cost_conditions.append(K.Condition(x["c_method"], method_word(r["method"], lang)))
         material_expr = "material_cost" if "material_cost" in v else "0"
         # Labor and material are shown so they add up to the cost per unit as shown (the cutting room's crew hours rule).
         (labor_shown, labor_live), (material_shown, material_live) = shown_parts(
@@ -1029,7 +1212,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     appendix = [K.Table(t.title, t.columns, [[_text(c) for c in row] for row in t.rows], t.widths,
                         {i for i, c in enumerate(t.rows[0]) if isinstance(c, (Num, int, float))} if t.rows else set())
                 for t in tables(view, units, lang, with_costs)]
-    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(r, lang), sections, appendix,
+    return K.Report(x["app"], view["name"], meta, words, cover, _defaults(view, lang), sections, appendix,
                     subject=subject(r, lang), product=r.get("product") or "")
 
 
@@ -1318,10 +1501,18 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         for d, (label, text) in zip(r.get("defaults_used", []), layout.defaults, strict=False):
             row += 1
             typed(ws, row, 1, label).font = body
-            # A number that took a default (demand, people, plan year) is stored as a number.
+            # A number that took a default (demand, people, plan year) is stored as a number, its format giving the
+            # page's words around it ("1 person assigned").
             raw = d.get("value")
             cell = ws.cell(row, 2, raw if isinstance(raw, (int, float)) and not isinstance(raw, bool) else text)
             cell.font = strong
+            words_ = (PAGE[lang]["people_assigned"] if d["key"].startswith("headcount:")
+                      else PAGE[lang]["demand"] if d["key"] == "demand" else None)
+            if words_ and cell.data_type == "n":
+                one, many = (w.replace('"', "").split("{n}") for w in words_)
+                shown = _fmt(_places(_trimmed(float(raw), 2)))
+                cell.number_format = (f'[=1]"{one[0]}"0"{one[1]}";"{many[0]}"{shown}"{many[1]}"'
+                                      .replace('""', ""))
     row += 2
     ws.cell(row, 1, x["standalone_xlsx"]).font = muted
     for col, width in zip("ABCDE", (34, 18, 22, 64, 22), strict=True):
@@ -1333,13 +1524,17 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         header_row(sheet, 1, table.columns)
         for i_row, values_ in enumerate(table.rows, start=2):
             for i_col, val in enumerate(values_, start=1):
-                if isinstance(val, Num):
+                if isinstance(val, Num) and val.value is None:
+                    cell = typed(sheet, i_row, i_col, val.text())  # a missing number, as the page shows it
+                elif isinstance(val, Num):
                     formula = val.formula
                     if formula and all(name in known for name in K._names_in(formula)):
                         cell = sheet.cell(i_row, i_col, f"={formula}")
                     else:
                         cell = sheet.cell(i_row, i_col, val.value)
-                    cell.number_format = _fmt(val.decimals)
+                    # A number the page shows with plain() drops its trailing zeros: the cell shows the decimals its
+                    # text shows, with the page's thousands separator ("1,000", "2.5").
+                    cell.number_format = _fmt(_places(val.text()) if val.trim else val.decimals)
                 else:
                     cell = typed(sheet, i_row, i_col, val)
                 cell.font = body

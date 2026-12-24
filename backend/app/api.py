@@ -611,6 +611,10 @@ def build_router(store: Store) -> APIRouter:
                 view["name"] = row.name or NAMELESS
             else:
                 view = words.localize(view, lang)
+                # A product type reads by its name in the settings in use, as the page's Run and Saved screens read
+                # it, so a type renamed after the run reads the same on the screen and in its reports.
+                current = with_seed(copy.deepcopy(store.current_settings(s).settings))
+                view["product_types"] = current["product_types"]["value"]
             body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
             return Response(body, media_type=media, headers={
                 "content-disposition": disposition(row.id, view["name"], ext, lang)})

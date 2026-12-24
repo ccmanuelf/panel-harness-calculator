@@ -205,7 +205,7 @@ def test_a_configurator_edits_the_method_tables(server):
     assert line["minutes_per_occurrence"] == 2.0
     status, pdf = call(server, "GET", f"/api/results/{view['id']}/export/pdf")  # a whole table taller than a page
     text = _export_text("pdf", pdf)  # the change is listed by its path, not as the whole table twice
-    assert status == 200 and "buzz_test › minutes" in text and pdf.count(b"/Type /Page\n") < 40
+    assert status == 200 and "Buzz test › Minutes" in text and pdf.count(b"/Type /Page\n") < 40
     status, csv_body = call(server, "GET", f"/api/results/{view['id']}/export/csv")
     assert status == 200 and "Hold bundles to board" in csv_body.decode()
     step["minutes"] = [2.0]
@@ -369,7 +369,7 @@ def test_configurators_see_costs_but_the_hand_off_file_never_does(server):
         status, view = call(server, "GET", "/api/results/1", token=TOKENS[role])
         assert view["result"]["total_cost"] > 0
         status, body = call(server, "GET", "/api/results/1/export/csv", token=TOKENS[role])
-        assert "Cost per unit" in body.decode()
+        assert "Rate per hour" in body.decode() and "Price per unit" in body.decode()
         status, handoff = call(server, "GET", "/api/results/1/export/json", token=TOKENS[role])
         assert not {k for k in keys(handoff) if any(w in k for w in COST_WORDS)}
         assert handoff["conventions_version"] == "1.3" and handoff["calculator"] == "panel-harness-calculator"

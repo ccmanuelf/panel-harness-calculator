@@ -162,6 +162,19 @@ His check on his own database found four gaps that a fresh database hides or the
    take a whole row, and every select's words wrap where they need more than a line, in both languages, with no
    wording changed. The desktop layout is unchanged.
 
+## Settled Dec 24 (the owner's last recheck on his Mac: "Fix all three", Dec 24)
+
+1. The exports say exactly what the screen says. The CSV, XLSX and PDF print every value, name and label the page's
+   result shows in the page's words, in both languages: a method no one set reads "not set" ("sin fijar"), not
+   blank; a product type reads by its name in the settings in use, so a type renamed after the run reads the same
+   on the screen and in its reports; the English list of settings that differ reads a key as plain words; the list
+   of defaults, the full tables, the methods, the curve, the rules and the ignored rows read as on the page; the
+   capacity answer and each area's line read as the answer card and the area tiles ("Unidades por semana, en el área
+   que limita", "… para 37 unidades por semana."). A workbook table number shows the page's thousands separator and
+   decimals ("1,250", "2.5"). A metric export prints a wire's price per meter and the route length in meters, as the
+   metric screen does; a US export keeps the foot. The figures, the CSV's full precision, the workbook's values and
+   the hand-off file are unchanged.
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under
