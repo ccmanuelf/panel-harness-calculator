@@ -220,3 +220,8 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     browser in both languages. The guide's example boxes already kept each number with its unit at 360 and 1280 px;
     a browser check now holds that. Each fix with a test shown failing on `main` first. Display only; no figure
     changes.
+  - Review of the pull request (Dec 24): the guide's "Expect minutes per unit: 8460.6", in both languages, was the
+    one guide number of 1,000 or more with no thousands separator, where the screen, the PDF and the workbook print
+    "8,460.6". This is a guide text change, separator only: both lines now read "8,460.6", the example's parser reads
+    the grouped value, and a test holds every guide number of 1,000 or more to its separator (years excepted), shown
+    failing on the branch first. The math numbers test now also runs metric and without costs. No figure changes.

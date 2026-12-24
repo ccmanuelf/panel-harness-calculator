@@ -270,6 +270,6 @@ Method: formboard
 Demand: 2
 Plan year: 2027
 People per area: 1
-Expect minutes per unit: 8460.6
+Expect minutes per unit: 8,460.6
 Expect formboard area people needed: 4.3
 ```
