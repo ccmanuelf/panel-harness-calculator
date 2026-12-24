@@ -492,5 +492,34 @@ def test_the_percent_columns_read_as_the_page_shows_them(lang: str) -> None:
 
     text = pdf_text(export("pdf", lang=lang, view=view)).splitlines()
     assert f'{words["efficiency"]} %' not in text and words["efficiency"] in text
-    assert "17.00 %" in text and "10 %" in text
+    assert "17.00 %" in text
     assert f'{words["waste"]} %' not in " ".join(text)
+    # Each material row's own Waste cell, not a "10 %" anywhere (the conditions print one). In the appendix's
+    # material table a row reads kind, item, per unit, unit, per week, waste, source, ..., so a row's waste is the
+    # line just before its source cell.
+    table = next(t for t in exports.tables(view, "us", lang, True) if t.sheet == exports.SHEETS[lang]["material"])
+    at = next(i for i, line in enumerate(text) if line == table.title and text[i + 1] == table.columns[0])
+    waste_cells = []
+    for row in table.rows:
+        at = next(j for j in range(at + 1, len(text)) if text[j] == exports._text(row[6]))
+        waste_cells.append(text[at - 1])
+    assert waste_cells == [f'{exports._g(m.get("waste_percent", 0))} %' for m in view["result"]["material"]]
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize("costs", [True, False])
+def test_the_pdf_material_table_breaks_no_word(lang: str, costs: bool) -> None:
+    """The PDF's material table wraps a cell only between words: its headers ("Desperdicio", "Unidad"), its kinds
+    ("Consumable") and its numbers ("2,103,062.50") read whole on one line, not "Desper" / "dicio", "Unida" / "d",
+    "Consumabl" / "e" or "2,103,062.5" / "0"."""
+    view = _big_view()
+    text = pdf_text(export("pdf", lang=lang, costs=costs, view=view)).splitlines()
+    tables = exports.tables(view, "us", lang, costs)
+    n = next(k for k, t in enumerate(tables) if t.sheet == exports.SHEETS[lang]["material"])
+    table, after = tables[n], tables[n + 1]
+    start = next(i for i, line in enumerate(text) if line == table.title and text[i + 1] == table.columns[0])
+    end = next(i for i in range(start + 1, len(text)) if text[i] == after.title)
+    shown = {word for line in text[start + 1:end] for word in line.split()}
+    cells = list(table.columns) + [exports._text(c) for row in table.rows for c in row]
+    broken = [word for cell in cells for word in cell.split() if word not in shown]
+    assert broken == []
