@@ -270,6 +270,6 @@ Método: formboard
 Demanda: 2
 Año del plan: 2027
 Personas por área: 1
-Esperado minutos por unidad: 8460.6
+Esperado minutos por unidad: 8,460.6
 Esperado personas necesarias en el área de formboard: 4.3
 ```

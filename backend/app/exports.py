@@ -1211,7 +1211,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         if step["key"] not in by_key:
             continue
         res = step["result"]
-        shown = f"{mathview.show_number(res.value, res.decimals)} {res.unit}".strip()
+        shown = f"{mathview.display_number(res.value, res.decimals)} {res.unit}".strip()
         by_key[step["key"]].math.append(K.MathStep(step["title"], shown, [f.parts(lang) for f in step["formulas"]]))
 
     at = local_time(view["created_at"], tz)

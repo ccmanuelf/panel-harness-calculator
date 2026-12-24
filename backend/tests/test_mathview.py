@@ -98,7 +98,8 @@ def test_every_numbers_line_checks_by_hand_to_the_last_digit(method, legacy, cur
     checked = 0
     for step in b.steps:
         for f in step["formulas"]:
-            line = mathview.as_text(f.parts("en")["values"])
+            # The line writes the page's thousands separator ("1,500"); the calculator takes the plain digits.
+            line = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", mathview.as_text(f.parts("en")["values"]))
             body, _, shown = line[2:].rpartition(" = ")
             body = body.replace("×", "*").replace("÷", "/").replace("−", "-")
             body = re.sub(r"round up to a tenth of \(", "_tenth(", body)

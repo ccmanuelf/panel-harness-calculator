@@ -523,3 +523,66 @@ def test_the_pdf_material_table_breaks_no_word(lang: str, costs: bool) -> None:
     cells = list(table.columns) + [exports._text(c) for row in table.rows for c in row]
     broken = [word for cell in cells for word in cell.split() if word not in shown]
     assert broken == []
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize("units", ["us", "metric"])
+@pytest.mark.parametrize("costs", [True, False])
+def test_no_pdf_table_breaks_a_word(lang: str, units: str, costs: bool) -> None:
+    """Every table of the PDF's appendix, the work lines (labor) included, wraps a cell only between words: a number
+    ("1,603.1575", "11,144.365808") and a heading word ("Personas", "Conteo", "person-week") read whole on one
+    line, never "1,603.15" / "75" or "Perso" / "nas"."""
+    view = _big_view()
+    shown_view = view if costs else strip_costs(copy.deepcopy(view))
+    text = pdf_text(export("pdf", lang=lang, units=units, costs=costs, view=view)).splitlines()
+    found = exports.tables(shown_view, units, lang, costs)
+    at = text.index(exports.WORDS[lang]["appendix"])
+    starts = []
+    for table in found:
+        at = text.index(table.title, at + 1)
+        starts.append(at)
+    broken = {}
+    for n, table in enumerate(found):
+        end = starts[n + 1] if n + 1 < len(found) else len(text)
+        shown = {word for line in text[starts[n] + 1:end] for word in line.split()}
+        cells = list(table.columns) + [exports._text(c) for row in table.rows for c in row]
+        words = sorted({word for cell in cells for word in cell.split() if word not in shown})
+        if words:
+            broken[table.title] = words
+    assert broken == {}
+
+
+BARE_THOUSAND = re.compile(r"(?<![\d.,])\d{4,}(?![\d-])")
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize("units", ["us", "metric"])
+@pytest.mark.parametrize("costs", [True, False])
+def test_the_math_numbers_lines_print_the_thousands_as_the_screen_does(lang: str, units: str, costs: bool) -> None:
+    """The math's numbers lines ("= ((1,500) × (46)) = 69,000") and each step's result ("= 1,164.95 min") print every
+    number of 1,000 or more with the page's thousands separator, on the screen (the math the page receives), in the
+    PDF and in the workbook's Numbers column, each workbook line word for word the screen's. The values do not change:
+    the workbook's live formulas keep their plain constants. US and metric, with and without costs."""
+    view = _big_view()
+    shown_view = view if costs else strip_costs(copy.deepcopy(view))
+    screen = mathview.steps(shown_view["result"], lang, units, costs)
+    lines = {f["code"]: mathview.as_text(f["values"]) for s in screen for f in s["formulas"]}
+    shown = [s["result"] for s in screen] + list(lines.values())
+    assert [t for t in shown if BARE_THOUSAND.search(t)] == []
+    assert "1,500" in " ".join(lines.values()) and "1,164.95 min" in [s["result"] for s in screen]
+
+    year = str(view["result"]["plan_year"])
+    text = pdf_text(export("pdf", lang=lang, units=units, costs=costs, view=view)).splitlines()
+    assert [line for line in text if any(m != year for m in BARE_THOUSAND.findall(line))] == []
+    drawn = {word for line in text for word in line.split()}
+    numbers = {n for t in shown for n in re.findall(r"\d[\d,.]*\d|\d", t)}
+    assert sorted(numbers - drawn) == []
+
+    book = load_workbook(io.BytesIO(export("xlsx", lang=lang, units=units, costs=costs, view=view)))
+    written = {}
+    for ws in book.worksheets:
+        for row in ws.iter_rows(min_col=3, max_col=7):
+            code, numbers_cell = row[0].value, row[4].value
+            if code in lines and isinstance(numbers_cell, str):
+                written[code] = numbers_cell
+    assert written == lines

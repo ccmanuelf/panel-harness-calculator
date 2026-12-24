@@ -70,7 +70,7 @@ def parse(block: str, lang: str) -> tuple[dict, list[tuple[str, str]]]:
             raise ValueError(f"unknown line {line!r}")
         key = KEYS[lang][head]
         if key == "expect":
-            expects.append((EXPECT[lang][label[len(head):].strip()], value.split()[0]))
+            expects.append((EXPECT[lang][label[len(head):].strip()], value.split()[0].replace(",", "")))
         elif key in ("list", "method", "crew"):
             run[key] = VALUES[lang][value]
         else:
@@ -165,3 +165,15 @@ def test_an_altered_crew_example_fails() -> None:
     block = next(b for b in blocks(GUIDES["en"].read_text()) if "Crew:" in b).replace("133.3091", "133.4091")
     with pytest.raises(AssertionError):
         check(block, "en")
+
+
+BARE_THOUSAND = re.compile(r"(?<![\d.,])\d{4,}(?![\d,])")
+YEAR = re.compile(r"20\d\d")
+
+
+def test_no_guide_number_of_a_thousand_or_more_lacks_its_separator() -> None:
+    """The guide writes every number of 1,000 or more with the thousands separator ("8,460.6"), as the screen, the
+    PDF and the workbook print it; a year ("2027") is the one number written bare."""
+    for lang, path in GUIDES.items():
+        bare = [n for n in BARE_THOUSAND.findall(path.read_text()) if not YEAR.fullmatch(n)]
+        assert bare == [], lang
