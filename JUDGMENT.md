@@ -13,10 +13,18 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` �
     and the app named a screen that does not exist.
   - Caught by: the owner, passing on a reader's note; then the first-pass review and this inventory of every screen.
   - Decision: the owner's ask, that the guide "properly reflect each and every portion of the app", and "triple-check".
-    Every item is in both guides by its on-screen words (the coverage table lists all 167); a test reads the tabs from
-    `App.vue`, gives each a heading and holds 100 on-screen names to both guides, shown failing on `main`'s guide; the
-    app text says "Calculate screen", with settings and notes saved earlier read in today's words, each with a test.
-    No figure changed.
+    Every item is in both guides by its on-screen words (the coverage table lists all 182: the first inventory's 167
+    and 15 the separate review found); a test reads the tabs from `App.vue`, gives each a heading and holds 100
+    on-screen names to both guides, the 16 that only a PowerUser or Admin sees to the guide's PowerUser part alone,
+    each shown failing on a broken guide; the app text says "Calculate screen", with settings and notes saved earlier
+    read in today's words, each with a test. No figure changed.
+  - Then the separate review of this pull request found the guide still wrong in two places, This week's short figure
+    given as (units a week at the limit) − (demand) and the ramp-up said to climb in the limiting area alone (the
+    engine ramps every area but Engineering), seven items said only in part ("every other field" shows a default,
+    the first Admin asked for on every switch to team mode, rows of a quantity "0", among them) and 15 not in the
+    first inventory. Settled by the agent under the owner's ask: each fixed in both guides against the code, every
+    named value in a formula bracketed, long sections split so each stays under the word limit, the worked examples
+    word for word as before. To reverse a part, revert its paragraph in `en.md` and `es.md`.
 
 - **2026-12-24 — The reports' capacity words, number formats and two metric cells** (pull request
   `claude/last-recheck-fixes`)

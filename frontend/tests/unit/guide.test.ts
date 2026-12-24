@@ -66,7 +66,10 @@ const SHOWN = [
   'settings.estimate', 'settings.versions', 'signIn.title', 'signIn.username', 'signIn.password', 'accounts.toTeam',
   'accounts.toSolo', 'accounts.active', 'accounts.inactive', 'accounts.deactivate', 'accounts.activate',
   'accounts.setPassword', 'accounts.add',
-  // the PowerUser and Admin part
+]
+// What only a PowerUser or Admin sees (the setting editor, the method pick, the one-run changes and the costs) is named
+// in the guide's PowerUser part, which no one else is shown (splitGuide), and nowhere before it.
+const POWER_ONLY = [
   'settings.edit', 'settings.value', 'settings.note', 'settings.changeNote', 'settings.save', 'settings.cancel',
   'run.methods.formboard', 'run.methods.point_to_point', 'run.oneRun.title', 'run.oneRun.add', 'run.oneRun.setting',
   'run.oneRun.value', 'result.col.cost', 'result.col.rate', 'result.col.price', 'side.cost',
@@ -95,6 +98,14 @@ describe('the User Guide covers every part of the app', () => {
       const named = bold(GUIDES[lang])
       const missing = [...tabs.map(tab => `tabs.${tab}`), ...SHOWN].filter(path => !named.has(at(LOCALES[lang], path)))
       expect(missing).toEqual([])
+    })
+
+    it(`names what only a PowerUser or Admin sees in the PowerUser part alone, in ${lang}`, () => {
+      const { everyone, powerUser } = splitGuide(GUIDES[lang])
+      const inPart = bold(powerUser)
+      const before = bold(everyone)
+      expect(POWER_ONLY.filter(path => !inPart.has(at(LOCALES[lang], path)))).toEqual([])
+      expect(POWER_ONLY.filter(path => before.has(at(LOCALES[lang], path)))).toEqual([])
     })
   }
 })
