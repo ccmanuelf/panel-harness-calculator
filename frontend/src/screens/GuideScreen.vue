@@ -45,4 +45,7 @@ const blocks = computed(() => {
 .gsec { font: 700 19px/1.3 var(--font-display); margin-top: 14px; }
 .code { background: var(--secondary); border-radius: 4px; padding: 0 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ex { overflow-x: auto; border: 1px solid var(--border); background: var(--card); border-radius: 10px; padding: 12px; font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+/* On a phone a worked example wraps at the box's edge, so its whole text and its expected answer read without a
+   sideways swipe; a long word breaks only where a line has no space left. The text itself is the guide's, unchanged. */
+@container (max-width: 700px) { .ex { white-space: pre-wrap; overflow-wrap: anywhere; } }
 </style>
