@@ -42,13 +42,15 @@ describe('setting words', () => {
 
   it('reads the method pick\'s note, saved in either language, in the page\'s', () => {
     const saved = methodPickSaved('Standard panel', 'formboard')
-    expect(saved).toBe('Method for Standard panel: Formboard harness, picked on the Run screen')
+    expect(saved).toBe('Method for Standard panel: Formboard harness, picked on the Calculate screen')
     i18n.global.locale.value = 'es'
-    expect(methodPickSaved('Standard panel', 'point_to_point')).toBe('Method for Standard panel: Point-to-point wiring, picked on the Run screen')
+    expect(methodPickSaved('Standard panel', 'point_to_point')).toBe('Method for Standard panel: Point-to-point wiring, picked on the Calculate screen')
     expect(versionNote(saved)).toBe('Método para Tablero estándar: Arnés en formboard, elegido en la pantalla Calcular')
     expect(versionNote('Method for Our panel: Formboard harness, picked on the Run screen')).toBe('Método para Our panel: Arnés en formboard, elegido en la pantalla Calcular')
     i18n.global.locale.value = 'en'
-    expect(versionNote('Método para Tablero estándar: Cableado punto a punto, elegido en la pantalla Calcular')).toBe('Method for Standard panel: Point-to-point wiring, picked on the Run screen')
+    expect(versionNote('Método para Tablero estándar: Cableado punto a punto, elegido en la pantalla Calcular')).toBe('Method for Standard panel: Point-to-point wiring, picked on the Calculate screen')
+    // A note saved before Dec 24 names "the Run screen" and reads in today's words.
+    expect(versionNote('Method for Our panel: Formboard harness, picked on the Run screen')).toBe('Method for Our panel: Formboard harness, picked on the Calculate screen')
     expect(versionNote('Method for the record, picked on the Run screen')).toBe('Method for the record, picked on the Run screen')
     expect(versionNote('Our own note')).toBe('Our own note')
   })

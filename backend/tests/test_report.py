@@ -210,7 +210,7 @@ def test_the_inputs_sheet_marks_the_defaults_as_defaults() -> None:
     inputs = book["Inputs"]
     source = {inputs.cell(r, 3).value: inputs.cell(r, 6).value for r in range(5, inputs.max_row + 1)}
     assert source["people_a3"] == "Left blank: Defaults for a run"  # the Panel area took the default
-    assert source["people_a1"] == "Typed on the Run screen" and source["demand"] == "Typed on the Run screen"
+    assert source["people_a1"] == "Typed on the Calculate screen" and source["demand"] == "Typed on the Calculate screen"
 
 
 def test_the_pdf_math_breaks_lines_only_at_spaces(monkeypatch) -> None:

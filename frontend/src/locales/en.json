@@ -93,7 +93,7 @@
     "problems": "The answer stopped. Fix these:",
     "pickMethod": "Pick the method for {product}. Your pick is saved as a new settings version.",
     "askForMethod": "Ask a PowerUser or Admin to set it.",
-    "methodNote": "Method for {product}: {method}, picked on the Run screen",
+    "methodNote": "Method for {product}: {method}, picked on the Calculate screen",
     "save": "Save",
     "savedButton": "Saved",
     "saved": "Saved as result {id}.",
@@ -507,8 +507,8 @@
       },
       "run_defaults": {
         "name": "Defaults for a run",
-        "unit": "used when the Run screen leaves a field blank",
-        "note": "A blank field on the Run screen takes these: one unit a week, one person per area, the first product type, the first labeling and cutting methods, a learning crew and one unit in the job. The result lists every value that came from here."
+        "unit": "used when the Calculate screen leaves a field blank",
+        "note": "A blank field on the Calculate screen takes these: one unit a week, one person per area, the first product type, the first labeling and cutting methods, a learning crew and one unit in the job. The result lists every value that came from here."
       },
       "legacy": {
         "name": "Legacy switch",

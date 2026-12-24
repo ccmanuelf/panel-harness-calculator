@@ -33,7 +33,8 @@ def get(server, path):
 
 
 def test_an_older_store_reads_as_today_without_a_change_nobody_made(server, database):
-    assert RETIRED_WORDS["run_defaults"]["note"] == [DEC_20["note"]]
+    assert DEC_20["note"] in RETIRED_WORDS["run_defaults"]["note"]
+    assert DEC_20["unit"] in RETIRED_WORDS["run_defaults"]["unit"]
     old = seed_settings()
     old["run_defaults"] = json.loads(json.dumps(DEC_20))
     del old["experienced_crew_percent"], old["experienced_crew_steps"]
@@ -45,8 +46,23 @@ def test_an_older_store_reads_as_today_without_a_change_nobody_made(server, data
     assert status == 200
     today = seed_settings()["run_defaults"]
     assert answer["settings"]["run_defaults"]["note"] == today["note"]
+    assert answer["settings"]["run_defaults"]["unit"] == today["unit"]
     assert answer["settings"]["run_defaults"]["value"] == today["value"]
     assert answer["differs_from_default"] == []
+
+
+def test_a_store_from_before_the_calculate_tab_wording_reads_in_todays_words():
+    """The Dec 23 seed named the planner "the Run screen"; its tab is "Calculate", and a store saved then reads so."""
+    from app.api import with_seed
+    old = seed_settings()
+    old["run_defaults"]["unit"] = "used when the Run screen leaves a field blank"
+    old["run_defaults"]["note"] = ("A blank field on the Run screen takes these: one unit a week, one person per area, "
+                                   "the first product type, the first labeling and cutting methods, a learning crew "
+                                   "and one unit in the job. The result lists every value that came from here.")
+    today = seed_settings()["run_defaults"]
+    read = with_seed(old)["run_defaults"]
+    assert (read["unit"], read["note"]) == (today["unit"], today["note"])
+    assert "Calculate screen" in today["unit"] and "Calculate screen" in today["note"]
 
 
 def test_a_note_someone_wrote_stays_as_written():

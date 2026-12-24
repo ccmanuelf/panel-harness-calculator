@@ -35,12 +35,14 @@ export function settingNoteShown(key: string, s: Written): string[] {
   return [written, shippedEs[key]?.note ?? written]
 }
 
-// The note the Run screen's method pick saves, in either language as earlier versions wrote it ("Method for Standard
-// panel: Formboard harness, picked on the Run screen"); since Dec 23 it is saved in English and read in the page's.
+// The note the Calculate screen's method pick saves, in either language as earlier versions wrote it ("Method for
+// Standard panel: Formboard harness, picked on the Calculate screen"); since Dec 23 it is saved in English and read in
+// the page's. Notes saved before Dec 24 name the screen "the Run screen", and read in today's words too.
 const METHODS = ['formboard', 'point_to_point'] as const
+const OLD_METHOD_NOTE = 'Method for {product}: {method}, picked on the Run screen'
 const pattern = (template: string) => new RegExp(`^${template.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
   .replace('{product}', '(.+)').replace('{method}', '(.+)')}$`)
-const methodNotes = [pattern(en.run.methodNote), pattern(es.run.methodNote)]
+const methodNotes = [pattern(en.run.methodNote), pattern(es.run.methodNote), pattern(OLD_METHOD_NOTE)]
 
 function methodPickNote(note: string): string | null {
   for (const read of methodNotes) {
