@@ -177,3 +177,26 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
   - Decision: "Yes, send the fixes". The phone sizes are settled by the agent, with a 360 px browser test of every tab
     in both languages; the shipped names read in Spanish and a name or unit that is not word for word a shipped one
     stays as typed, with tests.
+
+- **2026-12-24 â€” Fixed the guide's example boxes, the workbook's thousands and the percent columns** (pull request
+  `claude/final-four`)
+  - Produced: guide example boxes that kept each line whole and scrolled sideways, so 5 of 8 in English and 7 of 8
+    in Spanish cut their lines at 360 px; a workbook whose conditions ("1250 units a week", "1500"), Inputs sheet
+    (1250, 2383.8, 3983) and math counts printed General's figures where the screen and the PDF print "1,250"; and
+    reports that titled the ramp-up's and the material's percent columns "Efficiency %" and "Waste %" where the page
+    titles them "Efficiency" and "Waste" and puts "%" beside each number.
+  - Wrong: a phone reader cannot see the expected answer without a sideways swipe; the exports do not say what the
+    screen says (settled Dec 24, AC25).
+  - Caught by: the owner's final recheck on his Mac.
+  - Decision: "Fix all four". Settled by the agent: the boxes wrap at their edge on a phone (at 1280 px every line already fits), with a browser check
+    of every box at 360 and 1280 px in both languages; every number cell takes the page's separator and decimals, a
+    figure alone stays a number and a figure in a sentence goes through FIXED; the percent columns take the page's
+    titles and the "%" moves beside each number (in the workbook, into the cell's format, so the cell stays a number;
+    in the CSV, after the full-precision figure). Each with a test shown failing on `main` first. No figure changes.
+  - Review of the pull request (Dec 24): the PDF check of the Waste column matched "10 %" anywhere, which the
+    conditions already print on `main`; it now reads each material row's own Waste cell, shown failing on `main`'s
+    exports. The Spanish PDF material table, already so on `main`, broke "Desperdicio" and "Unidad" mid-word, and the
+    English one "Consumable" and "2,103,062.50": the item column, whose names wrap between words, gives the kind,
+    unit, per week and waste columns the width to hold each whole, with a test of every word in both languages. The
+    workbook's decimals are fixed when the file is made, an accepted behaviour (D36). SETTLED.md records the three.
+    Display only; no figure changes.

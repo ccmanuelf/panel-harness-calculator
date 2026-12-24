@@ -3,7 +3,7 @@
 The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
 finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
 exact words. No private values live here. Follows the calculator conventions note v1.3 (docs/CONVENTIONS.md). Updated
-Dec 23, 2026.
+Dec 24, 2026.
 
 ## Method and values
 
@@ -171,9 +171,20 @@ His check on his own database found four gaps that a fresh database hides or the
    of defaults, the full tables, the methods, the curve, the rules and the ignored rows read as on the page; the
    capacity answer and each area's line read as the answer card and the area tiles ("Unidades por semana, en el área
    que limita", "… para 37 unidades por semana."). A workbook table number shows the page's thousands separator and
-   decimals ("1,250", "2.5"). A metric export prints a wire's price per meter and the route length in meters, as the
-   metric screen does; a US export keeps the foot. The figures, the CSV's full precision, the workbook's values and
-   the hand-off file are unchanged.
+   decimals ("1,250", "2.5"); since "Fix all four" every workbook number cell does (below). A metric export prints a
+   wire's price per meter and the route length in meters, as the metric screen does; a US export keeps the foot. The
+   figures, the CSV's full precision, the workbook's values and the hand-off file are unchanged.
+
+## Settled Dec 24 ("Fix all four", the owner's final recheck on his Mac)
+
+1. On a phone the Guide's worked-example boxes wrap at their edge, so each reads whole with its expected answer at
+   360 px, in both languages; the examples' text is unchanged and the desktop is unchanged.
+2. Every workbook number cell carries the page's thousands separator and decimals ("1,250"): the conditions, the
+   Inputs sheet and the math's counts as well as the tables. The decimals are fixed when the file is made (D36).
+3. The ramp-up's and the material's percent columns are titled "Efficiency" and "Waste" ("Eficiencia",
+   "Desperdicio") and put "%" beside each number, as the page does: in the CSV after the full-precision figure
+   ("17 %"), in the XLSX as a number with `" %"` in its format, and in the PDF. In the PDF material table every word
+   reads whole on one line ("Desperdicio", "Unidad"). No figure changes.
 
 ## Open, not faults yet
 
