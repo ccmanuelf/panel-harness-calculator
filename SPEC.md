@@ -401,7 +401,11 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   (AC25). The CSV's text cells embed no figure the screen shows otherwise, so it is unchanged there. The ramp-up's
   and the material's percent columns take the page's titles ("Efficiency", "Waste"; "Eficiencia", "Desperdicio") and
   put "%" beside each number as the page does, in the CSV, the workbook (the cell a number, `"%"` in its format) and
-  the PDF. The hand-off file is unchanged. No figure changes.
+  the PDF. The workbook's decimals are fixed when the file is made: an hours cell shows the page's decimals in its
+  format, and a later edit to an Inputs cell recalculates the figure but keeps that format, a known and accepted
+  behaviour. The PDF's material table gives the kind, unit, per week and waste columns the width to hold each word
+  whole ("Desperdicio", "Unidad", "Consumable", "2,103,062.50"), from the item column, whose names wrap between words.
+  The hand-off file is unchanged. No figure changes.
 
 ## Open questions
 

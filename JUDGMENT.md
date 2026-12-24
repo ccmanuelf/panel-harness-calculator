@@ -193,3 +193,10 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     figure alone stays a number and a figure in a sentence goes through FIXED; the percent columns take the page's
     titles and the "%" moves beside each number (in the workbook, into the cell's format, so the cell stays a number;
     in the CSV, after the full-precision figure). Each with a test shown failing on `main` first. No figure changes.
+  - Review of the pull request (Dec 24): the PDF check of the Waste column matched "10 %" anywhere, which the
+    conditions already print on `main`; it now reads each material row's own Waste cell, shown failing on `main`'s
+    exports. The Spanish PDF material table, already so on `main`, broke "Desperdicio" and "Unidad" mid-word, and the
+    English one "Consumable" and "2,103,062.50": the item column, whose names wrap between words, gives the kind,
+    unit, per week and waste columns the width to hold each whole, with a test of every word in both languages. The
+    workbook's decimals are fixed when the file is made, an accepted behaviour (D36). SETTLED.md records the three.
+    Display only; no figure changes.

@@ -699,7 +699,10 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     out.append(Table(title["material"], [col["kind"], col["item"], col["perUnit"], col["unit"], col["perWeek"],
                                          col["waste"], col["source"]]
                      + ([col["price"], col["cost"]] if costs else []),
-                     mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else []), sheet["material"]))
+                     # The item takes the narrowest share (its names wrap between words), so the kind, unit, per week
+                     # and waste columns hold their longest word whole ("Consumable", "Unidad", "2,103,062.50",
+                     # "Desperdicio") on one line of the PDF.
+                     mat_rows, [18, 29, 16, 12, 18, 17, 16] + ([14, 14] if costs else []), sheet["material"]))
 
     def count_row(key: str, d: dict) -> list[Any]:
         if key == "cable_ft" and units == "metric":
