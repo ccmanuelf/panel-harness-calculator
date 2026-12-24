@@ -102,7 +102,7 @@ async function phoneProblems(page: Page) {
     // A select shows its whole chosen option. One drawn as it is: the same select sized to that text alone (width
     // auto, as the browser lays out its text, padding and arrow) is no wider than the select drawn. One drawn
     // transparent over its own box: the box's text (data-select-text) is that option's, word for word, shown whole,
-    // and the select covers the box, so a tap anywhere on it opens the list.
+    // and the select covers the box and is on top of it, so a tap anywhere on it opens the list.
     const chopped = all.filter(el => el.matches('select'))
       .filter((el) => {
         const select = el as HTMLSelectElement
@@ -111,9 +111,15 @@ async function phoneProblems(page: Page) {
           const shown = select.parentElement?.querySelector<HTMLElement>('[data-select-text]')
           if (!shown || !shown.getClientRects().length || shown.textContent!.trim() !== text)
             return true
+          // In view, so the point under the box's centre is on the page; the select must be what a tap there hits.
+          const [x, y] = [window.scrollX, window.scrollY]
+          shown.parentElement!.scrollIntoView({ block: 'center', inline: 'center' })
           const box = shown.parentElement!.getBoundingClientRect()
           const over = select.getBoundingClientRect()
-          return shown.scrollWidth > shown.clientWidth + 0.5 || shown.scrollHeight > shown.clientHeight + 0.5
+          const hit = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2)
+          window.scrollTo(x, y)
+          return hit !== select
+            || shown.scrollWidth > shown.clientWidth + 0.5 || shown.scrollHeight > shown.clientHeight + 0.5
             || over.top > box.top + 0.5 || over.bottom < box.bottom - 0.5 || over.left > box.left + 0.5
             || over.right < box.right - 0.5
         }

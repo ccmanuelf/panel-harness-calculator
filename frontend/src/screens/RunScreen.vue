@@ -656,7 +656,7 @@ function dropFile() {
   .wsel-shown > span { min-width: 0; overflow-wrap: anywhere; }
   .f .wsel select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
   .wsel:hover .wsel-shown { border-color: var(--subtle-foreground); }
-  .wsel:focus-within .wsel-shown { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
+  .wsel select:focus-visible + .wsel-shown { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
   .orow { grid-template-columns: minmax(0, 1fr) auto; }
   .orow > .f:nth-child(2) { grid-column: 1; }
   .gbar { gap: 8px; padding-block: 8px 0; }

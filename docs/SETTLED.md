@@ -153,11 +153,14 @@ His check on his own database found four gaps that a fresh database hides or the
 
 ## Settled Dec 24 (the owner's recheck on his Mac: "Fix all five", Dec 23)
 
-1. The reports' list of settings that differ names a shipped catalog name or unit in Spanish in the Spanish CSV, XLSX
-   and PDF, as the page's list does: a renamed "Tape" reads "Cinta" → the typed name. A name or unit that is not word
-   for word a shipped one stays as typed; the English reports and the hand-off file are unchanged.
-2. At 360 px a select shows its whole chosen option: on the planner each takes a whole row and its words wrap where
-   they need more than a line, in both languages, with no wording changed. The desktop layout is unchanged.
+1. The Spanish reports' list of settings that differ prints each value in the words the page's list prints, capitals
+   included: a renamed "Tape" reads "Cinta" → the typed name, and a shipped unit, style, kind, source or step id reads
+   as on the page ("Rollo", "Perno", "Porcentaje", "Tabla", "Huacal"). A catalog name that is not word for word a
+   shipped one stays as typed; the English reports and the hand-off file are unchanged. A test file the page writes
+   and the server's test reads keeps the two rules equal.
+2. At 360 px a select shows its whole chosen option: on the planner the product, labeling, cutting and crew selects
+   take a whole row, and every select's words wrap where they need more than a line, in both languages, with no
+   wording changed. The desktop layout is unchanged.
 
 ## Open, not faults yet
 

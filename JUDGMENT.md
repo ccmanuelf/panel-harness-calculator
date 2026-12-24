@@ -11,9 +11,13 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
   - Wrong: the reports did not name what the page names, a typed name read as a name its configurator did not type,
     and a cut choice hides which default the run takes.
   - Caught by: the owner's recheck on his Mac.
-  - Decision: "Fix all five" (two of them here). The reports' list follows the page's rule, with a test through the
-    server that fails on `main`; each select on the planner takes a whole row on a phone and its words wrap, with the
-    360 px browser test now holding every select to its whole chosen option, shown failing on `main`.
+  - Decision: "Fix all five" (two of them here). The reports' list prints the page's words, with a test through the
+    server that fails on `main`; the separate review then found the first fix covered only catalog names and units
+    ("stud", "percent", "table", "crate" still printed in English, "rollo" where the page shows "Rollo"), so the
+    server now copies the page's whole rule and a test file the page's test writes, read by the server's test, keeps
+    the two equal for every seed text and shipped word. On a phone the product, labeling, cutting and crew selects
+    take a whole row and every select's words wrap, with the 360 px browser test now holding every select to its
+    whole chosen option and the select on top of its box, shown failing on `main`.
 
 - **2026-12-23 â€” The sample carries its own method** (pull request `claude/simple-first-screen`)
   - Produced: "This week" and the planner opening on the sample, which took the site's method like any order. On a

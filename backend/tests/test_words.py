@@ -15,6 +15,7 @@ from app.settings_store import seed_settings
 
 APP = Path(__file__).resolve().parents[1] / "app"
 LOCALES = Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales"
+PAGE_WORDS = Path(__file__).resolve().parents[2] / "frontend" / "tests" / "fixtures" / "setting-value-words-es.json"
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
 
 
@@ -379,6 +380,23 @@ def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(s
                                                      "note": ""})[0] == 200
 
 
+def test_the_reports_print_a_changed_value_as_the_page_prints_it():
+    """Every text in the seed file, under the last key of its path, and every shipped word the page's rule knows (the
+    source, curve, method, step, area, product type, stage, count and catalog words), with names someone typed: the
+    Spanish reports' list of settings that differ prints the page's word for each (frontend lib/settingValueWords.ts
+    valueWord). The page's test writes those words into the fixture this test reads, so the two rules stay equal."""
+    from app import exports
+    pairs = json.loads((PAGE_WORDS).read_text(encoding="utf-8"))["pairs"]
+    assert len(pairs) > 2000
+    assert [[f, v, w] for f, v, w in pairs if exports.page_value_word(v, f) != w] == []
+    assert [[f, v] for f, v, w in pairs if exports._word(v, "en", f) != v] == []  # the English reports keep the value
+    for field, value, word in (("style", "stud", "Perno"), ("style", "barrel", "Barril"),
+                               ("kind", "percent", "Porcentaje"), ("source", "table", "Tabla"), ("labeling", "customer_file", "Archivo del cliente"),
+                               ("minutes", "labeling", "Minutos por método de etiquetado"), ("1", "crate", "Huacal"),
+                               ("unit", "roll", "Rollo"), ("item", "Crate", "Crate")):
+        assert [field, value, word] in pairs and exports._word(value, "es", field) == word
+
+
 def _changed_rows(server, result_id: int, lang: str) -> dict[str, list[tuple[str, str, str]]]:
     """The "settings that differ" rows of a saved result's CSV, workbook and PDF in one language, as (path, default,
     used); the PDF as its drawn lines that name the consumables setting's changed entries."""
@@ -403,9 +421,9 @@ def _changed_rows(server, result_id: int, lang: str) -> dict[str, list[tuple[str
 
 def test_a_renamed_shipped_material_reads_in_the_language_in_the_exports_changed_settings(server):
     """A shipped catalog name or unit that a configurator replaced: the Spanish CSV, workbook and PDF list its default
-    in Spanish ("Cinta", "rollo"), as the page's list does (ResultDetails, valueWord), and the typed value as typed,
-    even one that is word for word a step name ("Crate" stays "Crate", not "Huacal"); the English exports keep the
-    English; the hand-off file stays English."""
+    in Spanish ("Cinta", "Rollo"), as the page's list does (ResultDetails, valueWord), and the typed value as the
+    page prints it, even one that is word for word a step name ("Crate" stays "Crate", not "Huacal"; a lowercase word
+    gets its capital, "box" → "Box"); the English exports keep the English; the hand-off file stays English."""
     methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
     assert call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
                                                  "note": ""})[0] == 200
@@ -419,7 +437,7 @@ def test_a_renamed_shipped_material_reads_in_the_language_in_the_exports_changed
         assert status == 201
         spanish = _changed_rows(server, view["id"], "es")
         expected = {("Consumibles por unidad › 1 › Artículo", "Cinta", "Blue tape 2 in"),
-                    ("Consumibles por unidad › 1 › Unidad", "rollo", "box"),
+                    ("Consumibles por unidad › 1 › Unidad", "Rollo", "Box"),
                     ("Consumibles por unidad › 4 › Artículo", "Tarima", "Crate")}
         for kind in ("csv", "xlsx"):
             assert expected <= set(spanish[kind]), kind
