@@ -1,6 +1,7 @@
 """The PDF and XLSX reports: a cover with one line per answer, sections that each stand alone with their own math,
 then the full tables; the XLSX math is live on named cells and lands on the same numbers as the page."""
 import copy
+import csv
 import io
 import re
 import shutil
@@ -374,3 +375,122 @@ def test_the_cost_math_ends_on_the_parts_the_answer_shows() -> None:
     shown = [mathview.show_number(f["value"], 2) for f in last["formulas"][:2]]
     assert last["result"] == cost.answer.value
     assert cost.answer.lines[0] == f"Labor {float(shown[0]):.2f}; material {float(shown[1]):.2f}."
+
+
+# ----- the final recheck (the owner's "Fix all four", Dec 24): thousands and percent columns as the page shows them --
+
+def _big_view() -> dict:
+    """The sample cabinet at 1,250 units a week with 1,500 people in the Formboard area: counts, conditions and inputs
+    past a thousand (1,000 wire ends, 3,983 tie wraps, 2,383.8 ft of route)."""
+    view = saved_view(wire_list=SAMPLE)
+    s = seed_settings()
+    s["method_by_product"]["value"]["standard"] = "formboard"
+    r = calculate(parse_text(SAMPLE.read_text()), s, product_type="standard", demand=1250, plan_year=2027,
+                  labeling="customer_file", cutting="manual",
+                  headcount={"Engineering": 1, "Formboard area": 1500, "Panel area": 1}, estimated_elevations=2)
+    r["defaults_used"] = [{"key": "demand", "value": 1250, "unit": ""}]
+    view["result"] = r
+    return view
+
+
+BARE_NUMBER = re.compile(r"(?:^=|&)\(([A-Za-z_]\w*)\)(?:&|$)")
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_every_number_in_the_workbook_shows_the_pages_thousands_separator(lang: str) -> None:
+    """Every number cell of a thousand or more is formatted with the page's thousands separator ("1,250"), the plan
+    year aside (the page writes it 2027); a cell that holds a bare figure by formula carries a number format, never
+    General; and a sentence never joins a figure in as General would print it ("1250 units a week"): each figure in
+    it goes through FIXED with the page's decimals."""
+    view = _big_view()
+    book = load_workbook(io.BytesIO(export("xlsx", lang=lang, view=view)))
+    year = view["result"]["plan_year"]
+    plain, general, joined = [], [], []
+    for ws in book.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                where = (ws.title, c.coordinate)
+                if c.data_type == "n" and isinstance(c.value, (int, float)) and abs(c.value) >= 1000 \
+                        and c.value != year and "#,##0" not in c.number_format:
+                    plain.append((*where, c.value, c.number_format))
+                if isinstance(c.value, str) and c.value.startswith("=") and c.data_type == "f":
+                    if '"' not in c.value and "FIXED(" not in c.value and c.number_format == "General":
+                        general.append((*where, c.value))
+                    elif BARE_NUMBER.search(c.value) and '"' in c.value:
+                        joined.append((*where, c.value[:80]))
+    assert plain == [] and general == [] and joined == []
+    inputs = book["Entradas" if lang == "es" else "Inputs"]
+    shown = {inputs.cell(r, 3).value: (inputs.cell(r, 4).value, inputs.cell(r, 4).number_format)
+             for r in range(5, inputs.max_row + 1)}
+    assert shown["demand"] == (1250, "#,##0") and shown["people_a2"] == (1500, "#,##0")
+    assert shown["drv_cable_ft"] == (2383.8, "#,##0.0") and shown["drv_ties"] == (3983, "#,##0")
+    # The values stay the numbers themselves; a value under a thousand keeps the decimals it is shown with.
+    assert shown["mpo_l1"] == (0.45, "#,##0.00") and shown["allowance"] == (15, "#,##0")
+
+
+@pytest.mark.skipif(shutil.which("soffice") is None, reason="LibreOffice is not installed here")
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_the_workbooks_conditions_read_the_thousands_as_the_page_does(tmp_path: Path, lang: str) -> None:
+    """Recalculated by a spreadsheet program, the conditions read "1,250 units a week" and "1,500", word for word
+    as the PDF prints them, and every sentence still reads as its typed version."""
+    view = _big_view()
+    source = tmp_path / "result.xlsx"
+    source.write_bytes(export("xlsx", lang=lang, view=view))
+    out = tmp_path / "out"
+    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(source)],
+                   check=True, capture_output=True, timeout=180)
+    done = load_workbook(out / "result.xlsx", data_only=True)
+    layout = exports.pdf_report(view, lang, "us", True)
+    original = load_workbook(source)
+    for section in layout.sections:
+        ws, typed_ws = done[section.title[:31]], original[section.title[:31]]
+        conditions = {ws.cell(r, 2).value: (ws.cell(r, 3).value, typed_ws.cell(r, 3).number_format)
+                      for r in range(7, 7 + len(section.conditions))}
+        for cond in section.conditions:
+            if cond.value == str(view["result"]["plan_year"]):
+                continue  # the page writes the year as 2027
+            value, fmt = conditions[cond.label]
+            if isinstance(value, (int, float)):  # a bare figure, shown by its format
+                places = len(cond.value.split(".")[1]) if "." in cond.value else 0
+                assert fmt == "#,##0" + ("." + "0" * places if places else ""), (section.key, cond.label)
+                assert f"{value:,.{places}f}" == cond.value, (section.key, cond.label)
+            else:
+                assert value == cond.value, (section.key, cond.label)
+    demand = "1,250 unidades por semana" if lang == "es" else "1,250 units a week"
+    assert demand in {c.value for s in layout.sections for c in s.conditions}
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_the_percent_columns_read_as_the_page_shows_them(lang: str) -> None:
+    """The page's ramp-up and material tables title their columns "Efficiency" and "Waste" and put "%" beside each
+    number ("17.00 %", "10 %"); the CSV, the workbook and the PDF do the same. The workbook's cells stay numbers,
+    the "%" in their format; the CSV's cells keep full precision."""
+    import json
+    words = json.loads((Path(__file__).resolve().parents[2] / "frontend" / "src" / "locales" / f"{lang}.json")
+                       .read_text())["result"]["col"]
+    view = _big_view()
+    rows = list(csv.reader(io.StringIO(export("csv", lang=lang, view=view).decode("utf-8-sig"))))
+    ramp_head = next(i for i, row in enumerate(rows) if row[:1] == [words["week"]])
+    material_head = next(i for i, row in enumerate(rows) if words["waste"] in row or f'{words["waste"]} %' in row)
+    assert rows[ramp_head][1] == words["efficiency"]
+    waste_at = rows[material_head].index(words["waste"])
+    ramp = rows[ramp_head + 1:ramp_head + 1 + len(view["result"]["ramp"])]
+    assert [row[1] for row in ramp] == [f'{exports._g(w["efficiency"] * 100)} %' for w in view["result"]["ramp"]]
+    material = rows[material_head + 1:material_head + 1 + len(view["result"]["material"])]
+    assert [row[waste_at] for row in material] == [f'{exports._g(m.get("waste_percent", 0))} %'
+                                                   for m in view["result"]["material"]]
+
+    book = load_workbook(io.BytesIO(export("xlsx", lang=lang, view=view)))
+    sheets = exports.SHEETS[lang]
+    ramp_ws, material_ws = book[sheets["ramp"]], book[sheets["material"]]
+    assert ramp_ws.cell(1, 2).value == words["efficiency"]
+    assert [ramp_ws.cell(r, 2).number_format for r in range(2, ramp_ws.max_row + 1)] == ['#,##0.00" %"'] * len(ramp)
+    waste_col = [c.value for c in material_ws[1]].index(words["waste"]) + 1
+    waste = [material_ws.cell(r, waste_col) for r in range(2, material_ws.max_row + 1)]
+    assert all(isinstance(c.value, (int, float)) and c.number_format.endswith('" %"') for c in waste)
+    assert {c.number_format for c in waste if c.value == 10} == {'#,##0" %"'}
+
+    text = pdf_text(export("pdf", lang=lang, view=view)).splitlines()
+    assert f'{words["efficiency"]} %' not in text and words["efficiency"] in text
+    assert "17.00 %" in text and "10 %" in text
+    assert f'{words["waste"]} %' not in " ".join(text)
