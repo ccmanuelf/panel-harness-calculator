@@ -94,5 +94,36 @@ describe('beside and under the answer', () => {
     ])
     i18n.global.locale.value = 'en'
   })
+
+  it('reads a shipped part or item name in Spanish in what a run changed, and keeps a typed name and a gauge as typed', async () => {
+    // The server names each setting in the page's language; the values inside are the stored ones, in English.
+    const lines = async (lang: string, consumables: string, wireMaster: string) => {
+      const changed = JSON.parse(JSON.stringify(preview))
+      changed.differs_from_default = [
+        { key: 'consumables', name: consumables, unit: '', one_run: false, cost: false,
+          default: [{ item: 'Tape', unit: 'roll' }, { item: 'Carton', unit: 'pc' }],
+          value: [{ item: 'Blue tape 2 in', unit: 'roll of 60 yd' }, { item: 'Carton', unit: 'pc' }] },
+        { key: 'wire_master', name: wireMaster, unit: '', one_run: false, cost: false,
+          default: [{ gauge: '10', part: 'Wire, 10 AWG' }], value: [{ gauge: '10_a', part: 'Wire, 12 AWG' }] },
+      ]
+      i18n.global.locale.value = lang as 'en' | 'es'
+      const host = render(ResultDetails, { view: changed, mathId: 'run-math' })
+      await nextTick()
+      return [...host.querySelectorAll('[data-testid=differences] li')].map(li => li.textContent?.trim())
+    }
+    expect(await lines('es', 'Consumibles', 'Maestro de cables')).toEqual([
+      'Consumibles › 1 › Artículo: Cinta → Blue tape 2 in',
+      'Consumibles › 1 › Unidad: Rollo → roll of 60 yd',
+      'Maestro de cables › 1 › Calibre: 10 → 10_a',
+      'Maestro de cables › 1 › Parte: Cable, 10 AWG → Cable, 12 AWG',
+    ])
+    expect(await lines('en', 'Consumables', 'Wire master')).toEqual([
+      'Consumables › 1 › Item: Tape → Blue tape 2 in',
+      'Consumables › 1 › Unit: Roll → roll of 60 yd',
+      'Wire master › 1 › Gauge: 10 → 10_a',
+      'Wire master › 1 › Part: Wire, 10 AWG → Wire, 12 AWG',
+    ])
+    i18n.global.locale.value = 'en'
+  })
 })
 

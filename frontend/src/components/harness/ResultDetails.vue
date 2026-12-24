@@ -56,8 +56,11 @@ function path(name: string) {
   }
   return [words(first!), ...rest.map(part)].join(' › ')
 }
-// A value in the page's language when it is a shipped key or name (a method, an area, a product type).
-const value = (v: unknown) => (typeof v === 'number' ? plain(v, lang.value, 6) : v === null || v === undefined ? t('settings.notSet') : typeof v === 'string' ? valueWord(v, lang.value) : JSON.stringify(v))
+// A value in the page's language when it is a shipped key or name (a method, an area, a product type). `field` is the
+// last key of a changed entry's path, as the Settings screen passes it, so a shipped part or item name reads in
+// Spanish there too, and a code, gauge, wire range or a name that is not word for word a shipped one stays as typed.
+const value = (v: unknown, field?: string) => (typeof v === 'number' ? plain(v, lang.value, 6) : v === null || v === undefined ? t('settings.notSet') : typeof v === 'string' ? valueWord(v, lang.value, field) : JSON.stringify(v))
+const field = (name: string) => name.split(' › ').pop()
 
 // Every input that took a default, with the value it took, so a default is never mistaken for a typed value.
 const defaults = computed(() => r.value.defaults_used.map((d) => {
@@ -327,7 +330,7 @@ const counts = computed(() => Object.entries(r.value.drivers).map(([key, d]) => 
       </div>
       <ul class="wl">
         <li v-for="(c, i) in changes" :key="i">
-          {{ path(c.name) }}: {{ value(c.before) }} → {{ value(c.after) }}<template v-if="c.sample"> · {{ t('result.sampleOwn') }}</template><template v-else-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
+          {{ path(c.name) }}: {{ value(c.before, field(c.name)) }} → {{ value(c.after, field(c.name)) }}<template v-if="c.sample"> · {{ t('result.sampleOwn') }}</template><template v-else-if="c.oneRun"> · {{ t('result.oneRun') }}</template>
         </li>
       </ul>
     </section>
@@ -366,5 +369,5 @@ td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: 
 tr.limit td { background: var(--secondary); }
 .r { text-align: right; }
 details summary { cursor: pointer; min-height: 32px; }
-@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } }
+@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } details summary { min-height: 44px; } }
 </style>

@@ -374,6 +374,41 @@ STEPS_ES = {
 }
 SIZES = {"medium": ("medium", "mediano"), "small": ("small", "chico"), "long": ("long", "largo")}
 
+# The shipped catalog's generic example names (the seed file's wire master, terminal lookup, tie-wrap parts and
+# consumables) and their units, in Spanish (the page's lib/settingValueWords.ts MATERIALS_ES, which a test holds equal).
+# A name or unit that is not word for word a shipped one stays as typed; part codes and gauges are not translated.
+MATERIALS_ES = {
+    "Wire, 10 AWG": "Cable, 10 AWG",
+    "Wire, 12 AWG": "Cable, 12 AWG",
+    "Wire, 14 AWG": "Cable, 14 AWG",
+    "Wire, 16 AWG": "Cable, 16 AWG",
+    "Wire, 18 AWG": "Cable, 18 AWG",
+    "Wire, 20 AWG": "Cable, 20 AWG",
+    "Ring terminal, 16-14 AWG, #8 stud": "Terminal de anillo, 16-14 AWG, perno #8",
+    "Ring terminal, 12-10 AWG, #10 stud": "Terminal de anillo, 12-10 AWG, perno #10",
+    "Ferrule, 18 AWG": "Puntera, 18 AWG",
+    "Ferrule, 14 AWG": "Puntera, 14 AWG",
+    "Fork terminal, 16-14 AWG, #6 stud": "Terminal de horquilla, 16-14 AWG, perno #6",
+    "Tie wrap, medium": "Cincho, mediano",
+    "Tie wrap, small": "Cincho, chico",
+    "Tie wrap, long": "Cincho, largo",
+    "Tape": "Cinta",
+    "ID tag": "Etiqueta de identificación",
+    "Carton": "Caja de cartón",
+    "Pallet": "Tarima",
+}
+MATERIAL_UNITS_ES = {"pc": "pz", "roll": "rollo"}
+
+
+def material_name(name: str, lang: str) -> str:
+    """A material line's name: a shipped catalog name in the language, any other as written."""
+    return MATERIALS_ES.get(name, name) if lang == "es" else name
+
+
+def material_unit(unit: str, lang: str) -> str:
+    """A material line's unit: a shipped unit in the language, any other as written."""
+    return MATERIAL_UNITS_ES.get(unit, unit) if lang == "es" else unit
+
 STEP_TITLES = {
     "stage": ("Labor, {stage}", "Mano de obra, {stage}"),
     "minutes": ("Minutes per unit, by area", "Minutos por unidad, por área"),
@@ -744,6 +779,7 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
             k = counters[m["kind"]]
             if m.get("cost_per_unit") is None or m.get("cost") is None:
                 continue
+            item = material_name(m["item"], lang)
             if m["kind"] == "wire" and k in wire_q:
                 qty = wire_q[k].result
             elif m["kind"] == "terminal" and k in term_q:
@@ -751,9 +787,10 @@ def build(result: dict, lang: str, units: str, shows_costs: bool) -> Builder:
             elif m["kind"] == "tie" and k in tie_q:
                 qty = tie_q[k].result
             else:
-                qty = b.q("cons_qty", m["quantity"], cs=f"_c{n}", src="setting:consumables", item=m["item"])
-            price = b.q("price", m["cost_per_unit"], cs=f"_p{n}", src="setting:prices", item=m["item"], unit=m["unit"])
-            f = b.f("mat_cost_i", mul(qty, price), 4, "", m["cost"], cs=f"_m{n}", item=m["item"])
+                qty = b.q("cons_qty", m["quantity"], cs=f"_c{n}", src="setting:consumables", item=item)
+            price = b.q("price", m["cost_per_unit"], cs=f"_p{n}", src="setting:prices", item=item,
+                        unit=material_unit(m["unit"], lang))
+            f = b.f("mat_cost_i", mul(qty, price), 4, "", m["cost"], cs=f"_m{n}", item=item)
             fs.append(f)
             mat_parts.append(f)
         if mat_parts:

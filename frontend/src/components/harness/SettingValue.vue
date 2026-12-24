@@ -53,4 +53,9 @@ function inline(v: Record<string, unknown>): string {
 .sv-map { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 2px 14px; margin: 0; font-size: 14px; }
 .sv-map dt { color: var(--muted-foreground); overflow-wrap: anywhere; }
 .sv-map dd { margin: 0; overflow-wrap: anywhere; }
+/* On a phone a long name beside its value left the value a letter wide; each name sits above its value instead. */
+@container (max-width: 700px) {
+  .sv-map { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .sv-map dd { padding-left: 12px; margin-bottom: 6px; }
+}
 </style>

@@ -139,5 +139,5 @@ async function save(key: string) {
 .f input { height: 42px; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 0 10px; font-size: 16px; color: var(--foreground); min-width: 0; }
 .acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .vl { margin: 0; padding-left: 20px; font-size: 14px; }
-@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } }
+@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } .f input { height: 44px; } }
 </style>

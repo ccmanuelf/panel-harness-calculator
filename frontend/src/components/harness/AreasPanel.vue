@@ -84,5 +84,5 @@ const perUnit = computed(() => {
 .fl { color: var(--muted-foreground); margin-right: auto; }
 .facts b { font-weight: 700; }
 .fu { color: var(--muted-foreground); font-size: 14px; }
-@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } }
+@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } .flag { font-size: 14px; } }
 </style>

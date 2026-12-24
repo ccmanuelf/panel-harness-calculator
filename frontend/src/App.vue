@@ -99,12 +99,12 @@ const who = computed(() => {
     <Tabs v-else-if="me && settings" v-model="tab" :unmount-on-hide="false">
       <div class="shell-wrap tabbar">
         <TabsList class="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
-          <TabsTrigger value="simple">{{ t('tabs.simple') }}</TabsTrigger>
-          <TabsTrigger v-if="canRun" value="run">{{ t('tabs.run') }}</TabsTrigger>
-          <TabsTrigger value="saved">{{ t('tabs.saved') }}</TabsTrigger>
-          <TabsTrigger value="settings">{{ t('tabs.settings') }}</TabsTrigger>
-          <TabsTrigger v-if="isAdmin" value="accounts">{{ t('tabs.accounts') }}</TabsTrigger>
-          <TabsTrigger value="guide">{{ t('tabs.guide') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" value="simple">{{ t('tabs.simple') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" v-if="canRun" value="run">{{ t('tabs.run') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" value="saved">{{ t('tabs.saved') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" value="settings">{{ t('tabs.settings') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" v-if="isAdmin" value="accounts">{{ t('tabs.accounts') }}</TabsTrigger>
+          <TabsTrigger class="@max-[700px]:min-h-11" value="guide">{{ t('tabs.guide') }}</TabsTrigger>
         </TabsList>
         <div class="seg @min-[361px]:hidden" role="group" :aria-label="t('shell.units')" data-testid="units-narrow">
           <button type="button" :aria-pressed="!metric" :aria-label="t('shell.us')" @click="units = 'us'">ft</button>

@@ -93,3 +93,14 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
   - Decision: settled by the agent: the list reads the sample's name in the page's words, the header keeps an ASCII
     name with the accents dropped and the full name in `filename*`, the solo user has one helper, older results fill
     from the run's fallback; each with a test shown failing on `main`.
+
+- **2026-12-24 â€” Fixed the phone width and the English left on Spanish pages** (the phone-width pull request)
+  - Produced: tabs 26 px tall and app bar buttons 36 to 42 px at 360 px, 12 and 13 px text on the full planner, a
+    Spanish setting's value squeezed to a letter per line beside its long name, and the shipped catalog's example
+    names and units ("Wire, 10 AWG", "Tape", "roll") in English on the Spanish page and in its reports.
+  - Wrong: a phone user mis-taps small targets and cannot read small or letter-wide text; the Spanish page is not
+    Spanish throughout (settled Dec 22, 3).
+  - Caught by: the owner's final sweep on his Mac, at 360 px in both languages.
+  - Decision: "Yes, send the fixes". The phone sizes are settled by the agent, with a 360 px browser test of every tab
+    in both languages; the shipped names read in Spanish and a name or unit that is not word for word a shipped one
+    stays as typed, with tests.
