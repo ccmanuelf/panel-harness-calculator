@@ -2,6 +2,19 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-24 — The reports' changed settings in Spanish, and whole select choices on a phone** (pull request
+  `claude/recheck-fixes`)
+  - Produced: the Spanish CSV, XLSX and PDF listing a renamed shipped material's default in English ("Tape" → the
+    typed name, "roll" → the typed unit) where the page's list shows "Cinta", and a typed name that matches a step
+    name ("Crate") listed as that step's Spanish ("Huacal"); on the planner at 360 px, selects half a row wide that
+    cut their choice short ("Por defecto (Arc…").
+  - Wrong: the reports did not name what the page names, a typed name read as a name its configurator did not type,
+    and a cut choice hides which default the run takes.
+  - Caught by: the owner's recheck on his Mac.
+  - Decision: "Fix all five" (two of them here). The reports' list follows the page's rule, with a test through the
+    server that fails on `main`; each select on the planner takes a whole row on a phone and its words wrap, with the
+    360 px browser test now holding every select to its whole chosen option, shown failing on `main`.
+
 - **2026-12-23 — The sample carries its own method** (pull request `claude/simple-first-screen`)
   - Produced: "This week" and the planner opening on the sample, which took the site's method like any order. On a
     fresh install no product type has a method (settled decision 1), so a first visitor, the demo included, met "a

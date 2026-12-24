@@ -379,6 +379,75 @@ def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(s
                                                      "note": ""})[0] == 200
 
 
+def _changed_rows(server, result_id: int, lang: str) -> dict[str, list[tuple[str, str, str]]]:
+    """The "settings that differ" rows of a saved result's CSV, workbook and PDF in one language, as (path, default,
+    used); the PDF as its drawn lines that name the consumables setting's changed entries."""
+    import csv
+    from io import BytesIO, StringIO
+
+    from openpyxl import load_workbook
+    from pdftext import pdf_text
+
+    title = "Ajustes distintos de los valores por defecto" if lang == "es" else "Settings that differ from the defaults"
+    lines = list(csv.reader(StringIO(_export(server, result_id, "csv", lang).decode("utf-8-sig"))))
+    start = lines.index([title]) + 2
+    end = next((i for i in range(start, len(lines)) if not lines[i]), len(lines))
+    out = {"csv": [(r[0], r[1], r[2]) for r in lines[start:end]]}
+    book = load_workbook(BytesIO(_export(server, result_id, "xlsx", lang)))
+    sheet = book["Ajustes cambiados" if lang == "es" else "Settings changed"]
+    out["xlsx"] = [tuple("" if c is None else str(c) for c in row[:3])
+                   for row in sheet.iter_rows(min_row=2, values_only=True)]
+    out["pdf"] = [(line, "", "") for line in pdf_text(_export(server, result_id, "pdf", lang)).splitlines()]
+    return out
+
+
+def test_a_renamed_shipped_material_reads_in_the_language_in_the_exports_changed_settings(server):
+    """A shipped catalog name or unit that a configurator replaced: the Spanish CSV, workbook and PDF list its default
+    in Spanish ("Cinta", "rollo"), as the page's list does (ResultDetails, valueWord), and the typed value as typed,
+    even one that is word for word a step name ("Crate" stays "Crate", not "Huacal"); the English exports keep the
+    English; the hand-off file stays English."""
+    methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
+    assert call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
+                                                 "note": ""})[0] == 200
+    consumables = seed_settings()["consumables"]["value"]
+    assert [c["item"] for c in consumables] == ["Tape", "ID tag", "Carton", "Pallet"]
+    typed = [dict(consumables[0], item="Blue tape 2 in", unit="box"), consumables[1], consumables[2],
+             dict(consumables[3], item="Crate")]
+    assert call(server, "PUT", "/api/settings", {"changes": {"consumables": {"value": typed}}, "note": ""})[0] == 200
+    try:
+        status, view = call(server, "POST", "/api/runs?lang=es", run_body())
+        assert status == 201
+        spanish = _changed_rows(server, view["id"], "es")
+        expected = {("Consumibles por unidad › 1 › Artículo", "Cinta", "Blue tape 2 in"),
+                    ("Consumibles por unidad › 1 › Unidad", "rollo", "box"),
+                    ("Consumibles por unidad › 4 › Artículo", "Tarima", "Crate")}
+        for kind in ("csv", "xlsx"):
+            assert expected <= set(spanish[kind]), kind
+            text = json.dumps(spanish[kind], ensure_ascii=False)
+            assert "Tape" not in text and "Pallet" not in text and "Huacal" not in text
+            assert not re.search(r"\broll\b", text)
+        pdf = "\n".join(line for line, _, _ in spanish["pdf"])
+        assert "Cinta" in pdf and "Tarima" in pdf and "Blue tape 2 in" in pdf and "Crate" in pdf
+        assert "Tape" not in pdf and "Pallet" not in pdf and "Huacal" not in pdf and not re.search(r"\broll\b", pdf)
+
+        english = _changed_rows(server, view["id"], "en")
+        expected = {("Consumables per unit › 1 › item", "Tape", "Blue tape 2 in"),
+                    ("Consumables per unit › 1 › unit", "roll", "box"),
+                    ("Consumables per unit › 4 › item", "Pallet", "Crate")}
+        for kind in ("csv", "xlsx"):
+            assert expected <= set(english[kind]), kind
+            text = json.dumps(english[kind])
+            assert "Cinta" not in text and "Tarima" not in text and "rollo" not in text
+        pdf = "\n".join(line for line, _, _ in english["pdf"])
+        assert "Tape" in pdf and "Pallet" in pdf and "Cinta" not in pdf and "Tarima" not in pdf
+
+        handoff = json.dumps(json.loads(_export(server, view["id"], "json", "es")), ensure_ascii=False)
+        assert "Cinta" not in handoff and "Tarima" not in handoff and "rollo" not in handoff
+    finally:
+        assert call(server, "PUT", "/api/settings", {"changes": {"consumables": {"value": consumables}},
+                                                     "note": ""})[0] == 200
+
+
 def raw(server, method, path, body=None, lang=None):
     host, port = server
     conn = http.client.HTTPConnection(host, port, timeout=30)

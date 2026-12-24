@@ -151,6 +151,14 @@ His check on his own database found four gaps that a fresh database hides or the
    AWG", "Cinta", "rollo"); a name or unit that is not word for word a shipped one stays as typed, in both languages,
    part codes and gauges stay as they are, and the hand-off file stays English.
 
+## Settled Dec 24 (the owner's recheck on his Mac: "Fix all five", Dec 23)
+
+1. The reports' list of settings that differ names a shipped catalog name or unit in Spanish in the Spanish CSV, XLSX
+   and PDF, as the page's list does: a renamed "Tape" reads "Cinta" → the typed name. A name or unit that is not word
+   for word a shipped one stays as typed; the English reports and the hand-off file are unchanged.
+2. At 360 px a select shows its whole chosen option: on the planner each takes a whole row and its words wrap where
+   they need more than a line, in both languages, with no wording changed. The desktop layout is unchanged.
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under

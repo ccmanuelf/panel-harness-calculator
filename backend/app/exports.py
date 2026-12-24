@@ -309,12 +309,28 @@ def _product_keys() -> dict[str, str]:
     return {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
 
 
-def _word(value: Any, lang: str) -> Any:
+# A catalog row's own fields (the page's lib/settingValueWords.ts CATALOG): a part or item reads in the language only
+# when it is a shipped catalog name, even one that matches a step or product name; a code, gauge or wire range as typed.
+CATALOG_FIELDS = {"part", "item", "code", "gauge", "wire_range"}
+CATALOG_NAMES = {"part", "item"}
+
+
+def _word(value: Any, lang: str, field: str | None = None) -> Any:
     """A changed entry's value in the report's language when it is a shipped name or key (a method, an area, a step or
-    product name); a number, a table or a name someone wrote as it is."""
+    product name, a catalog part or item name, a unit); a number, a table or a name someone wrote as it is. `field` is
+    the last key of the entry's path, as the page's list passes it (ResultDetails, valueWord), so a value under a
+    catalog field follows the catalog's rule."""
     if lang != "es" or not isinstance(value, str):
         return value
-    return _product_keys().get(value) or WORDS["es"]["crews"].get(value) or words.term(value)
+    if field in CATALOG_FIELDS:
+        return mathview.material_name(value, lang) if field in CATALOG_NAMES else value
+    named = _product_keys().get(value) or WORDS["es"]["crews"].get(value) or words.term(value)
+    return named if named != value else mathview.material_unit(value, lang)
+
+
+def _leaf(path: str) -> str:
+    """The last key of a changed entry's path ("Consumables per unit › 1 › item" → "item")."""
+    return path.split(" › ")[-1]
 
 
 def _step_ids() -> dict[str, str]:
@@ -499,7 +515,8 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[_path(name, lang), _g(_word(before, lang)), _g(_word(after, lang)), one_run_mark(d, name, x)]
+    differ = [[_path(name, lang), _g(_word(before, lang, _leaf(name))), _g(_word(after, lang, _leaf(name))),
+               one_run_mark(d, name, x)]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
