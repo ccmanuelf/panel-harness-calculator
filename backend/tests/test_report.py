@@ -556,26 +556,29 @@ BARE_THOUSAND = re.compile(r"(?<![\d.,])\d{4,}(?![\d-])")
 
 
 @pytest.mark.parametrize("lang", ["en", "es"])
-def test_the_math_numbers_lines_print_the_thousands_as_the_screen_does(lang: str) -> None:
+@pytest.mark.parametrize("units", ["us", "metric"])
+@pytest.mark.parametrize("costs", [True, False])
+def test_the_math_numbers_lines_print_the_thousands_as_the_screen_does(lang: str, units: str, costs: bool) -> None:
     """The math's numbers lines ("= ((1,500) × (46)) = 69,000") and each step's result ("= 1,164.95 min") print every
     number of 1,000 or more with the page's thousands separator, on the screen (the math the page receives), in the
     PDF and in the workbook's Numbers column, each workbook line word for word the screen's. The values do not change:
-    the workbook's live formulas keep their plain constants."""
+    the workbook's live formulas keep their plain constants. US and metric, with and without costs."""
     view = _big_view()
-    screen = mathview.steps(view["result"], lang, "us", True)
+    shown_view = view if costs else strip_costs(copy.deepcopy(view))
+    screen = mathview.steps(shown_view["result"], lang, units, costs)
     lines = {f["code"]: mathview.as_text(f["values"]) for s in screen for f in s["formulas"]}
     shown = [s["result"] for s in screen] + list(lines.values())
     assert [t for t in shown if BARE_THOUSAND.search(t)] == []
     assert "1,500" in " ".join(lines.values()) and "1,164.95 min" in [s["result"] for s in screen]
 
     year = str(view["result"]["plan_year"])
-    text = pdf_text(export("pdf", lang=lang, view=view)).splitlines()
+    text = pdf_text(export("pdf", lang=lang, units=units, costs=costs, view=view)).splitlines()
     assert [line for line in text if any(m != year for m in BARE_THOUSAND.findall(line))] == []
     drawn = {word for line in text for word in line.split()}
     numbers = {n for t in shown for n in re.findall(r"\d[\d,.]*\d|\d", t)}
     assert sorted(numbers - drawn) == []
 
-    book = load_workbook(io.BytesIO(export("xlsx", lang=lang, view=view)))
+    book = load_workbook(io.BytesIO(export("xlsx", lang=lang, units=units, costs=costs, view=view)))
     written = {}
     for ws in book.worksheets:
         for row in ws.iter_rows(min_col=3, max_col=7):
