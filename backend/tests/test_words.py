@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from app import words
+from app import mathview, words
 from app.settings_store import seed_settings
 
 APP = Path(__file__).resolve().parents[1] / "app"
@@ -180,7 +180,7 @@ def test_a_result_view_is_translated_without_touching_the_saved_result():
                                           "corrected": "con tope en la meta",
                                           "rule": "El arranque rápido nunca pasa de la meta."}
     assert r["legacy_differences"][1]["legacy"] == 10.0
-    assert r["material"][0]["item"] == "Tie wrap, medium"  # the settings' own catalog, as the math view shows it
+    assert r["material"][0]["item"] == "Cincho, mediano"  # a shipped catalog name, as the math view shows it
     assert es["differs_from_default"][0]["name"] == "Semanas de arranque"
 
 
@@ -215,6 +215,9 @@ def test_the_page_shows_the_same_words_as_the_backend():
     ts = (LOCALES.parent / "lib" / "settingValueWords.ts").read_text(encoding="utf-8")
     block = ts.split("const FIELDS_ES: Record<string, string> = {", 1)[1].split("}", 1)[0]
     assert dict(re.findall(r"^\s+(\w+): '([^']*)',$", block, flags=re.M)) == words.FIELDS
+    # The shipped catalog's names: the Settings screen's Spanish is the answer's and the reports' (mathview).
+    block = ts.split("const MATERIALS_ES: Record<string, string> = {", 1)[1].split("}", 1)[0]
+    assert dict(re.findall(r"^\s+'([^']+)': '([^']*)',$", block, flags=re.M)) == mathview.MATERIALS_ES
 
 
 def test_a_result_reads_its_blank_name_and_the_sample_words_in_the_language():
@@ -301,6 +304,77 @@ def test_a_result_reads_in_spanish_and_stays_english_when_saved(server):
     assert any(f.startswith("Shipped estimates in use") for f in handoff["flags"])
 
 
+def _export(server, result_id: int, kind: str, lang: str) -> bytes:
+    host, port = server
+    conn = http.client.HTTPConnection(host, port, timeout=60)
+    try:
+        conn.request("GET", f"/api/results/{result_id}/export/{kind}?lang={lang}")
+        return conn.getresponse().read()
+    finally:
+        conn.close()
+
+
+def test_every_shipped_catalog_name_and_unit_has_its_spanish():
+    """The seed file's wire master, terminal lookup, tie-wrap parts and consumables: each name and unit reads in
+    Spanish, save "ft", the same word in both; part codes, gauges and wire ranges are not names."""
+    seed = seed_settings()
+    names = {row.get("part") or row["item"] for key in ("wire_master", "terminal_lookup", "tie_wraps", "consumables")
+             for row in seed[key]["value"]}
+    units = {row["unit"] for key in ("wire_master", "terminal_lookup", "tie_wraps", "consumables")
+             for row in seed[key]["value"]}
+    assert len(names) == 18
+    assert names == set(mathview.MATERIALS_ES)
+    assert units - {"ft"} == set(mathview.MATERIAL_UNITS_ES)
+    for spanish in mathview.MATERIALS_ES.values():  # the codes and gauges stay: "AWG", "#8"
+        assert spanish not in names
+
+
+def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(server):
+    """Through the app: the Spanish answer, its math and its reports name the shipped catalog's parts and units in
+    Spanish; the English ones are unchanged; a name a PowerUser or Admin typed stays as typed in both languages."""
+    methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
+    assert call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
+                                                 "note": ""})[0] == 200
+    status, view = call(server, "POST", "/api/runs?lang=es", run_body())
+    assert status == 201
+    items = {m["item"]: m["unit"] for m in view["result"]["material"]}
+    assert items["Cinta"] == "rollo" and items["Tarima"] == "pz" and items["Cincho, mediano"] == "pz"
+    assert any(i.startswith("Cable, ") and i.endswith(" AWG") for i in items)
+    assert not {"Tape", "Pallet", "Tie wrap, medium"} & set(items) and "roll" not in items.values()
+    math = json.dumps(view["math"], ensure_ascii=False)
+    assert "Precio por rollo, Cinta" in math and "Tape" not in math and not re.search(r"\broll\b", math)
+    status, english = call(server, "GET", f"/api/results/{view['id']}")
+    assert {m["item"]: m["unit"] for m in english["result"]["material"]}["Tape"] == "roll"
+    assert "Price per roll, Tape" in json.dumps(english["math"])
+    csv_es = _export(server, view["id"], "csv", "es").decode()
+    assert "Cinta" in csv_es and "rollo" in csv_es and "Tape" not in csv_es and "Wire, 1" not in csv_es
+    assert not re.search(r"\broll\b", csv_es)
+    assert "Tape" in _export(server, view["id"], "csv", "en").decode()
+    from io import BytesIO
+
+    from openpyxl import load_workbook
+    cells = {str(c.value) for ws in load_workbook(BytesIO(_export(server, view["id"], "xlsx", "es"))).worksheets
+             for row in ws.iter_rows() for c in row if c.value is not None}
+    assert any("Cinta" in c for c in cells) and not any("Tape" in c for c in cells)
+    # The hand-off file stays English for the programs that read it.
+    handoff = json.loads(_export(server, view["id"], "json", "es"))
+    assert {m["item"] for m in handoff["material_lines"]} >= {"Tape", "Pallet"}
+
+    consumables = seed_settings()["consumables"]["value"]
+    typed = [dict(consumables[0], item="Blue tape 2 in", unit="roll of 60 yd")] + consumables[1:]
+    assert call(server, "PUT", "/api/settings", {"changes": {"consumables": {"value": typed}}, "note": ""})[0] == 200
+    try:
+        for lang in ("es", "en"):
+            status, typed_view = call(server, "POST", f"/api/preview?lang={lang}", run_body())
+            assert status == 200
+            lines = {m["item"]: m["unit"] for m in typed_view["result"]["material"]}
+            assert lines["Blue tape 2 in"] == "roll of 60 yd"
+            assert ("Tarima" if lang == "es" else "Pallet") in lines
+    finally:
+        assert call(server, "PUT", "/api/settings", {"changes": {"consumables": {"value": consumables}},
+                                                     "note": ""})[0] == 200
+
+
 def raw(server, method, path, body=None, lang=None):
     host, port = server
     conn = http.client.HTTPConnection(host, port, timeout=30)
@@ -344,12 +418,14 @@ def test_a_value_of_the_wrong_shape_names_its_field_with_the_check_in_spanish(se
 
 def test_engine_part_names_and_sources_read_in_spanish_in_the_reports():
     """A part the catalog lacks is named by the engine; its name, and every source tag, read in Spanish in a Spanish
-    report, while a catalog's own name stays as written."""
+    report; a shipped catalog name does too, while a name a PowerUser or Admin wrote stays as written."""
     assert words.part_name("Wire, 10 AWG (not in the wire master)", "es") == \
         "Cable, 10 AWG (no está en el maestro de cables)"
     assert words.part_name("Terminal X-9 (not in the lookup)", "es") == "Terminal X-9 (no está en la tabla de terminales)"
     assert words.part_name("Terminal X-9 (not in the lookup)", "en") == "Terminal X-9 (not in the lookup)"
-    assert words.part_name("Wire, 10 AWG", "es") == "Wire, 10 AWG"
+    assert words.part_name("Wire, 10 AWG", "es") == "Cable, 10 AWG"
+    assert words.part_name("Wire, 10 AWG", "en") == "Wire, 10 AWG"
+    assert words.part_name("Our 10 AWG wire", "es") == "Our 10 AWG wire"
     from app import exports
     page = json.loads((LOCALES / "es.json").read_text(encoding="utf-8"))["source"]
     assert {re.sub(r"[ ()]+", "_", k).strip("_"): v for k, v in exports.SOURCES_ES.items()} == page

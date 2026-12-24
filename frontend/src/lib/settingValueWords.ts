@@ -1,8 +1,9 @@
 // The words inside a setting's value on the Spanish page: the field names of its tables (product type, stage,
-// driver) and the shipped keys and names it holds (product types, areas, methods, steps, stages, counts, sizes).
-// The English page keeps them as plain words (lib/words.ts). A name a PowerUser or Admin wrote, and the catalog's
-// parts, items, codes and gauges, stay as written. A test holds every key and shipped name in the seed file to a
-// Spanish word here, save those spelled the same in both languages (tests/unit/setting-value-words.test.ts).
+// driver) and the shipped keys and names it holds (product types, areas, methods, steps, stages, counts, sizes, and
+// the catalog's shipped part and item names). The English page keeps them as plain words (lib/words.ts). A name a
+// PowerUser or Admin wrote, and the catalog's codes, gauges and wire ranges, stay as written. A test holds every key
+// and shipped name in the seed file to a Spanish word here, save those spelled the same in both languages
+// (tests/unit/setting-value-words.test.ts).
 import { i18n } from '@/i18n'
 import { AREAS_ES, driverName, PRODUCTS_ES, stageName, STEPS_ES } from './names'
 import { words } from './words'
@@ -94,12 +95,36 @@ const STEP_IDS: Record<string, string> = {
   wire_marking: 'Wire marking',
   wiring: 'Wiring',
 }
+// The catalog's shipped part and item names, the same as backend/app/mathview.py MATERIALS_ES (a test holds the two
+// equal), so the Settings screen, the answer and the reports name them alike.
+const MATERIALS_ES: Record<string, string> = {
+  'Wire, 10 AWG': 'Cable, 10 AWG',
+  'Wire, 12 AWG': 'Cable, 12 AWG',
+  'Wire, 14 AWG': 'Cable, 14 AWG',
+  'Wire, 16 AWG': 'Cable, 16 AWG',
+  'Wire, 18 AWG': 'Cable, 18 AWG',
+  'Wire, 20 AWG': 'Cable, 20 AWG',
+  'Ring terminal, 16-14 AWG, #8 stud': 'Terminal de anillo, 16-14 AWG, perno #8',
+  'Ring terminal, 12-10 AWG, #10 stud': 'Terminal de anillo, 12-10 AWG, perno #10',
+  'Ferrule, 18 AWG': 'Puntera, 18 AWG',
+  'Ferrule, 14 AWG': 'Puntera, 14 AWG',
+  'Fork terminal, 16-14 AWG, #6 stud': 'Terminal de horquilla, 16-14 AWG, perno #6',
+  'Tie wrap, medium': 'Cincho, mediano',
+  'Tie wrap, small': 'Cincho, chico',
+  'Tie wrap, long': 'Cincho, largo',
+  'Tape': 'Cinta',
+  'ID tag': 'Etiqueta de identificación',
+  'Carton': 'Caja de cartón',
+  'Pallet': 'Tarima',
+}
 const SIZES_ES: Record<string, string> = { small: 'Chico', medium: 'Mediano', long: 'Largo' }
 const UNITS_ES: Record<string, string> = { ft: 'ft', pc: 'pz', roll: 'Rollo' }
 const STYLES_ES: Record<string, string> = { barrel: 'Barril', stud: 'Perno' }
 const KINDS_ES: Record<string, string> = { percent: 'Porcentaje' }
-// The catalog's own fields: a part, item, code, gauge or wire range stays as written, even when it matches a name.
+// The catalog's own fields: a code, gauge or wire range stays as written, and a part or item reads in Spanish only
+// when it is a shipped catalog name, even when it matches a step or product name.
 const CATALOG = new Set(['part', 'item', 'code', 'gauge', 'wire_range'])
+const NAMED = new Set(['part', 'item'])
 const capital = (text: string | null) => (text === null ? null : text.charAt(0).toUpperCase() + text.slice(1))
 // A table line whose minutes come from another setting names that setting.
 const SETTING_REFS: Record<string, string> = {
@@ -140,7 +165,7 @@ export function keyWord(key: string, lang: string): string {
 /** A text inside a setting's value, under the field `under` when it sits in a table row. */
 export function valueWord(text: string, lang: string, under?: string): string {
   if (under && CATALOG.has(under))
-    return text
+    return lang === 'es' && NAMED.has(under) ? MATERIALS_ES[text] ?? text : text
   if (lang !== 'es')
     return words(text)
   return shipped(text) ?? (DRIVERS.includes(text) ? driverName(text, 'es') : null) ?? UNITS_ES[text] ?? STYLES_ES[text]

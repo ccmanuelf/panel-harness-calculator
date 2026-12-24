@@ -432,8 +432,9 @@ def field_problem(error: dict, lang: str) -> str:
         return "el valor no es válido"
 
 
-# A part name the engine writes when the settings' catalog does not have the part; a catalog's own names stay as
-# written.
+# A part name the engine writes when the settings' catalog does not have the part. A catalog's own names read in
+# Spanish when they are the seed file's shipped names (mathview.MATERIALS_ES); a name a PowerUser or Admin wrote stays
+# as written.
 PARTS = [
     (re.compile(r"^Wire, (?P<g>.+) AWG \(not in the wire master\)$"), "Cable, {g} AWG (no está en el maestro de cables)"),
     (re.compile(r"^Terminal (?P<c>.+) \(not in the lookup\)$"), "Terminal {c} (no está en la tabla de terminales)"),
@@ -441,13 +442,14 @@ PARTS = [
 
 
 def part_name(name: str, lang: str) -> str:
-    """A material line's name in the page's language when the engine wrote it; a catalog name as written."""
+    """A material line's name in the page's language when the engine wrote it or the seed file shipped it; any other
+    catalog name as written."""
     if lang == "es":
         for pattern, es in PARTS:
             match = pattern.match(name)
             if match:
                 return es.format(**match.groupdict())
-    return name
+    return mathview.material_name(name, lang)
 
 
 def request_language(query_lang: str | None, page_lang: str | None = None) -> str:
@@ -459,10 +461,10 @@ def request_language(query_lang: str | None, page_lang: str | None = None) -> st
 
 def localize(view: dict, lang: str) -> dict:
     """A result view with every text the engine wrote in the language: warnings, ignored-row reasons, the counts'
-    notes, the legacy differences, the names of the settings that differ from the defaults and the part names the
-    engine writes for a part the catalog lacks. The catalog's own part names stay as written, as the math view shows
-    them. The result's name, product and description read in the language when they are the blank name or the
-    sample's shipped words. Nothing is changed in place (the view may hold the saved row's own result)."""
+    notes, the legacy differences, the names of the settings that differ from the defaults, the part names the
+    engine writes for a part the catalog lacks, and the shipped catalog's names and units. A part name a PowerUser or
+    Admin wrote stays as written, as the math view shows it. The result's name, product and description read in the
+    language when they are the blank name or the sample's shipped words. Nothing is changed in place (the view may hold the saved row's own result)."""
     out = dict(view)
     r = dict(view["result"])
     if "name" in view:
@@ -475,7 +477,9 @@ def localize(view: dict, lang: str) -> dict:
         return out
     out["differs_from_default"] = [d | {"name": say(d["name"], lang)} for d in view.get("differs_from_default", [])]
     r["warnings"] = [w | {"message": say(w["message"], lang)} for w in r.get("warnings", [])]
-    r["material"] = [m | {"item": part_name(m["item"], lang)} for m in r.get("material", [])]
+    r["material"] = [m | {"item": part_name(m["item"], lang)}
+                     | ({"unit": mathview.material_unit(m["unit"], lang)} if "unit" in m else {})
+                     for m in r.get("material", [])]
     r["ignored_rows"] = [g | {"reason": say(g["reason"], lang)} for g in r.get("ignored_rows", [])]
     r["drivers"] = {k: d | {"note": say(d.get("note", ""), lang)} for k, d in r.get("drivers", {}).items()}
     r["legacy_differences"] = [d | {"item": say(d["item"], lang), "rule": say(d["rule"], lang),

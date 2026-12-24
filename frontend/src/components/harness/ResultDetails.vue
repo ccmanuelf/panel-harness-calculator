@@ -366,5 +366,5 @@ td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: 
 tr.limit td { background: var(--secondary); }
 .r { text-align: right; }
 details summary { cursor: pointer; min-height: 32px; }
-@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } }
+@container (max-width: 700px) { .panel { padding: 14px; border-radius: var(--radius); } details summary { min-height: 44px; } }
 </style>

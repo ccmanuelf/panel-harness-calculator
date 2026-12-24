@@ -106,7 +106,8 @@ His check on his own database found four gaps that a fresh database hides or the
 1. A shipped note a later version reworded reads in today's wording, so the Spanish page can translate it; a note a
    PowerUser or Admin wrote stays as written.
 2. The field names and shipped keys and names inside a setting's value (product types, areas, methods, steps, stages,
-   counts, sizes) read in Spanish on the Spanish page; the catalog's parts, items, codes and gauges stay as written.
+   counts, sizes) read in Spanish on the Spanish page; the catalog's parts, items, codes and gauges stay as written
+   (since Dec 24 the shipped part and item names read in Spanish too; below).
 3. The full tables follow the sections: capacity (areas, then the ramp-up), material, labor, then the wire list's
    counts both come from.
 4. The math ends with labor and material as the answer shows them, so a reader sees how 22.985 becomes 22.98.
@@ -140,6 +141,15 @@ His check on his own database found four gaps that a fresh database hides or the
    carries method", "Point-to-point"). Point-to-point fits the direct-wiring study the sample was checked against. The
    result names it as the sample's own, for this run only. Any change makes the order the person's own, which takes
    the method a configurator sets, or meets the method stop.
+
+## Settled Dec 24 (the owner's final sweep at phone width and in Spanish)
+
+1. At 360 px every tab fits: nothing passes the screen's edge, every tap target is at least 44 px, no text is under
+   14 px, no word breaks a letter per line and the app's title is not cut. The desktop layout and the quick screen's
+   own layout are unchanged.
+2. The shipped catalog's example names and units read in Spanish on the Spanish page and in its reports ("Cable, 10
+   AWG", "Cinta", "rollo"); a name or unit a PowerUser or Admin typed stays as typed, part codes and gauges stay as they
+   are, and the hand-off file stays English.
 
 ## Open, not faults yet
 

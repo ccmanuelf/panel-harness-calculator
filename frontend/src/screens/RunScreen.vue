@@ -623,5 +623,9 @@ function dropFile() {
   .orow { grid-template-columns: minmax(0, 1fr) auto; }
   .orow > .f:nth-child(2) { grid-column: 1; }
   .gbar { gap: 8px; padding-block: 8px 0; }
+  /* A phone's tap targets are at least 44 px tall and its text at least 14 px. */
+  .conf .obtn { min-height: 44px; }
+  .f input, .f select { height: 44px; }
+  .hintline { font-size: 14px; }
 }
 </style>
