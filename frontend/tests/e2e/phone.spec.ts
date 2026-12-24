@@ -69,10 +69,11 @@ async function phoneProblems(page: Page) {
       .filter(el => Number.parseFloat(style(el).fontSize) < 13.95)
       .map(el => `${name(el)} ${style(el).fontSize}`)
 
-    // A word a letter per line: a text over 3 letters drawn in a box under about 2 letters wide.
+    // A word a letter per line: a text of over 3 letters or digits drawn in a box under about 2 letters wide.
+    // Punctuation alone (a formula's "), (") is narrow by nature and is not a word.
     const letters = all.flatMap(el => ownText(el).map(n => ({ el, n })))
       .filter(({ el, n }) => {
-        if (n.textContent!.trim().length <= 3)
+        if ((n.textContent!.match(/[\p{L}\p{N}]/gu) ?? []).length <= 3)
           return false
         const range = document.createRange()
         range.selectNodeContents(n)
