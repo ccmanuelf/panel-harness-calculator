@@ -57,7 +57,7 @@ def test_the_pdf_opens_on_a_cover_of_one_line_per_answer_each_linking_to_its_sec
 def test_the_defaults_are_named_on_the_cover() -> None:
     lines = pdf_text(export("pdf")).splitlines()
     at = lines.index("Filled with defaults")
-    assert lines[at + 2:at + 6] == ["Plan year: ", "2027", "People, Panel area: ", "1"]
+    assert lines[at + 2:at + 6] == ["Plan year: ", "2027", "People, Panel area: ", "1 person assigned"]
 
 
 def test_every_section_stands_alone_with_its_question_conditions_answer_chart_and_math() -> None:
@@ -137,7 +137,7 @@ def test_a_changed_table_setting_lists_only_what_changed() -> None:
     view["differs_from_default"] = [{"key": "methods", "name": "Method tables", "default": before, "value": after,
                                      "one_run": True, "cost": False}]
     text = export("csv", view=view).decode("utf-8-sig")
-    assert "Method tables › formboard › steps › buzz_test › minutes" in text
+    assert "Method tables › Formboard › Steps › Buzz test › Minutes" in text
     assert "One-run changes,Method tables" in text
 
 

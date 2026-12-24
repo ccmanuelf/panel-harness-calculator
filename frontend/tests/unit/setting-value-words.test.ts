@@ -79,10 +79,11 @@ describe('the words inside a setting\'s value', () => {
   })
 })
 
-// The Spanish reports' list of settings that differ prints a value as this page's list does (ResultDetails, valueWord
-// with the entry's last key). The server can't run this file, so this test writes every answer the page gives into
-// one JSON file, and backend/tests/test_words.py holds the server's rule to the same file: a change to either side
-// fails one of the two tests until both agree. WRITE_VALUE_WORDS=1 rewrites the file from the page's rule.
+// The reports' list of settings that differ prints a value and a key as this page's list does (ResultDetails,
+// valueWord with the entry's last key, and keyWord for each key of its path), in Spanish and in English. The server
+// can't run this file, so this test writes every answer the page gives into one JSON file, and
+// backend/tests/test_words.py holds the server's rule to the same file: a change to either side fails one of the two
+// tests until both agree. WRITE_VALUE_WORDS=1 rewrites the file from the page's rule.
 const FIXTURE = fileURLToPath(new URL('../fixtures/setting-value-words-es.json', import.meta.url))
 const es = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/locales/es.json', import.meta.url)), 'utf8'))
 
@@ -126,11 +127,28 @@ function pairs(): [string | null, string][] {
   return [...out.values()].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
 }
 
-describe('the Spanish reports\' words for a changed setting\'s value', () => {
+// Every key a changed entry's path can hold: the seed file's keys, the shipped keys and names the rule knows, the
+// field names, and keys someone typed.
+function keys(): string[] {
+  const out = new Set<string>(collect().keys)
+  const steps = Object.values(seed.methods.value).flatMap((m: any) => m.steps.map((s: any) => s.id))
+  for (const key of [...steps, ...Object.keys(seed.product_types.value), ...Object.keys(es.run.methods),
+    ...Object.keys(AREAS_ES), 'engineering', 'assembly', 'mounting', 'prep_pack', 'small', 'medium', 'long', 'product_type',
+    'demand', 'headcount', 'labeling', 'cutting', 'crew', 'job_units', 'id', 'name', 'stage', 'driver', 'minutes', 'kind',
+    'percent', 'base', 'part', 'code', 'gauge', 'unit', 'cost_per_unit', 'size', 'style', 'wire_range', 'item',
+    'quantity_per_unit', 'applies_to', 'enabled_by', 'source', 'steps', 'my_step', 'Our cell', 'Mixed_Case', '1', '12', ''])
+    out.add(key)
+  return [...out].sort()
+}
+
+describe('the reports\' words for a changed setting\'s value and path', () => {
   it('are the page\'s words, kept in one file the server\'s test reads', () => {
     const rows = pairs().map(([field, value]) => [field, value, valueWord(value, 'es', field ?? undefined)])
+    const english = pairs().map(([field, value]) => [field, value, valueWord(value, 'en', field ?? undefined)])
+    const named = keys().map(key => [key, keyWord(key, 'es'), keyWord(key, 'en')])
     expect(rows.length).toBeGreaterThan(2000)
-    const text = `{"pairs": [\n${rows.map(r => `  ${JSON.stringify(r)}`).join(',\n')}\n]}\n`
+    const list = (r: unknown[][]) => r.map(x => `  ${JSON.stringify(x)}`).join(',\n')
+    const text = `{"pairs": [\n${list(rows)}\n],\n"pairs_en": [\n${list(english)}\n],\n"keys": [\n${list(named)}\n]}\n`
     if (process.env.WRITE_VALUE_WORDS === '1')
       writeFileSync(FIXTURE, text)
     expect(readFileSync(FIXTURE, 'utf8')).toBe(text)
@@ -145,5 +163,12 @@ describe('the Spanish reports\' words for a changed setting\'s value', () => {
     expect(word('1', 'crate')).toBe('Huacal')
     expect(word('unit', 'roll')).toBe('Rollo')
     expect(word('item', 'Crate')).toBe('Crate')
+    // The English page: a code-style key as plain words, a catalog field as typed.
+    const en = (field: string | null, value: string) => english.find(r => r[0] === field && r[1] === value)![2]
+    expect(en('unit', 'roll')).toBe('Roll')
+    expect(en('standard', 'formboard')).toBe('Formboard')
+    expect(en('item', 'Tape')).toBe('Tape')
+    expect(named.find(r => r[0] === 'buzz_test')).toEqual(['buzz_test', 'Prueba de continuidad', 'Buzz test'])
+    expect(named.find(r => r[0] === 'my_step')).toEqual(['my_step', 'My step', 'My step'])
   })
 })

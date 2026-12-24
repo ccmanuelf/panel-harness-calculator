@@ -383,13 +383,19 @@ def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(s
 def test_the_reports_print_a_changed_value_as_the_page_prints_it():
     """Every text in the seed file, under the last key of its path, and every shipped word the page's rule knows (the
     source, curve, method, step, area, product type, stage, count and catalog words), with names someone typed: the
-    Spanish reports' list of settings that differ prints the page's word for each (frontend lib/settingValueWords.ts
-    valueWord). The page's test writes those words into the fixture this test reads, so the two rules stay equal."""
+    reports' list of settings that differ prints the page's word for each, in Spanish and in English (frontend
+    lib/settingValueWords.ts valueWord), and each key of an entry's path as the page's keyWord. The page's test writes
+    those words into the fixture this test reads, so the two rules stay equal."""
     from app import exports
-    pairs = json.loads((PAGE_WORDS).read_text(encoding="utf-8"))["pairs"]
-    assert len(pairs) > 2000
+    page = json.loads((PAGE_WORDS).read_text(encoding="utf-8"))
+    pairs = page["pairs"]
+    assert len(pairs) > 2000 and len(page["pairs_en"]) == len(pairs)
     assert [[f, v, w] for f, v, w in pairs if exports.page_value_word(v, f) != w] == []
-    assert [[f, v] for f, v, w in pairs if exports._word(v, "en", f) != v] == []  # the English reports keep the value
+    assert [[f, v, w] for f, v, w in pairs if exports._word(v, "es", f) != w] == []
+    assert [[f, v, w] for f, v, w in page["pairs_en"] if exports._word(v, "en", f) != w] == []
+    assert len(page["keys"]) > 100
+    assert [[k, es, en] for k, es, en in page["keys"]
+            if (exports.key_word(k, "es"), exports.key_word(k, "en")) != (es, en)] == []
     for field, value, word in (("style", "stud", "Perno"), ("style", "barrel", "Barril"),
                                ("kind", "percent", "Porcentaje"), ("source", "table", "Tabla"), ("labeling", "customer_file", "Archivo del cliente"),
                                ("minutes", "labeling", "Minutos por método de etiquetado"), ("1", "crate", "Huacal"),
@@ -423,7 +429,8 @@ def test_a_renamed_shipped_material_reads_in_the_language_in_the_exports_changed
     """A shipped catalog name or unit that a configurator replaced: the Spanish CSV, workbook and PDF list its default
     in Spanish ("Cinta", "Rollo"), as the page's list does (ResultDetails, valueWord), and the typed value as the
     page prints it, even one that is word for word a step name ("Crate" stays "Crate", not "Huacal"; a lowercase word
-    gets its capital, "box" → "Box"); the English exports keep the English; the hand-off file stays English."""
+    gets its capital, "box" → "Box"); the English exports print the English page's words ("Item", "Roll"); the
+    hand-off file stays English."""
     methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
     assert call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
                                                  "note": ""})[0] == 200
@@ -449,9 +456,9 @@ def test_a_renamed_shipped_material_reads_in_the_language_in_the_exports_changed
         assert "Tape" not in pdf and "Pallet" not in pdf and "Huacal" not in pdf and not re.search(r"\broll\b", pdf)
 
         english = _changed_rows(server, view["id"], "en")
-        expected = {("Consumables per unit › 1 › item", "Tape", "Blue tape 2 in"),
-                    ("Consumables per unit › 1 › unit", "roll", "box"),
-                    ("Consumables per unit › 4 › item", "Pallet", "Crate")}
+        expected = {("Consumables per unit › 1 › Item", "Tape", "Blue tape 2 in"),
+                    ("Consumables per unit › 1 › Unit", "Roll", "Box"),
+                    ("Consumables per unit › 4 › Item", "Pallet", "Crate")}
         for kind in ("csv", "xlsx"):
             assert expected <= set(english[kind]), kind
             text = json.dumps(english[kind])
@@ -537,13 +544,13 @@ def test_a_changed_entry_reads_in_spanish_past_its_setting_name():
         "Valores por defecto para una corrida › Unidades en este trabajo"
     assert exports._path("Tablas de métodos › formboard › unit_weighed › percent", "es") == \
         "Tablas de métodos › Arnés en formboard › Pesado de la unidad › Porcentaje"
-    assert exports._path("Tablas de métodos › formboard › my_step › 2", "es") == "Tablas de métodos › Arnés en formboard › my_step › 2"
+    assert exports._path("Tablas de métodos › formboard › my_step › 2", "es") == "Tablas de métodos › Arnés en formboard › My step › 2"
     assert exports._path("Labor rate per area › Panel area", "en") == "Labor rate per area › Panel area"
     # Its values too, when they are shipped keys or names; a number or a name someone wrote stays as it is.
     assert [exports._word(v, "es") for v in ("formboard", "standard", "Panel area", "learning", "Our cell", 3.5)] == \
         ["Arnés en formboard", "Tablero estándar", "Área de panel", "En aprendizaje (minutos de la tabla)", "Our cell",
          3.5]
-    assert exports._word("formboard", "en") == "formboard"
+    assert exports._word("formboard", "en") == "Formboard"
 
 
 def test_the_page_language_header_turns_every_refusal_spanish(server):

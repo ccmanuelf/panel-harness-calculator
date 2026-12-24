@@ -2,6 +2,19 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-24 — The reports say what the screen says** (pull request `claude/last-recheck-fixes`)
+  - Produced: CSV, XLSX and PDF reports that printed a method no one set as blank where the page's list says "sin
+    fijar", and a product type renamed after the run by its shipped name where the page shows the new one; the
+    sweep that followed found the English list printing keys as stored ("standard", "roll"), "True" and "False",
+    the reports' own words for a labeling method, a curve, the rules, the list of defaults and the full tables'
+    titles and columns, a job's count as "Jobs", a missing number as blank, "46.0" for the page's "46", and no
+    ignored rows.
+  - Wrong: a report a person reads beside the screen named the same thing in other words, or left it blank.
+  - Caught by: the owner's last recheck on his Mac.
+  - Decision: "Fix all three" (one of them here). Every export row now prints the page's words, held to the page's
+    locale files and to the fixture the page's test writes, with tests through the server that fail on `main`; no
+    figure changed.
+
 - **2026-12-24 — The reports' changed settings in Spanish, and whole select choices on a phone** (pull request
   `claude/recheck-fixes`)
   - Produced: the Spanish CSV, XLSX and PDF listing a renamed shipped material's default in English ("Tape" → the
