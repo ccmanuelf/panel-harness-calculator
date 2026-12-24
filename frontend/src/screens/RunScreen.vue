@@ -2,6 +2,7 @@
 import type { Lang, RunInputs, SavedView, SettingsAnswer } from '@/api'
 import type { RunFields } from '@/lib/run'
 import {
+  IconChevronDown,
   IconClipboardList,
   IconClipboardText,
   IconDeviceFloppy,
@@ -52,6 +53,18 @@ const methodWord = (key: string) => (te(`run.methods.${key}`) ? t(`run.methods.$
 const labelings = computed(() => Object.keys(s.value.labeling_methods?.value ?? {}))
 const cuttings = computed(() => Object.keys(s.value.cutting_methods?.value ?? {}))
 const crews = ['learning', 'experienced']
+// Each select's choices, with the one it starts on (the default, named), so the drawn box can show the chosen one's
+// whole words on a phone (the .wsel box below), where a select cuts a long choice short.
+type Choice = { value: string, label: string }
+const defaultChoice = (label: string): Choice => ({ value: '', label: t('run.useDefaultIs', { value: label }) })
+const methodChoices = (keys: string[], fallback: unknown) => [defaultChoice(methodWord(String(fallback ?? ''))),
+  ...keys.map(key => ({ value: key, label: methodWord(key) }))]
+const productChoices = computed(() => [defaultChoice(productTypes.value[runDefaults.value.product_type] ?? ''),
+  ...Object.entries(productTypes.value).map(([value, label]) => ({ value, label }))])
+const labelingChoices = computed(() => methodChoices(labelings.value, runDefaults.value.labeling))
+const cuttingChoices = computed(() => methodChoices(cuttings.value, runDefaults.value.cutting))
+const crewChoices = computed(() => methodChoices(crews, runDefaults.value.crew ?? 'learning'))
+const chosen = (choices: Choice[], value: string) => choices.find(c => c.value === value)?.label ?? ''
 
 // ----------------------------------------------------------------- the inputs
 const fields = ref<RunFields>(blankFields(lengthUnit(units.value)))
@@ -471,10 +484,12 @@ function dropFile() {
             </div>
             <div class="f span-narrow">
               <label for="run-product">{{ t('run.productType') }}</label>
-              <select id="run-product" v-model="fields.productType" @change="edited">
-                <option value="">{{ t('run.useDefaultIs', { value: productTypes[runDefaults.product_type] ?? '' }) }}</option>
-                <option v-for="(label, key) in productTypes" :key="key" :value="key">{{ label }}</option>
-              </select>
+              <span class="wsel">
+                <select id="run-product" v-model="fields.productType" @change="edited">
+                  <option v-for="c in productChoices" :key="c.value" :value="c.value">{{ c.label }}</option>
+                </select>
+                <span class="wsel-shown" aria-hidden="true"><span data-select-text>{{ chosen(productChoices, fields.productType) }}</span><IconChevronDown class="ic" /></span>
+              </span>
             </div>
             <div class="f">
               <label for="run-demand">{{ t('run.demand') }}</label>
@@ -498,24 +513,30 @@ function dropFile() {
             </div>
             <div class="f">
               <label for="run-labeling">{{ t('run.labeling') }}</label>
-              <select id="run-labeling" v-model="fields.labeling" @change="edited">
-                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.labeling ?? '')) }) }}</option>
-                <option v-for="key in labelings" :key="key" :value="key">{{ methodWord(key) }}</option>
-              </select>
+              <span class="wsel">
+                <select id="run-labeling" v-model="fields.labeling" @change="edited">
+                  <option v-for="c in labelingChoices" :key="c.value" :value="c.value">{{ c.label }}</option>
+                </select>
+                <span class="wsel-shown" aria-hidden="true"><span data-select-text>{{ chosen(labelingChoices, fields.labeling) }}</span><IconChevronDown class="ic" /></span>
+              </span>
             </div>
             <div class="f">
               <label for="run-cutting">{{ t('run.cutting') }}</label>
-              <select id="run-cutting" v-model="fields.cutting" @change="edited">
-                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.cutting ?? '')) }) }}</option>
-                <option v-for="key in cuttings" :key="key" :value="key">{{ methodWord(key) }}</option>
-              </select>
+              <span class="wsel">
+                <select id="run-cutting" v-model="fields.cutting" @change="edited">
+                  <option v-for="c in cuttingChoices" :key="c.value" :value="c.value">{{ c.label }}</option>
+                </select>
+                <span class="wsel-shown" aria-hidden="true"><span data-select-text>{{ chosen(cuttingChoices, fields.cutting) }}</span><IconChevronDown class="ic" /></span>
+              </span>
             </div>
             <div class="f">
               <label for="run-crew">{{ t('run.crew') }}</label>
-              <select id="run-crew" v-model="fields.crew" @change="edited">
-                <option value="">{{ t('run.useDefaultIs', { value: methodWord(String(runDefaults.crew ?? 'learning')) }) }}</option>
-                <option v-for="key in crews" :key="key" :value="key">{{ methodWord(key) }}</option>
-              </select>
+              <span class="wsel">
+                <select id="run-crew" v-model="fields.crew" @change="edited">
+                  <option v-for="c in crewChoices" :key="c.value" :value="c.value">{{ c.label }}</option>
+                </select>
+                <span class="wsel-shown" aria-hidden="true"><span data-select-text>{{ chosen(crewChoices, fields.crew) }}</span><IconChevronDown class="ic" /></span>
+              </span>
             </div>
             <div class="f">
               <label for="run-job-units">{{ t('run.jobUnits') }}</label>
@@ -530,9 +551,12 @@ function dropFile() {
             <div v-for="(change, index) in changes" :key="index" class="orow">
               <div class="f">
                 <label :for="`one-key-${index}`">{{ t('run.oneRun.setting') }}</label>
-                <select :id="`one-key-${index}`" :value="change.key" @change="pickChange(index, ($event.target as HTMLSelectElement).value)">
-                  <option v-for="o in settingChoices" :key="o.value" :value="o.value">{{ o.label }}</option>
-                </select>
+                <span class="wsel">
+                  <select :id="`one-key-${index}`" :value="change.key" @change="pickChange(index, ($event.target as HTMLSelectElement).value)">
+                    <option v-for="o in settingChoices" :key="o.value" :value="o.value">{{ o.label }}</option>
+                  </select>
+                  <span class="wsel-shown" aria-hidden="true"><span data-select-text>{{ chosen(settingChoices, change.key) }}</span><IconChevronDown class="ic" /></span>
+                </span>
               </div>
               <div class="f">
                 <label :for="`one-value-${index}`">{{ t('run.oneRun.value') }}</label>
@@ -606,6 +630,9 @@ function dropFile() {
 .f.inline { flex-direction: row; align-items: center; gap: 8px; }
 .f.inline label { margin: 0; }
 .f.inline select { width: auto; }
+/* A select drawn over its own box (.wsel-shown): on a wide page the select shows as it is and the box is not drawn. */
+.wsel { position: relative; display: block; min-width: 0; }
+.wsel-shown { display: none; }
 .filel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; margin: 0; }
 .group { display: flex; flex-direction: column; gap: 6px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px 14px; margin-top: 14px; min-width: 0; }
 .group legend { padding: 0 6px; font-size: 15px; }
@@ -621,6 +648,15 @@ function dropFile() {
   /* The product type's names and its default are the longest choice on the form, and "De la lista de cables" the
      longest hint in a number box: give each the whole row, so it shows whole. */
   .fields > .span-narrow { grid-column: 1 / -1; }
+  /* A phone's select cuts a long choice short ("Por defecto (Arc…"), so each takes the whole row and its box shows
+     the chosen words whole, wrapping when they need more than a line; the select lies over the box, transparent,
+     so a tap opens the browser's own list and the keyboard and a screen reader still work the select. */
+  .fields > .f:has(> .wsel) { grid-column: 1 / -1; }
+  .wsel-shown { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 10px; border: 1px solid var(--input); border-radius: 9px; background: var(--card); font-size: 16px; line-height: 1.3; color: var(--foreground); }
+  .wsel-shown > span { min-width: 0; overflow-wrap: anywhere; }
+  .f .wsel select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+  .wsel:hover .wsel-shown { border-color: var(--subtle-foreground); }
+  .wsel select:focus-visible + .wsel-shown { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
   .orow { grid-template-columns: minmax(0, 1fr) auto; }
   .orow > .f:nth-child(2) { grid-column: 1; }
   .gbar { gap: 8px; padding-block: 8px 0; }

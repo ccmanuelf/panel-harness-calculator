@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { AREAS_ES, PRODUCTS_ES, STEPS_ES } from '@/lib/names'
 import { keyWord, valueWord } from '@/lib/settingValueWords'
 import { words } from '@/lib/words'
 
@@ -75,5 +76,74 @@ describe('the words inside a setting\'s value', () => {
     expect(valueWord('RING-14-8', 'es', 'code')).toBe('RING-14-8')
     expect(valueWord('16-14 AWG', 'es', 'wire_range')).toBe('16-14 AWG')
     expect(valueWord('10', 'es', 'gauge')).toBe('10')
+  })
+})
+
+// The Spanish reports' list of settings that differ prints a value as this page's list does (ResultDetails, valueWord
+// with the entry's last key). The server can't run this file, so this test writes every answer the page gives into
+// one JSON file, and backend/tests/test_words.py holds the server's rule to the same file: a change to either side
+// fails one of the two tests until both agree. WRITE_VALUE_WORDS=1 rewrites the file from the page's rule.
+const FIXTURE = fileURLToPath(new URL('../fixtures/setting-value-words-es.json', import.meta.url))
+const es = JSON.parse(readFileSync(fileURLToPath(new URL('../../src/locales/es.json', import.meta.url)), 'utf8'))
+
+function pairs(): [string | null, string][] {
+  const out = new Map<string, [string | null, string]>()
+  const add = (field: string | null, value: string) => out.set(JSON.stringify([field, value]), [field, value])
+  // Every text in the seed file, under the last key of the path the change list gives it (lib/view.ts leafChanges).
+  const walk = (v: unknown, field: string | null) => {
+    if (Array.isArray(v)) {
+      const keyed = v.length > 0 && v.every(r => r && typeof r === 'object' && 'id' in r)
+      v.forEach((x, i) => walk(x, keyed ? String((x as { id: unknown }).id) : String(i + 1)))
+    }
+    else if (v && typeof v === 'object') {
+      Object.entries(v).forEach(([k, x]) => walk(x, k))
+    }
+    else if (typeof v === 'string') {
+      add(field, v)
+    }
+  }
+  Object.values(seed).forEach((s: any) => walk(s.value, s.name))
+  // Every shipped key, name and word the rule knows (the source, curve and method words, the steps, areas, product
+  // types, stages, counts and catalog names), an entry added or removed ("-"), and names someone typed, each under
+  // a catalog field, another field and none.
+  const steps = Object.values(seed.methods.value).flatMap((m: any) => m.steps.flatMap((s: any) => [s.id, s.name]))
+  const vocabulary = [
+    ...Object.keys(es.source), ...Object.keys(es.result.curve), ...Object.keys(es.run.methods), ...steps,
+    ...Object.keys(AREAS_ES), ...Object.keys(STEPS_ES), ...Object.keys(PRODUCTS_ES),
+    ...Object.keys(seed.product_types.value), 'Point-to-point wiring', 'Formboard harness',
+    'engineering', 'assembly', 'mounting', 'prep_pack', 'small', 'medium', 'long', 'ft', 'pc', 'roll', 'barrel',
+    'stud', 'percent', 'labeling', 'cutting', 'engineering_per_cable_foot', 'wires', 'terminations', 'devices',
+    'bundles', 'sub_bundles', 'jumpers', 'elevations', 'grounds', 'cable_ft', 'ties', 'job', 'unit',
+    'Tape', 'Pallet', 'Wire, 10 AWG', '-', '', 'box', 'Crate', 'Blue tape 2 in', 'Our own step', 'my_step',
+    'customer file', 'Mixed_Case', 'estimated count', 'derived (legacy)',
+  ]
+  for (const value of vocabulary) {
+    for (const field of [null, 'name', 'unit', 'source', 'style', 'kind', 'minutes', 'id', 'standard', '1', 'item',
+      'part', 'code', 'gauge', 'wire_range'])
+      add(field, value)
+  }
+  const key = (row: unknown) => JSON.stringify(row)
+  return [...out.values()].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+}
+
+describe('the Spanish reports\' words for a changed setting\'s value', () => {
+  it('are the page\'s words, kept in one file the server\'s test reads', () => {
+    const rows = pairs().map(([field, value]) => [field, value, valueWord(value, 'es', field ?? undefined)])
+    expect(rows.length).toBeGreaterThan(2000)
+    const text = `{"pairs": [\n${rows.map(r => `  ${JSON.stringify(r)}`).join(',\n')}\n]}\n`
+    if (process.env.WRITE_VALUE_WORDS === '1')
+      writeFileSync(FIXTURE, text)
+    expect(readFileSync(FIXTURE, 'utf8')).toBe(text)
+    // The words the review named, as the page prints them.
+    const word = (field: string | null, value: string) => rows.find(r => r[0] === field && r[1] === value)![2]
+    expect(word('style', 'stud')).toBe('Perno')
+    expect(word('style', 'barrel')).toBe('Barril')
+    expect(word('kind', 'percent')).toBe('Porcentaje')
+    expect(word('source', 'table')).toBe('Tabla')
+    expect(word('labeling', 'customer_file')).toBe('Archivo del cliente')
+    expect(word('minutes', 'labeling')).toBe('Minutos por método de etiquetado')
+    expect(word('1', 'crate')).toBe('Huacal')
+    expect(word('unit', 'roll')).toBe('Rollo')
+    expect(word('item', 'Crate')).toBe('Crate')
   })
 })

@@ -309,12 +309,89 @@ def _product_keys() -> dict[str, str]:
     return {k: PRODUCTS_ES.get(v, v) for k, v in seed_settings()["product_types"]["value"].items()}
 
 
-def _word(value: Any, lang: str) -> Any:
-    """A changed entry's value in the report's language when it is a shipped name or key (a method, an area, a step or
-    product name); a number, a table or a name someone wrote as it is."""
+# The words the page's list of settings that differ prints for a value (frontend lib/settingValueWords.ts valueWord,
+# which ResultDetails calls with the entry's last key), so the Spanish reports print the same words. The page's test
+# writes every answer its rule gives for the seed file's texts and the shipped vocabularies into
+# frontend/tests/fixtures/setting-value-words-es.json, and test_words.py holds this rule to that same file.
+# A catalog row's own fields: a part or item reads in the language only when it is a shipped catalog name, even one
+# that matches a step or product name; a code, gauge or wire range stays as typed.
+CATALOG_FIELDS = {"part", "item", "code", "gauge", "wire_range"}
+CATALOG_NAMES = {"part", "item"}
+# The page's own words, where they are not the reports' (its run.methods, result.curve and source locale words; its
+# size, unit, style and kind words; its count names, "Jobs per unit" among them).
+PAGE_METHODS_ES = {"customer_file": "Archivo del cliente", "hand_file": "Archivo hecho a mano",
+                   "masking_tape": "Cinta masking", "manual": "Manual", "automatic": "Automático",
+                   "formboard": "Arnés en formboard", "point_to_point": "Cableado punto a punto",
+                   "learning": "En aprendizaje (minutos de la tabla)", "experienced": "Con experiencia"}
+PAGE_METHOD_NAMES = {"Point-to-point wiring": "point_to_point", "Formboard harness": "formboard"}
+PAGE_CURVES_ES = {"linear": "lineal", "slow": "inicio lento", "quick": "inicio rápido", "none": "sin arranque"}
+PAGE_SIZES_ES = {"small": "Chico", "medium": "Mediano", "long": "Largo"}
+PAGE_UNITS_ES = {"ft": "ft", "pc": "pz", "roll": "Rollo"}
+PAGE_STYLES_ES = {"barrel": "Barril", "stud": "Perno"}
+PAGE_KINDS_ES = {"percent": "Porcentaje"}
+PAGE_DRIVERS_ES = {key: es[0] for key, (_, es) in mathview.DRIVERS.items()} | {"job": "Trabajos por unidad"}
+PAGE_SETTING_REFS = {"labeling": "labeling_methods", "cutting": "cutting_methods",
+                     "engineering_per_cable_foot": "engineering_per_cable_foot"}
+
+
+def _plain(key: str) -> str:
+    """A code-style key as plain words ("customer_file" → "Customer file"), else as written (lib/words.ts)."""
+    if not re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)+|[a-z][a-z0-9]*", key):
+        return key
+    text = key.replace("_", " ")
+    return text[:1].upper() + text[1:]
+
+
+def _capital(text: str | None) -> str | None:
+    return None if text is None else text[:1].upper() + text[1:]
+
+
+def _shipped(text: str) -> str | None:
+    """A shipped key or name in Spanish, or None when it is not one the app ships (the page's `shipped`)."""
+    products = _product_keys()
+    if text in products:
+        return products[text]
+    steps = _step_ids()
+    if text in steps:
+        return steps[text]
+    for table in (PRODUCTS_ES, mathview.AREAS_ES, mathview.STEPS_ES):
+        if text in table:
+            return table[text]
+    method = PAGE_METHODS_ES.get(PAGE_METHOD_NAMES.get(text, text))
+    if method is not None:
+        return method
+    if text in mathview.STAGES:
+        return mathview.stage_name(text, "es")
+    return PAGE_SIZES_ES.get(text)
+
+
+def page_value_word(text: str, field: str | None) -> str:
+    """A text inside a changed setting, in Spanish, as the page's list prints it (valueWord with the entry's last
+    key)."""
+    if field in CATALOG_FIELDS:
+        return mathview.MATERIALS_ES.get(text, text) if field in CATALOG_NAMES else text
+    sources = {re.sub(r"[ ()]+", "_", k).strip("_"): v for k, v in SOURCES_ES.items()}
+    setting = PAGE_SETTING_REFS.get(text)
+    for word in (_shipped(text), PAGE_DRIVERS_ES.get(text), PAGE_UNITS_ES.get(text), PAGE_STYLES_ES.get(text),
+                 PAGE_KINDS_ES.get(text), words.SETTINGS[setting][0] if setting else None,
+                 _capital(PAGE_CURVES_ES.get(text)), _capital(sources.get(text))):
+        if word is not None:
+            return word
+    return _plain(text)
+
+
+def _word(value: Any, lang: str, field: str | None = None) -> Any:
+    """A changed entry's value in the report's language: in Spanish a text reads as the page's list prints it
+    (page_value_word); a number, a table and every English value as it is. `field` is the last key of the entry's
+    path, as the page's list passes it."""
     if lang != "es" or not isinstance(value, str):
         return value
-    return _product_keys().get(value) or WORDS["es"]["crews"].get(value) or words.term(value)
+    return page_value_word(value, field)
+
+
+def _leaf(path: str) -> str:
+    """The last key of a changed entry's path ("Consumables per unit › 1 › item" → "item")."""
+    return path.split(" › ")[-1]
 
 
 def _step_ids() -> dict[str, str]:
@@ -499,7 +576,8 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     warn_rows = [["" if w["row"] is None else w["row"], w["message"]] for w in r["warnings"]] or [[x["none"], ""]]
     out.append(Table(x["warnings_table"], [x["row"], x["message"]], warn_rows, [12, 150]))
 
-    differ = [[_path(name, lang), _g(_word(before, lang)), _g(_word(after, lang)), one_run_mark(d, name, x)]
+    differ = [[_path(name, lang), _g(_word(before, lang, _leaf(name))), _g(_word(after, lang, _leaf(name))),
+               one_run_mark(d, name, x)]
               for d in view.get("differs_from_default", [])
               for name, before, after in leaf_changes(d["name"], d["default"], d["value"])] \
         or [[x["none"], "", "", ""]]
