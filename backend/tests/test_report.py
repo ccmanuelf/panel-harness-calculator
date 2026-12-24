@@ -202,7 +202,7 @@ def test_the_limiting_area_sentence_follows_the_inputs(tmp_path: Path) -> None:
     done = load_workbook(out / "result.xlsx", data_only=True)
     assert done["Summary"]["B7"].value == pytest.approx(31.140521603736868, rel=1e-12)
     assert done["Summary"]["D7"].value == "Limited by Engineering; 0.2 people needed there"
-    assert done["Capacity"]["B23"].value == "Limited by Engineering: 0.2 people needed there for 4 a week."
+    assert done["Capacity"]["B23"].value == "Limited by Engineering: 0.2 people needed there for 4 units a week."
 
 
 def test_the_inputs_sheet_marks_the_defaults_as_defaults() -> None:

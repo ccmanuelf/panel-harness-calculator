@@ -9,6 +9,7 @@ import json
 from io import BytesIO, StringIO
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 from pdftext import pdf_text
 
@@ -47,11 +48,11 @@ def run(server, **fields) -> dict:
     return view
 
 
-def exports(server, result_id: int, lang: str) -> dict:
-    """The run's CSV rows, its workbook and its PDF's lines, in one language."""
+def exports(server, result_id: int, lang: str, units: str = "us") -> dict:
+    """The run's CSV rows, its workbook and its PDF's lines, in one language and one unit system."""
     out = {}
     for kind in ("csv", "xlsx", "pdf"):
-        status, body = call(server, "GET", f"/api/results/{result_id}/export/{kind}?lang={lang}")
+        status, body = call(server, "GET", f"/api/results/{result_id}/export/{kind}?lang={lang}&units={units}")
         assert status == 200, (kind, lang)
         out[kind] = body
     return {"csv": list(csv.reader(StringIO(out["csv"].decode("utf-8-sig")))),
@@ -216,7 +217,8 @@ def test_every_value_and_label_the_screen_shows_reads_the_same_in_the_exports(se
             sheet = book.sheetnames[book.sheetnames.index("Áreas" if lang == "es" else "Areas")]
             cells = sheet_rows(book, sheet)
             assert list(cells[0]) == want["areas"] and {c[4] for c in cells[1:]} == {"—"}, lang
-            assert {book[sheet].cell(r, 4).number_format for r in range(2, len(cells) + 1)} == {"General"}, lang
+            # The plan year's legal maximum, a whole number of hours: no decimals, as the page shows it.
+            assert {book[sheet].cell(r, 4).number_format for r in range(2, len(cells) + 1)} == {"#,##0"}, lang
             assert set(want["changes"]) <= {c[:3] for c in sheet_rows(book, "Ajustes cambiados" if lang == "es" else "Settings changed")}, lang
             summary = book[book.sheetnames[0]]
             found = {summary.cell(r, 1).value: summary.cell(r, 2) for r in range(1, summary.max_row + 1)}
@@ -281,6 +283,15 @@ def test_the_reports_words_are_the_pages():
         assert x["defaults"] == page["defaults_title"]
         assert x["defaults_lead"] == page["defaults_lead"][:1].upper() + page["defaults_lead"][1:]
         assert (x["demand_one"], x["demand_value"]) == tuple(w.replace("{n}", "{v}") for w in page["demand"])
+        # The capacity's answer, its area lines and tiles (HarnessAnswer, AreasPanel), the units axis (the areas
+        # table's column) and the metric route length (ResultDetails counts): the page's words.
+        answer = loc["answer"]
+        assert page["answer"] == {"label": answer["label"], "unit": plural(answer["unit"]), "second": answer["second"],
+                                  "people": plural(answer["people"])}
+        assert page["side_hours"] == loc["side"]["hours"] and page["route_length"] == loc["result"]["routeLength"]
+        assert x["units_axis"] == loc["result"]["col"]["unitsWeek"]
+        assert "a la semana" not in " ".join(str(w) for k, w in x.items() if k not in ("c_hours", "gauge_line",
+                                                                                         "tile_gauge")), lang
         # A workbook's sheet names are unique and no longer than a sheet name may be.
         names = list(exports.SHEETS[lang].values())
         assert len(set(names)) == len(names) and all(len(n) <= 31 for n in names)
@@ -291,3 +302,122 @@ def test_the_reports_words_are_the_pages():
     drivers = {k: (en, es) for k, en, es in re.findall(r"'(\w+)': \[\s*'([^']*)',\s*'([^']*)'\s*\]", block)}
     assert len(drivers) == 12
     assert {k: (exports.PAGE_DRIVERS["en"][k], exports.PAGE_DRIVERS["es"][k]) for k in drivers} == drivers
+
+
+# ----- the separate review's findings (Dec 24) -----------------------------------------------------------------------
+
+def formboard_everywhere(server) -> None:
+    save(server, {"method_by_product": {k: "formboard" for k in seed_settings()["product_types"]["value"]}})
+
+
+def capacity_lines(lines: list[str], lang: str) -> list[str]:
+    starts = ("Limited by", "Engineering:", "Formboard area:", "Panel area:") if lang == "en" else \
+        ("Área que limita", "Ingeniería:", "Área de formboard:", "Área de panel:")
+    return [line for line in lines if line.startswith(starts)]
+
+
+def test_the_capacity_answer_reads_in_the_exports_as_on_the_answer_card(server):
+    """The answer card's words (HarnessAnswer: answer.label, answer.unit, answer.second with answer.people and
+    answer.demand) and each area's tile (AreasPanel: answer.unit, side.hours, answer.people) are the PDF's and the
+    workbook's, in English and in Spanish: "Unidades por semana", never "a la semana", and "for 3 units a week"."""
+    formboard_everywhere(server)
+    view = run(server, demand=3, headcount={"Engineering": 1, "Formboard area": 1, "Panel area": 1})
+    r = view["result"]
+    want = {"en": ("Units a week, at the limiting area", "units a week",
+                   "Limited by Formboard area: {p} people needed there for 3 units a week.",
+                   "Formboard area: {u} units a week · {h} h per unit · {p} people needed"),
+            "es": ("Unidades por semana, en el área que limita", "unidades por semana",
+                   "Área que limita: Área de formboard; {p} personas necesarias ahí para 3 unidades por semana.",
+                   "Área de formboard: {u} unidades por semana · {h} h por unidad · {p} personas necesarias")}
+    assert r["limit_area"] == "Formboard area"
+    area = next(a for a in r["areas"] if a["area"] == "Formboard area")
+    numbers = {"p": f'{area["headcount_needed"]:.1f}', "u": f'{area["units_per_week"]:.2f}',
+               "h": f'{area["hours_per_unit"]:.4f}'}
+    for lang, (label, unit, second, tile) in want.items():
+        out = exports(server, view["id"], lang)
+        text = out["pdf"]
+        assert label in text and unit in text, lang
+        assert second.format(**numbers) in capacity_lines(text, lang), (lang, capacity_lines(text, lang))
+        assert tile.format(**numbers) in capacity_lines(text, lang), lang
+        assert not any("a la semana" in line and "ft" not in line and "persona" not in line for line in text), lang
+        book = out["xlsx"]
+        sheet = book["Capacidad" if lang == "es" else "Capacity"]
+        values = [str(c.value) for row in sheet.iter_rows() for c in row if c.value is not None]
+        assert label in values and unit in values, lang
+        # The sentence is a live formula there; its words are the page's, the people picked one or many.
+        pieces = (('"Limited by "', '" people needed"', '" there for "', '" units a week"') if lang == "en" else
+                  ('"Área que limita: "', '" personas necesarias"', '" ahí para "', '" unidades por semana"'))
+        formula = next(v for v in values if v.startswith("=" + pieces[0]) and pieces[2] in v)
+        assert all(p in formula for p in pieces) and "IF(" in formula, (lang, formula)
+
+
+def test_the_workbooks_trimmed_numbers_show_the_pages_decimals_and_thousands(server):
+    """A number the page shows with plain() (people, hours, counts, minutes each, waste, legacy values) shows in the
+    workbook as on the page: the page's thousands separator and the decimals its text shows ("1,250", "2.5"), never
+    General ("1250"). The value stays the number itself."""
+    formboard_everywhere(server)
+    view = run(server, demand=1000, headcount={"Engineering": 1250, "Formboard area": 2.5, "Panel area": 3})
+    for lang in ("en", "es"):
+        book = exports(server, view["id"], lang)["xlsx"]
+        areas = book["Áreas" if lang == "es" else "Areas"]
+        people = {areas.cell(r, 1).value: areas.cell(r, 5) for r in range(2, areas.max_row + 1)}
+        engineering = "Ingeniería" if lang == "es" else "Engineering"
+        formboard = "Área de formboard" if lang == "es" else "Formboard area"
+        # The people are live on the named cells typed on the Run screen (1,250 and 2.5).
+        assert (people[engineering].value, people[engineering].number_format) == ("=people_a1", "#,##0"), lang
+        assert (people[formboard].value, people[formboard].number_format) == ("=people_a2", "#,##0.0"), lang
+        inputs = book["Entradas" if lang == "es" else "Inputs"]
+        typed = {inputs.cell(r, 3).value: inputs.cell(r, 4).value for r in range(1, inputs.max_row + 1)}
+        assert (typed["people_a1"], typed["people_a2"]) == (1250, 2.5), lang
+        assert {areas.cell(r, 4).number_format for r in range(2, areas.max_row + 1)} == {"#,##0"}, lang  # 48 h
+        from app.exports import SHEETS
+        for sheet in (book[name] for name in SHEETS[lang].values() if name in book.sheetnames):
+            for row in sheet.iter_rows(min_row=2):
+                for cell in row:
+                    # General only where it reads as the page does: a whole number under 1,000 (a week, a row).
+                    if cell.data_type in ("n", "f") and cell.number_format == "General":
+                        assert isinstance(cell.value, int) and abs(cell.value) < 1000, (lang, sheet.title,
+                                                                                         cell.coordinate)
+
+
+def test_a_metric_export_prints_the_wire_price_and_the_route_length_in_meters_as_the_metric_screen_does(server):
+    """In a metric run the page shows a wire's price per meter (ResultDetails material: the per-foot price over 0.3048)
+    and the route length in meters ("Route length, all wire", unit m). The metric CSV, workbook and PDF print the
+    same; the US exports keep the foot. The named cell stays in feet: the workbook's route length is that cell times
+    0.3048."""
+    formboard_everywhere(server)
+    view = run(server, demand=1)
+    r = view["result"]
+    feet = r["drivers"]["cable_ft"]["value"]
+    wire = next(m for m in r["material"] if m["kind"] == "wire" and m["unit"] == "ft")
+    per_meter = wire["cost_per_unit"] / 0.3048
+    want = {"en": ("Route length, all wire (m)", "Route length, all wire (ft)", "Counts from the wire list",
+                   "Material per unit", "Price per unit"),
+            "es": ("Largo de ruta, todo el cable (m)", "Largo de ruta, todo el cable (ft)",
+                   "Conteos de la lista de cables", "Material por unidad", "Precio por unidad")}
+    for lang, (metric_name, us_name, counts_title, material_title, price_col) in want.items():
+        for units, name, length, price in (("metric", metric_name, feet * 0.3048, per_meter),
+                                           ("us", us_name, feet, wire["cost_per_unit"])):
+            out = exports(server, view["id"], lang, units)
+            counts = table(out["csv"], counts_title)
+            route = next(row for row in counts[1:] if row[0].startswith(metric_name.split(" (")[0]))
+            assert route[0] == name and float(route[1].replace(",", "")) == pytest.approx(length, abs=1e-6), \
+                (lang, units, route)
+            material = table(out["csv"], material_title)
+            at = material[0].index(price_col)
+            row = next(row for row in material[1:] if row[0] in ("Wire", "Cable"))  # the first wire, as in r
+            assert row[3] == ("m" if units == "metric" else "ft") and \
+                float(row[at]) == pytest.approx(price, abs=1e-6), (lang, units, row)
+            book = out["xlsx"]
+            counts_sheet = book["Conteos de la lista de cables" if lang == "es" else "Counts from the wire list"]
+            cell = next(counts_sheet.cell(i, 2) for i in range(2, counts_sheet.max_row + 1)
+                        if counts_sheet.cell(i, 1).value == name)
+            assert cell.value == ("=(drv_cable_ft)*0.3048" if units == "metric" else "=drv_cable_ft"), (lang, units)
+            mat_sheet = book["Material"]
+            col = [c.value for c in mat_sheet[1]].index(price_col) + 1
+            price_cell = next(mat_sheet.cell(i, col) for i in range(2, mat_sheet.max_row + 1)
+                              if mat_sheet.cell(i, 1).value in ("Wire", "Cable"))
+            assert price_cell.value == pytest.approx(price, rel=1e-12), (lang, units)
+            whole = pdf_rows(out["pdf"])
+            assert name in whole and f"{length:,.2f}" in whole, (lang, units)
+            assert f"{price:,.2f}" in whole, (lang, units)

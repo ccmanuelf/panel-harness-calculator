@@ -16,6 +16,7 @@ import csv
 import io
 import json
 import re
+import string
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -49,16 +50,13 @@ WORDS: dict[str, dict[str, Any]] = {
         "solo_by": "Run on this computer",
         "units_us": "Wire in feet", "units_metric": "Wire in meters",
         "default": "default", "estimate": "estimate", "legacy": "legacy rules",
-        "unit_one": "unit", "unit_many": "units", "a_week": "a week",
         # capacity
         "capacity": "Capacity",
         "q_capacity": "How many units a week can each area build with the people entered, which area limits the "
-                      "output, and how many people does a demand of {demand} a week need?",
-        "capacity_label": "Units a week, at the limiting area", "capacity_unit": "units a week",
-        "capacity_line": "Limited by {area}: {needed} people needed there for {demand} a week.",
-        "area_line": "{area}: {units} a week, {hours} h per unit, {needed} people needed",
+                      "output, and how many people does a demand of {demand} need?",
+        "area_line": "{area}: {units} {unit} · {hours} · {people}",
         "no_limit_label": "People needed for the demand, most of any area", "people_unit": "people",
-        "tile_area": "units a week · {hours} h per unit · {needed} people needed",
+        "tile_area": "{unit} · {hours} · {people}",
         "chart_areas": "Units a week, by area", "chart_areas_caption":
             "With the people entered. The limiting area, the one with the fewest units a week, is in blue.",
         "area_axis": "Area", "units_axis": "Units a week",
@@ -87,7 +85,7 @@ WORDS: dict[str, dict[str, Any]] = {
         # material
         "material": "Material per unit",
         "q_material": "What wire, terminals and tie wraps does one unit use, and how much wire does a demand of "
-                      "{demand} a week need?",
+                      "{demand} need?",
         "material_label": "Wire per unit, all gauges", "material_unit_ft": "ft per unit", "material_unit_m": "m per unit",
         "gauge_line": "{gauge} AWG: {length} {u} per unit, {week} {u} a week",
         "parts_line": "Terminals: {terminals} pc; tie wraps: {ties} pc.",
@@ -105,7 +103,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "chart_cost_caption": "Rates and prices from the settings. The parts are rounded so they add up to the cost "
                               "per unit.",
         "labor_part": "Labor", "material_part": "Material", "c_rate": "Labor rate, {area}", "rate_value": "{v} per h",
-        "cover_capacity": "Limited by {area}; {needed} people needed there",
+        "cover_capacity": "Limited by {area}; {people} there",
         "cover_capacity_none": "No headcount entered, so no area is named as the limit",
         "cover_labor": "{hours} h per unit", "cover_material": "Terminals {terminals} pc; tie wraps {ties} pc",
         "cover_cost": "Labor {labor}; material {material}",
@@ -149,20 +147,17 @@ WORDS: dict[str, dict[str, Any]] = {
         "solo_by": "calculado en esta computadora",
         "units_us": "Cable en pies", "units_metric": "Cable en metros",
         "default": "por defecto", "estimate": "estimado", "legacy": "reglas anteriores",
-        "unit_one": "unidad", "unit_many": "unidades", "a_week": "a la semana",
         "capacity": "Capacidad",
-        "q_capacity": "¿Cuántas unidades a la semana puede hacer cada área con las personas indicadas, qué área limita "
-                      "la producción y cuántas personas necesita una demanda de {demand} a la semana?",
-        "capacity_label": "Unidades a la semana, en el área que limita", "capacity_unit": "unidades a la semana",
-        "capacity_line": "Área que limita: {area}; ahí se necesitan {needed} personas para {demand} a la semana.",
-        "area_line": "{area}: {units} a la semana, {hours} h por unidad, {needed} personas necesarias",
+        "q_capacity": "¿Cuántas unidades por semana puede hacer cada área con las personas indicadas, qué área limita "
+                      "la producción y cuántas personas necesita una demanda de {demand}?",
+        "area_line": "{area}: {units} {unit} · {hours} · {people}",
         "no_limit_label": "Personas necesarias para la demanda, lo más de cualquier área", "people_unit": "personas",
-        "tile_area": "unidades a la semana · {hours} h por unidad · {needed} personas necesarias",
-        "chart_areas": "Unidades a la semana, por área", "chart_areas_caption":
-            "Con las personas indicadas. El área que limita, la de menos unidades a la semana, va en azul.",
-        "area_axis": "Área", "units_axis": "Unidades a la semana",
+        "tile_area": "{unit} · {hours} · {people}",
+        "chart_areas": "Unidades por semana, por área", "chart_areas_caption":
+            "Con las personas indicadas. El área que limita, la de menos unidades por semana, va en azul.",
+        "area_axis": "Área", "units_axis": "Unidades por semana",
         "chart_ramp": "Arranque, {area}", "chart_ramp_caption":
-            "Unidades a la semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
+            "Unidades por semana mientras el área sube a su eficiencia meta, semana a semana, con la curva {curve}. Se "
             "muestra para el área que limitaba la corrida al guardarla; con otras entradas puede limitar otra área.",
         "week_axis": "Semana", "week": "Semana {n}",
         "c_product": "Tipo de producto", "c_method": "Método", "c_demand": "Demanda", "c_year": "Año del plan",
@@ -186,7 +181,7 @@ WORDS: dict[str, dict[str, Any]] = {
         "c_count": "{driver}", "c_mode": "Reglas",
         "material": "Material por unidad",
         "q_material": "¿Qué cable, terminales y cinchos usa una unidad, y cuánto cable necesita una demanda de "
-                      "{demand} a la semana?",
+                      "{demand}?",
         "material_label": "Cable por unidad, todos los calibres", "material_unit_ft": "ft por unidad",
         "material_unit_m": "m por unidad",
         "gauge_line": "{gauge} AWG: {length} {u} por unidad, {week} {u} a la semana",
@@ -207,7 +202,7 @@ WORDS: dict[str, dict[str, Any]] = {
                               "por unidad.",
         "labor_part": "Mano de obra", "material_part": "Material", "c_rate": "Tarifa de mano de obra, {area}",
         "rate_value": "{v} por h",
-        "cover_capacity": "Área que limita: {area}; ahí se necesitan {needed} personas",
+        "cover_capacity": "Área que limita: {area}; {people} ahí",
         "cover_capacity_none": "No se indicaron personas, así que ningún área se nombra como límite",
         "cover_labor": "{hours} h por unidad", "cover_material": "Terminales {terminals} pz; cinchos {ties} pz",
         "cover_cost": "Mano de obra {labor}; material {material}",
@@ -244,6 +239,10 @@ PAGE: dict[str, dict[str, Any]] = {
         "defaults_title": "Filled with defaults", "defaults_lead": "left blank, so the calculation used these",
         "people_assigned": ("{n} person assigned", "{n} people assigned"), "demand_label": "Demand, units a week",
         "demand": ("{n} unit a week", "{n} units a week"),
+        "answer": {"label": "Units a week, at the limiting area", "unit": ("unit a week", "units a week"),
+                   "second": "Limited by {area}: {people} there for {demand}.",
+                   "people": ("{n} person needed", "{n} people needed")},
+        "side_hours": "{h} h per unit", "route_length": "Route length, all wire",
         "row": "Row {row}", "rows": "Rows {from} to {to}", "ignored": "ignored:",
         "titles": {"capacity": "Capacity by area", "lines": "Work lines", "material": "Material per unit",
                    "drivers": "Counts from the wire list", "ramp": "Ramp-up", "warnings": "Warnings",
@@ -267,6 +266,11 @@ PAGE: dict[str, dict[str, Any]] = {
         "defaults_title": "Con valores por defecto", "defaults_lead": "quedaron en blanco, así que el cálculo usó estos",
         "people_assigned": ("{n} persona asignada", "{n} personas asignadas"),
         "demand_label": "Demanda, unidades por semana", "demand": ("{n} unidad por semana", "{n} unidades por semana"),
+        "answer": {"label": "Unidades por semana, en el área que limita",
+                   "unit": ("unidad por semana", "unidades por semana"),
+                   "second": "Área que limita: {area}; {people} ahí para {demand}.",
+                   "people": ("{n} persona necesaria", "{n} personas necesarias")},
+        "side_hours": "{h} h por unidad", "route_length": "Largo de ruta, todo el cable",
         "row": "Fila {row}", "rows": "Filas {from} a {to}", "ignored": "ignorada:",
         "titles": {"capacity": "Capacidad por área", "lines": "Líneas de trabajo", "material": "Material por unidad",
                    "drivers": "Conteos de la lista de cables", "ramp": "Arranque", "warnings": "Advertencias",
@@ -527,8 +531,27 @@ def _cell(value: Any) -> Any:
     return ("'" + value) if isinstance(value, str) and value.startswith(FORMULA_STARTS) else value
 
 
-def _plural(x: dict, n: float) -> str:
-    return x["unit_one"] if n == 1 else x["unit_many"]
+def _places(text: str) -> int:
+    """The decimals a number's text shows ("1,000.5" has one)."""
+    return len(text.split(".", 1)[1]) if "." in text else 0
+
+
+def _text_live(form: str, expr: str, places: int | None) -> str:
+    """A phrase with one number in it ("{n} people needed") as a workbook text expression: the number shown with
+    FIXED, as the report's sentences show theirs."""
+    pieces = []
+    for literal, name, _spec, _conv in string.Formatter().parse(form):
+        if literal:
+            pieces.append('"' + literal.replace('"', '""') + '"')
+        if name is not None:
+            pieces.append(f"FIXED({expr},{places})" if places is not None else f"({expr})")
+    return "&".join(pieces) or '""'
+
+
+def _plural_live(forms: tuple[str, str], expr: str, places: int | None) -> tuple[str, None]:
+    """The page's phrase for a number, one or many as it picks them (lib/view.ts pluralOf: 1 is one), as a workbook
+    expression, so a recalculated sentence picks the same form the page would."""
+    return f"IF(({expr})=1,{_text_live(forms[0], expr, places)},{_text_live(forms[1], expr, places)})", None
 
 
 def _area(area: str, lang: str) -> str:
@@ -645,8 +668,12 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         kind = m["kind"]
         counter[kind] = counter.get(kind, 0) + 1
         k = counter[kind]
+        price = m.get("cost_per_unit")
         if kind == "wire" and m["unit"] == "ft":
             qty, unit = _length(m["length_ft"], units), lu
+            # A wire price is kept per foot; the page shows it per meter in a metric run (ResultDetails material).
+            if price is not None and units == "metric":
+                price = price / M_PER_FT
             code = f"wire_m_w{k}" if units == "metric" else f"wire_ft_w{k}"
         elif kind == "wire":
             qty, unit, code = m["quantity"], m["unit"], f"wire_m_w{k}"
@@ -660,16 +687,21 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
                Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
                Num(m.get("waste_percent", 0), 2, trim=True), source_name(m["source"], lang)]
         if costs:
-            row += [Num(m.get("cost_per_unit"), 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
+            row += [Num(price, 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
         mat_rows.append(row)
     out.append(Table(title["material"], [col["kind"], col["item"], col["perUnit"], col["unit"], col["perWeek"],
                                          f'{col["waste"]} %', col["source"]]
                      + ([col["price"], col["cost"]] if costs else []),
                      mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else []), sheet["material"]))
 
-    counts = [[_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}", trim=key != "cable_ft"),
-               source_name(d["source"], lang), d.get("note", "")]
-              for key, d in r["drivers"].items()]
+    def count_row(key: str, d: dict) -> list[Any]:
+        if key == "cable_ft" and units == "metric":
+            # The page's route length in a metric run is in meters (ResultDetails counts); the named cell stays in feet.
+            return [f'{page["route_length"]} (m)', Num(d["value"] * M_PER_FT, 2, f"(drv_cable_ft)*{M_PER_FT}"),
+                    source_name(d["source"], lang), d.get("note", "")]
+        return [_driver_label(key, lang), Num(d["value"], 2, f"drv_{mathview.safe(key)}", trim=key != "cable_ft"),
+                source_name(d["source"], lang), d.get("note", "")]
+    counts = [count_row(key, d) for key, d in r["drivers"].items()]
     out.append(Table(title["drivers"], [col["driver"], col["count"], col["source"], x["note"]], counts,
                      [34, 14, 22, 60], sheet["drivers"]))
 
@@ -907,16 +939,38 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     def needed_of(area: dict) -> float:
         return v.get(f"people_needed_a{ks[area['area']]}", area["headcount_needed"])
 
+    # The capacity's words are the page's (its answer card and its area tiles): "Limited by Engineering: 0.2 people
+    # needed there for 4 units a week.", "29.81 units a week · 0.0335 h per unit · 0.2 people needed".
+    page = PAGE[lang]
+    answer = page["answer"]
+
+    def people_text(n: float) -> str:
+        return answer["people"][_plural_of(n)].format(n=_num(n, 1))
+
+    def unit_text(n: float | None) -> str:
+        return answer["unit"][_plural_of(n)]
+
+    def hours_text(h: float) -> str:
+        return page["side_hours"].format(h=_num(h, 4))
+
+    demand_places = _places(_trimmed(demand, 2))
+    demand_page = page["demand"][_plural_of(demand)].format(n=_trimmed(demand, 2))
+    demand_page_live = _plural_live(page["demand"], "demand", demand_places)
+
     area_lines, area_live = [], []
     for a in areas:
         k = ks[a["area"]]
         if a.get("units_per_week") is None:
             continue
-        area_lines.append(x["area_line"].format(area=_area(a["area"], lang), units=_num(v.get(f"units_week_a{k}", a["units_per_week"]), 2),
-                                                hours=_num(v.get(f"h_unit_a{k}", a["hours_per_unit"]), 4),
-                                                needed=_num(needed_of(a), 1)))
+        units_now = v.get(f"units_week_a{k}", a["units_per_week"])
+        area_lines.append(x["area_line"].format(area=_area(a["area"], lang), units=_num(units_now, 2),
+                                                unit=unit_text(units_now),
+                                                hours=hours_text(v.get(f"h_unit_a{k}", a["hours_per_unit"])),
+                                                people=people_text(needed_of(a))))
         area_live.append(L(x["area_line"], area=_area(a["area"], lang), units=(f"units_week_a{k}", 2),
-                           hours=(f"h_unit_a{k}", 4), needed=(f"people_needed_a{k}", 1)))
+                           unit=_plural_live(answer["unit"], f"units_week_a{k}", None),
+                           hours=(_text_live(page["side_hours"], f"h_unit_a{k}", 4), None),
+                           people=_plural_live(answer["people"], f"people_needed_a{k}", 1)))
     # In the XLSX the limiting area is a formula too: whichever staffed area has the fewest units a week, so a change
     # on the Inputs sheet that moves the limit moves the sentence with it.
     staffed_k = [(a["area"], ks[a["area"]]) for a in areas if a.get("units_per_week") is not None
@@ -937,15 +991,16 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         else:
             live_area, live_needed = _area(limit, lang), (f"people_needed_a{lk}", 1)
         cap_value = v.get("limit_units", la["units_per_week"])
-        cap_answer = K.Answer(x["capacity_label"], _num(cap_value, 2), x["capacity_unit"],
-                              [x["capacity_line"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1),
-                                                         demand=_g(demand))] + area_lines,
+        live_people = _plural_live(answer["people"], *live_needed)
+        cap_answer = K.Answer(answer["label"], _num(cap_value, 2), unit_text(cap_value),
+                              [answer["second"].format(area=_area(limit, lang), people=people_text(needed_of(la)),
+                                                       demand=demand_page)] + area_lines,
                               ticks=(demand, cap_value) if cap_value else None,
-                              live_lines=[L(x["capacity_line"], area=live_area, needed=live_needed,
-                                            demand=("demand", None))] + area_live)
-        cap_cover = x["cover_capacity"].format(area=_area(limit, lang), needed=_num(needed_of(la), 1))
-        cap_cover_live = L(x["cover_capacity"], area=live_area, needed=live_needed)
-        cap_cover_value, cap_cover_unit = _num(cap_value, 2), x["capacity_unit"]
+                              live_lines=[L(answer["second"], area=live_area, people=live_people,
+                                            demand=demand_page_live)] + area_live)
+        cap_cover = x["cover_capacity"].format(area=_area(limit, lang), people=people_text(needed_of(la)))
+        cap_cover_live = L(x["cover_capacity"], area=live_area, people=live_people)
+        cap_cover_value, cap_cover_unit = _num(cap_value, 2), unit_text(cap_value)
     else:
         most = max(areas, key=needed_of)
         cap_answer = K.Answer(x["no_limit_label"], _num(needed_of(most), 1), x["people_unit"],
@@ -956,8 +1011,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     cap_tiles = [K.Tile("users", _area(a["area"], lang),
                         _num(v.get(f"units_week_a{ks[a['area']]}", a["units_per_week"]), 2)
                         if a.get("units_per_week") is not None else _num(needed_of(a), 1),
-                        x["tile_area"].format(hours=_num(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"]), 4),
-                                              needed=_num(needed_of(a), 1)))
+                        x["tile_area"].format(unit=unit_text(v.get(f"units_week_a{ks[a['area']]}",
+                                                                   a["units_per_week"])),
+                                              hours=hours_text(v.get(f"h_unit_a{ks[a['area']]}", a["hours_per_unit"])),
+                                              people=people_text(needed_of(a))))
                  for a in areas]
     staffed = [a for a in areas if a.get("units_per_week") is not None]
     cap_visuals: list = []
@@ -1081,11 +1138,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
                               [_num(wire_len(k, m), 2) for k, m in enumerate(wires, start=1)], None,
                               x["gauge_axis"], x["wire_axis"].format(u=lu), label_all=True)] if wires else []
 
-    demand_q = (x["unit_one"] if demand == 1 else x["unit_many"])
     sections = [
-        K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=f"{_g(demand)} {demand_q}"),
+        K.Section("capacity", "gauge", x["capacity"], x["q_capacity"].format(demand=demand_page),
                   cap_conditions, answer=cap_answer, tiles=cap_tiles, visuals=cap_visuals),
-        K.Section("material", "package", x["material"], x["q_material"].format(demand=f"{_g(demand)} {demand_q}"),
+        K.Section("material", "package", x["material"], x["q_material"].format(demand=demand_page),
                   mat_conditions,
                   answer=K.Answer(x["material_label"], _num(wire_total, 2),
                                   x["material_unit_m"] if units == "metric" else x["material_unit_ft"],
@@ -1454,7 +1510,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                       else PAGE[lang]["demand"] if d["key"] == "demand" else None)
             if words_ and cell.data_type == "n":
                 one, many = (w.replace('"', "").split("{n}") for w in words_)
-                cell.number_format = (f'[=1]"{one[0]}"0"{one[1]}";"{many[0]}"General"{many[1]}"'
+                shown = _fmt(_places(_trimmed(float(raw), 2)))
+                cell.number_format = (f'[=1]"{one[0]}"0"{one[1]}";"{many[0]}"{shown}"{many[1]}"'
                                       .replace('""', ""))
     row += 2
     ws.cell(row, 1, x["standalone_xlsx"]).font = muted
@@ -1475,8 +1532,9 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                         cell = sheet.cell(i_row, i_col, f"={formula}")
                     else:
                         cell = sheet.cell(i_row, i_col, val.value)
-                    # A number the page shows with plain() drops its trailing zeros, as General does.
-                    cell.number_format = "General" if val.trim else _fmt(val.decimals)
+                    # A number the page shows with plain() drops its trailing zeros: the cell shows the decimals its
+                    # text shows, with the page's thousands separator ("1,000", "2.5").
+                    cell.number_format = _fmt(_places(val.text()) if val.trim else val.decimals)
                 else:
                     cell = typed(sheet, i_row, i_col, val)
                 cell.font = body

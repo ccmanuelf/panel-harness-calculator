@@ -168,8 +168,12 @@ His check on his own database found four gaps that a fresh database hides or the
    result shows in the page's words, in both languages: a method no one set reads "not set" ("sin fijar"), not
    blank; a product type reads by its name in the settings in use, so a type renamed after the run reads the same
    on the screen and in its reports; the English list of settings that differ reads a key as plain words; the list
-   of defaults, the full tables, the methods, the curve, the rules and the ignored rows read as on the page. The
-   figures, the CSV's full precision, the workbook's numbers and the hand-off file are unchanged.
+   of defaults, the full tables, the methods, the curve, the rules and the ignored rows read as on the page; the
+   capacity answer and each area's line read as the answer card and the area tiles ("Unidades por semana, en el área
+   que limita", "… para 37 unidades por semana."). A workbook table number shows the page's thousands separator and
+   decimals ("1,250", "2.5"). A metric export prints a wire's price per meter and the route length in meters, as the
+   metric screen does; a US export keeps the foot. The figures, the CSV's full precision, the workbook's values and
+   the hand-off file are unchanged.
 
 ## Open, not faults yet
 

@@ -2,6 +2,25 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-24 — The reports' capacity words, number formats and two metric cells** (pull request
+  `claude/last-recheck-fixes`)
+  - Produced: a fix whose Spanish PDF and workbook still said "Unidades a la semana, en el área que limita" and
+    "… para 37 a la semana" where the answer card says "Unidades por semana…" and "… para 37 unidades por semana",
+    with an English sentence in its own order; table numbers moved to General, so "1000" where the page shows
+    "1,000"; and, left from `main`, a metric export printing a wire's per-foot price beside the unit "m" and the
+    route length in feet under "(ft)" while the metric screen shows the price per meter and the length in meters.
+  - Wrong: each made an export say something other than the screen.
+  - Caught by: the separate review of this pull request.
+  - Decision: settled by the agent under the owner's rule for this pull request, "exports must say exactly what the
+    screen says": the capacity's answer and area lines take the page's `answer.*` and `side.hours` words (held to
+    the locale files by `test_the_reports_words_are_the_pages`); each table number takes the page's thousands
+    separator and decimals as its format, its value unchanged; a metric export prints the wire price as the page
+    does (the per-foot price ÷ 0.3048, a plain cell) and the route length in meters ("Route length, all wire (m)",
+    in the workbook `(drv_cable_ft)*0.3048`, the named cell still in feet); US exports are unchanged in these
+    cells. No calculation changed. To reverse the metric part, set the material row's price back to
+    `m.get("cost_per_unit")` and the counts row back to `_driver_label`/`drv_cable_ft` in `exports.tables()` and
+    drop `test_a_metric_export_prints_the_wire_price_and_the_route_length_in_meters_as_the_metric_screen_does`.
+
 - **2026-12-24 — The reports say what the screen says** (pull request `claude/last-recheck-fixes`)
   - Produced: CSV, XLSX and PDF reports that printed a method no one set as blank where the page's list says "sin
     fijar", and a product type renamed after the run by its shipped name where the page shows the new one; the
