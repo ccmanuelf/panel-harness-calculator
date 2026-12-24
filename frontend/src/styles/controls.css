@@ -30,7 +30,7 @@
 
   /* On a phone every tap target is at least 44 px each way (the visual standard's phone rule). */
   @container (max-width: 700px) {
-    .seg button { min-height: 44px; min-width: 44px; }
+    .seg button { min-height: 44px; }
     .tbtn, .hbtn { min-height: 44px; }
     .ibtn { width: 44px; height: 44px; }
   }

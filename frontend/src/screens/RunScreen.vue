@@ -488,11 +488,11 @@ function dropFile() {
               <label :for="`run-people-${area}`">{{ t('run.people', { area: areaName(area, language) }) }}</label>
               <input :id="`run-people-${area}`" v-model="fields.headcount[area]" inputmode="decimal" :placeholder="defaultIs(runDefaults.headcount ?? 1)" @input="edited">
             </div>
-            <div class="f">
+            <div class="f span-narrow">
               <label for="run-elevations">{{ t('run.elevations') }}</label>
               <input id="run-elevations" v-model="fields.elevations" inputmode="decimal" :placeholder="t('run.fromList')" @input="edited">
             </div>
-            <div class="f">
+            <div class="f span-narrow">
               <label for="run-jumpers">{{ t('run.jumpers') }}</label>
               <input id="run-jumpers" v-model="fields.jumpers" inputmode="decimal" :placeholder="t('run.fromList')" @input="edited">
             </div>
@@ -618,7 +618,8 @@ function dropFile() {
 @container (max-width: 700px) {
   .panel { padding: 14px; border-radius: var(--radius); }
   .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* The product type's names and its default are the longest choice on the form: give it the whole row. */
+  /* The product type's names and its default are the longest choice on the form, and "De la lista de cables" the
+     longest hint in a number box: give each the whole row, so it shows whole. */
   .fields > .span-narrow { grid-column: 1 / -1; }
   .orow { grid-template-columns: minmax(0, 1fr) auto; }
   .orow > .f:nth-child(2) { grid-column: 1; }

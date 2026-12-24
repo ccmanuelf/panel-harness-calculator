@@ -356,6 +356,9 @@ def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(s
     cells = {str(c.value) for ws in load_workbook(BytesIO(_export(server, view["id"], "xlsx", "es"))).worksheets
              for row in ws.iter_rows() for c in row if c.value is not None}
     assert any("Cinta" in c for c in cells) and not any("Tape" in c for c in cells)
+    from pdftext import pdf_text
+    pdf = pdf_text(_export(server, view["id"], "pdf", "es"))
+    assert "Cinta" in pdf and "Tape" not in pdf and not re.search(r"\broll\b", pdf)
     # The hand-off file stays English for the programs that read it.
     handoff = json.loads(_export(server, view["id"], "json", "es"))
     assert {m["item"] for m in handoff["material_lines"]} >= {"Tape", "Pallet"}

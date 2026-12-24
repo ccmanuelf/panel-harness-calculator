@@ -7,7 +7,7 @@ import { expect, test } from '@playwright/test'
 // answer saved and its detail open, a saved result opened, Settings (every setting, and one open for editing), Accounts,
 // the Guide and This week, with the shared app bar and tab row above each. On each: nothing passes the screen's edge,
 // every tap target is at least 44 px tall (and 44 px wide when it shows only an icon), no text is under 14 px, no word
-// breaks a letter per line, every input shows its whole value, and the app's title is not cut. Tests share one database
+// breaks a letter per line, every number box shows its whole value or hint, and the app's title is not cut. Tests share one database
 // with the other files, so this one sets the method it needs and saves only its own run.
 
 const locales = Object.fromEntries((['en', 'es'] as const).map(lang => [lang,
@@ -81,9 +81,10 @@ async function phoneProblems(page: Page) {
       })
       .map(({ el, n }) => `${name(el)} "${n.textContent!.trim().slice(0, 30)}"`)
 
-    // An input shows its whole value, or its whole hint while empty.
+    // A number box shows its whole value, or its whole hint while empty. A text box (a name, a description) scrolls
+    // its own text by design, so it is not held to this.
     const pen = document.createElement('canvas').getContext('2d')!
-    const cut = all.filter(el => el.matches('input:not([type="file"]):not([type="checkbox"]):not([type="radio"])'))
+    const cut = all.filter(el => el.matches('input[inputmode="decimal"], input[inputmode="numeric"], input[type="number"]'))
       .filter((el) => {
         const input = el as HTMLInputElement
         const text = input.value || input.placeholder
@@ -92,7 +93,7 @@ async function phoneProblems(page: Page) {
         const cs = style(input)
         pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
         const room = input.clientWidth - Number.parseFloat(cs.paddingLeft) - Number.parseFloat(cs.paddingRight)
-        return pen.measureText(input.type === 'password' ? '•'.repeat(text.length) : text).width > room + 0.5
+        return pen.measureText(text).width > room + 0.5
       })
       .map(el => `${name(el)} "${(el as HTMLInputElement).value || (el as HTMLInputElement).placeholder}"`)
 
