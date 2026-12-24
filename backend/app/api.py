@@ -183,7 +183,12 @@ NAMELESS = words.UNTITLED[0]
 RETIRED_WORDS = {
     "run_defaults": {"note": ["A blank field on the Run screen takes these: one unit a week, one person per area, the "
                               "first product type and the first labeling and cutting methods. The result lists every "
-                              "value that came from here."]},
+                              "value that came from here.",
+                              # Dec 24: the tab is "Calculate", so the note names it.
+                              "A blank field on the Run screen takes these: one unit a week, one person per area, the "
+                              "first product type, the first labeling and cutting methods, a learning crew and one "
+                              "unit in the job. The result lists every value that came from here."],
+                     "unit": ["used when the Run screen leaves a field blank"]},
 }
 
 # Entries a later version added inside a setting's value, each with the value a run takes while the entry is missing
