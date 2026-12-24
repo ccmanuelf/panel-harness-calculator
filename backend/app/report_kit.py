@@ -51,7 +51,8 @@ class Live:
     """The same words as a spreadsheet formula, so a workbook's sentences follow its inputs. Each part is a format
     template and its values: a value is plain text, or (spreadsheet expression, decimals or None). The PDF ignores
     this; the XLSX writes it as ="text"&FIXED(expression,decimals)&..., so the separators follow the reader's locale
-    the way the spreadsheet program shows any number; with None the value is joined as it stands."""
+    the way the spreadsheet program shows any number; with None the value is joined as it stands (for an expression
+    that is already text, such as an area's name)."""
     parts: list[tuple[str, dict]]
 
 

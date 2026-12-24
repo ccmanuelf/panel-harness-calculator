@@ -312,6 +312,11 @@ def _trimmed(value: float, most: int) -> str:
     return text.rstrip("0").rstrip(".") if most else text
 
 
+def _shown_places(value: Any) -> int:
+    """The decimals a figure shows as people read it (_g): "1,250" none, "2,383.8" one."""
+    return _places(_g(value))
+
+
 def _g(value: Any) -> str:
     """A number as people read it: at most six decimals, trailing zeros dropped."""
     if isinstance(value, bool):
@@ -582,16 +587,18 @@ class Num:
     """A table number: its value, the decimals the page shows it with, and, in the workbook, the formula that
     recalculates it from the named cells (when the workbook has them). `trim` marks a number the page shows with
     plain() (at most that many decimals, trailing zeros dropped) rather than with a fixed count; a missing value
-    reads as the page shows it, "—"."""
+    reads as the page shows it, "—". `suffix` is the unit the page puts beside each number of its column (" %"):
+    the text carries it, and in the workbook the cell stays a number with the unit in its format."""
     value: float | None
     decimals: int
     formula: str | None = None
     trim: bool = False
+    suffix: str = ""
 
     def text(self) -> str:
         if self.value is None:
             return PAGE["en"]["missing"]
-        return _trimmed(self.value, self.decimals) if self.trim else _num(self.value, self.decimals)
+        return (_trimmed(self.value, self.decimals) if self.trim else _num(self.value, self.decimals)) + self.suffix
 
 
 @dataclass
@@ -612,8 +619,8 @@ def _text(v: Any) -> str:
 # ----------------------------------------------------------------------------------------------- the tables
 def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
     """The full tables, the same for CSV, XLSX and PDF, with the titles, columns and words the page's own tables use
-    (ResultDetails), and its numbers as it shows them. A column whose cells the page shows with a unit ("10 %")
-    carries the unit in its title instead ("Waste %"), so a cell stays a number. A rate or cost column appears only
+    (ResultDetails), and its numbers as it shows them. A column whose cells the page shows with a unit ("10 %") shows
+    it beside each number too, under the page's own title ("Waste"). A rate or cost column appears only
     for PowerUser and Admin."""
     x, page = WORDS[lang], PAGE[lang]
     col, title, sheet = page["col"], page["titles"], SHEETS[lang]
@@ -685,12 +692,12 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
             qty, unit, code = m["quantity"], m["unit"], None
         row = [x["kinds"].get(kind, kind), m["item"], Num(qty, 2 if kind == "wire" else 0, code), unit,
                Num(qty * r["demand"], 2 if kind == "wire" else 0, f"({code})*(demand)" if code else None),
-               Num(m.get("waste_percent", 0), 2, trim=True), source_name(m["source"], lang)]
+               Num(m.get("waste_percent", 0), 2, trim=True, suffix=" %"), source_name(m["source"], lang)]
         if costs:
             row += [Num(price, 2), Num(m.get("cost"), 4, f"mat_cost_i_m{n}" if m.get("cost") is not None else None)]
         mat_rows.append(row)
     out.append(Table(title["material"], [col["kind"], col["item"], col["perUnit"], col["unit"], col["perWeek"],
-                                         f'{col["waste"]} %', col["source"]]
+                                         col["waste"], col["source"]]
                      + ([col["price"], col["cost"]] if costs else []),
                      mat_rows, [16, 40, 16, 10, 16, 12, 16] + ([14, 14] if costs else []), sheet["material"]))
 
@@ -709,9 +716,9 @@ def tables(view: dict, units: str, lang: str, with_costs: bool) -> list[Table]:
         names = list(r["ramp"][0]["areas"])
         ramp_rows = []
         for w in r["ramp"]:
-            ramp_rows.append([w["week"], Num(w["efficiency"] * 100, 2, f"ramp_eff_n{w['week']}")]
+            ramp_rows.append([w["week"], Num(w["efficiency"] * 100, 2, f"ramp_eff_n{w['week']}", suffix=" %")]
                              + [Num(v["units_per_week"], 2, None) for v in w["areas"].values()])
-        out.append(Table(title["ramp"], [col["week"], f'{col["efficiency"]} %']
+        out.append(Table(title["ramp"], [col["week"], col["efficiency"]]
                          + [col["unitsIn"].format(area=_area(a, lang)) for a in names], ramp_rows,
                          [10, 16] + [24] * len(names), sheet["ramp"]))
 
@@ -826,8 +833,9 @@ def to_csv(view: dict, units: str, lang: str, with_costs: bool, tz: str | None =
         writer.writerow([_cell(t.title)])
         writer.writerow([_cell(c) for c in t.columns])
         for row in t.rows:
-            # Full precision; a missing number as the page shows it.
-            writer.writerow([_cell((v.text() if v.value is None else _g(v.value)) if isinstance(v, Num) else v)
+            # Full precision, with the unit the page puts beside it ("10 %"); a missing number as the page shows it.
+            writer.writerow([_cell((v.text() if v.value is None else _g(v.value) + v.suffix) if isinstance(v, Num)
+                                   else v)
                              for v in row])
     return buffer.getvalue().encode("utf-8-sig")
 
@@ -896,7 +904,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     tag_default = [x["default"]]
     demand = r["demand"]
     demand_text = _demand_text(x, demand)
-    demand_live = L(x["demand_one"] if demand == 1 else x["demand_value"], v=("demand", None))
+    # A condition's figure, in the workbook, goes through FIXED with the decimals its text shows ("1,250", "2.5"),
+    # so it reads with the page's thousands separator as the PDF prints it.
+    shown = _shown_places
+    demand_live = L(x["demand_one"] if demand == 1 else x["demand_value"], v=("demand", shown(demand)))
 
     def chip(key: str, estimate_key: str | None = None) -> tuple[list[str], bool]:
         tags = list(tag_default) if key in defaulted else []
@@ -922,15 +933,15 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         if a.get("headcount") is not None:
             tags, warn = chip(f"headcount:{a['area']}")
             cap_conditions.append(K.Condition(x["c_people"].format(area=_area(a["area"], lang)), _g(a["headcount"]),
-                                              tags, warn, live=L("{v}", v=(f"people_a{k}", None))))
+                                              tags, warn, live=L("{v}", v=(f"people_a{k}", shown(a["headcount"])))))
         cap_conditions.append(K.Condition(x["c_hours"].format(area=_area(a["area"], lang)),
                                           x["hours_value"].format(v=_g(a["hours_per_week"])),
-                                          live=L(x["hours_value"], v=(f"hpw_a{k}", None))))
+                                          live=L(x["hours_value"], v=(f"hpw_a{k}", shown(a["hours_per_week"])))))
     ramp_settings = r.get("ramp_settings") or {}
     if ramp_settings:
         tags, warn = chip("", "target_efficiency_percent")
         cap_conditions.append(K.Condition(x["c_target"], x["percent_value"].format(v=_g(ramp_settings["target_percent"])),
-                                          tags, warn, live=L(x["percent_value"], v=("target", None))))
+                                          tags, warn, live=L(x["percent_value"], v=("target", shown(ramp_settings["target_percent"])))))
         tags, warn = chip("", "ramp_weeks")
         curve = PAGE[lang]["curves"].get(ramp_settings["curve"], ramp_settings["curve"])
         cap_conditions.append(K.Condition(x["c_ramp"], x["ramp_value"].format(weeks=ramp_settings["weeks"], curve=curve),
@@ -1039,7 +1050,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     lab_conditions = []
     tags, warn = chip("", "allowance_percent")
     lab_conditions.append(K.Condition(x["c_allowance"], x["percent_value"].format(v=_g(r["allowance_percent"])), tags,
-                                      warn, live=L(x["percent_value"], v=("allowance", None))))
+                                      warn, live=L(x["percent_value"], v=("allowance", shown(r["allowance_percent"])))))
     lab_conditions.append(K.Condition(x["c_method"], method_word(r["method"], lang)))
     tags, warn = chip("labeling")
     lab_conditions.append(K.Condition(x["c_labeling"], method_word(r["labeling"], lang), tags, warn))
@@ -1051,10 +1062,10 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     if crew == "experienced" and r.get("crew_percent") is not None:
         tags, warn = chip("", "experienced_crew_percent")
         lab_conditions.append(K.Condition(x["c_crew_pace"], x["crew_pace_value"].format(v=_g(r["crew_percent"])), tags,
-                                          warn, live=L(x["crew_pace_value"], v=("crew_pace", None))))
+                                          warn, live=L(x["crew_pace_value"], v=("crew_pace", shown(r["crew_percent"])))))
     tags, warn = chip("job_units")
     lab_conditions.append(K.Condition(x["c_job_units"], _g(r.get("job_units", 1)), tags, warn,
-                                      live=L("{v}", v=("job_units", None))))
+                                      live=L("{v}", v=("job_units", shown(r.get("job_units", 1))))))
     if r["mode"] == "legacy":
         lab_conditions.append(K.Condition(x["c_mode"], PAGE[lang]["modes"]["legacy"], [x["legacy"]], True))
     used_drivers = []
@@ -1067,7 +1078,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
             continue
         est = d["source"] in ("estimated count", "mounting layout")
         lab_conditions.append(K.Condition(_driver_label(key, lang), _g(d["value"]), [x["estimate"]] if est else [], est,
-                                          live=L("{v}", v=(f"drv_{mathview.safe(key)}", None))))
+                                          live=L("{v}", v=(f"drv_{mathview.safe(key)}", shown(d["value"])))))
     total_min = v.get("total_min", r["total_minutes"])
     total_h = v.get("total_h", r["total_hours"])
     lab_lines = [x["labor_line"].format(hours=_num(total_h, 4))]
@@ -1098,13 +1109,13 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
     if wires:
         tags, warn = chip("", "wire_waste_percent")
         mat_conditions.append(K.Condition(x["c_wire_waste"], x["percent_value"].format(v=_g(wires[0]["waste_percent"])),
-                                          tags, warn, live=L(x["percent_value"], v=("wire_waste", None))))
+                                          tags, warn, live=L(x["percent_value"], v=("wire_waste", shown(wires[0]["waste_percent"])))))
     if ties:
         tags, warn = chip("", "tie_waste_percent")
         mat_conditions.append(K.Condition(x["c_tie_waste"], x["percent_value"].format(v=_g(ties[0]["waste_percent"])),
-                                          tags, warn, live=L(x["percent_value"], v=("tie_waste", None))))
+                                          tags, warn, live=L(x["percent_value"], v=("tie_waste", shown(ties[0]["waste_percent"])))))
     if terminals:
-        mat_conditions.append(K.Condition(x["c_spare"], _g(terminals[0]["spare"]), live=L("{v}", v=("spare", None))))
+        mat_conditions.append(K.Condition(x["c_spare"], _g(terminals[0]["spare"]), live=L("{v}", v=("spare", shown(terminals[0]["spare"])))))
     tags, warn = chip("demand")
     mat_conditions.append(K.Condition(x["c_demand"], demand_text, tags, warn, live=demand_live))
 
@@ -1247,6 +1258,18 @@ def _fmt(decimals: int | None) -> str:
     return "#,##0" + ("." + "0" * decimals if decimals else "")
 
 
+def _bare_figure(item: Any, names: set[str]) -> tuple[str, int] | None:
+    """A live condition that is one figure and nothing else ("{v}"): its expression and decimals, when every cell it
+    reads is in the workbook."""
+    if item is None or len(item.parts) != 1 or item.parts[0][0] != "{v}":
+        return None
+    value = item.parts[0][1].get("v")
+    if not isinstance(value, tuple) or value[1] is None:
+        return None
+    expr, places = value
+    return (expr, places) if all(n in names for n in report_kit._names_in(expr)) else None
+
+
 NUMBER = re.compile(r"-?\d{1,3}(,\d{3})*(\.\d+)?|-?\d+(\.\d+)?")
 
 
@@ -1319,7 +1342,9 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         inputs.cell(row, 3, code).font = code_font
         cell = inputs.cell(row, 4, q.value)
         cell.font = strong
-        cell.number_format = _fmt(q.decimals)
+        # The value as typed; shown with the page's thousands separator and the decimals it is written with.
+        cell.number_format = _fmt(q.decimals if q.decimals is not None
+                                  else _places(mathview.show_number(q.value)))
         inputs.cell(row, 6, x["source_default"] if code in defaulted else _source(q, lang)).font = muted
         define(code, inputs, row)
         row += 1
@@ -1357,7 +1382,13 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
         for cond in section.conditions:
             row += 1
             typed(ws, row, 2, cond.label).font = body
-            sentence(ws, row, 3, cond.live, cond.value).font = strong
+            figure = _bare_figure(cond.live, known)
+            if figure:  # a figure alone ("1,500" people) stays a number, shown with the page's separator and decimals
+                value = ws.cell(row, 3, f"={figure[0]}")
+                value.number_format = _fmt(figure[1])
+            else:
+                value = sentence(ws, row, 3, cond.live, cond.value)
+            value.font = strong
             tag = ws.cell(row, 5, ", ".join(cond.tags))
             tag.font = Font(name=sans, size=10, color=K.WARN if cond.warn else K.MUTED)
             if cond.warn:
@@ -1454,7 +1485,9 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                 # page does, so the workbook lands on the same figures as the tables.
                 cell = ws.cell(row, 4, f"={mathview.excel(f.term, names)}")
                 cell.font = strong
-                cell.number_format = _fmt(f.decimals)
+                # A result with no set decimals (a count) shows the decimals its numbers line writes it with.
+                cell.number_format = _fmt(f.decimals if f.decimals is not None
+                                          else _places(mathview.show_number(f.value)))
                 ws.cell(row, 5, f.unit).font = muted
                 typed(ws, row, 6, mathview.as_text(parts_["formula"])).font = body
                 numbers = ws.cell(row, 7, mathview.as_text(parts_["values"]))
@@ -1508,6 +1541,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
             cell.font = strong
             words_ = (PAGE[lang]["people_assigned"] if d["key"].startswith("headcount:")
                       else PAGE[lang]["demand"] if d["key"] == "demand" else None)
+            if not words_ and cell.data_type == "n" and d["key"] != "plan_year":  # the year reads 2027, as typed
+                cell.number_format = _fmt(_shown_places(raw))
             if words_ and cell.data_type == "n":
                 one, many = (w.replace('"', "").split("{n}") for w in words_)
                 shown = _fmt(_places(_trimmed(float(raw), 2)))
@@ -1534,7 +1569,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
                         cell = sheet.cell(i_row, i_col, val.value)
                     # A number the page shows with plain() drops its trailing zeros: the cell shows the decimals its
                     # text shows, with the page's thousands separator ("1,000", "2.5").
-                    cell.number_format = _fmt(_places(val.text()) if val.trim else val.decimals)
+                    cell.number_format = _fmt(_places(val.text().removesuffix(val.suffix)) if val.trim
+                                              else val.decimals) + (f'"{val.suffix}"' if val.suffix else "")
                 else:
                     cell = typed(sheet, i_row, i_col, val)
                 cell.font = body
