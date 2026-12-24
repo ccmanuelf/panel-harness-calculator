@@ -200,3 +200,23 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` �
     unit, per week and waste columns the width to hold each whole, with a test of every word in both languages. The
     workbook's decimals are fixed when the file is made, an accepted behaviour (D36). SETTLED.md records the three.
     Display only; no figure changes.
+
+- **2026-12-24 — Kept every PDF table word whole and printed the math's thousands** (pull request
+  `claude/last-four`)
+  - Produced: PDF appendix tables that broke numbers and heading words across lines: 19 work-line rows read
+    "1,603.15" / "75", the Spanish headings "Personas" and "Conteo" and the English "person-week" split mid-word, and
+    the legacy table "11,144.365808"; and math numbers lines that wrote "((1500) × (46))" and "= 1164.95 min" with no
+    thousands separator, on the screen, in the PDF and in the workbook's Numbers column alike, where every other
+    number of the page reads "1,500".
+  - Wrong: a split number reads as two figures; the math does not print a figure as the rest of the page does.
+  - Caught by: the owner's final recheck on his Mac.
+  - Decision: "Fix all four, then done". Settled by the agent: each PDF table keeps its column shares, and a column
+    too narrow for its longest word (a number, or a heading word in bold) takes the width it needs from the columns
+    with room to spare, so a cell wraps only between words, tested on every table in both languages, US and metric,
+    with and without costs. The math's numbers lines and step results take the page's thousands separator wherever
+    a reader sees them (the screen's math, the planner's quick gap, the PDF, the workbook's Numbers column); the
+    workbook's live formulas keep their plain constants, so no value changes. The brief asked to match the screen,
+    and the screen's math printed no separator either, so the screen's math changed with the reports, checked in the
+    browser in both languages. The guide's example boxes already kept each number with its unit at 360 and 1280 px;
+    a browser check now holds that. Each fix with a test shown failing on `main` first. Display only; no figure
+    changes.

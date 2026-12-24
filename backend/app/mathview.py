@@ -96,6 +96,17 @@ def show_number(value: float, decimals: int | None = None) -> str:
     return f"{v:.{decimals if decimals is not None else 10}f}".rstrip("0").rstrip(".")
 
 
+def display_number(value: float, decimals: int | None = None) -> str:
+    """A number as the math writes it for a reader, on the screen and in the reports: as show_number, with the page's
+    thousands separator ("1,500", "1,164.95"). Spreadsheet formulas keep show_number's plain digits."""
+    text = show_number(value, decimals)
+    sign, digits = ("-", text[1:]) if text.startswith("-") else ("", text)
+    whole, dot, rest = digits.partition(".")
+    if not whole.isdigit():
+        return text
+    return f"{sign}{int(whole):,}{dot}{rest}"
+
+
 def _ceil(x: float) -> float:
     """As the engine rounds up: float noise far below a whole number is ignored (11 × 12 ÷ 3 gives 44)."""
     return float(math.ceil(round(x, 9)))
@@ -155,7 +166,7 @@ def _render(term: Term, lang: str, numbers: bool, extra: int = 0) -> list[dict]:
     if term.kind == "q":
         q = term.q
         return [{"type": "text", "text": "("},
-                {"type": "number", "text": show_number(q.value, _shown(q, extra))} if numbers
+                {"type": "number", "text": display_number(q.value, _shown(q, extra))} if numbers
                 else {"type": "name", "text": q.label},
                 {"type": "text", "text": ")"}]
     inner = [_render(t, lang, numbers, extra) for t in term.terms]
@@ -240,7 +251,7 @@ class Formula:
                                *_render(self.term, lang, False)]),
             "values": _merge([{"type": "text", "text": "= "}, *_render(self.term, lang, True, self.extra),
                               {"type": "text", "text": " = "},
-                              {"type": "number", "text": show_number(self.value, self.decimals)}]),
+                              {"type": "number", "text": display_number(self.value, self.decimals)}]),
             "unit": self.unit,
             "value": self.value,
             "decimals": self.decimals,
@@ -839,7 +850,7 @@ def steps(result: dict, lang: str, units: str, shows_costs: bool) -> list[dict]:
     b = build(result, lang, units, shows_costs)
     return [{
         "key": s["key"], "title": s["title"], "ref": s["ref"],
-        "result": f'{show_number(s["result"].value, s["result"].decimals)} {s["result"].unit}'.strip(),
+        "result": f'{display_number(s["result"].value, s["result"].decimals)} {s["result"].unit}'.strip(),
         "formulas": [f.parts(lang) for f in s["formulas"]],
     } for s in b.steps]
 

@@ -64,15 +64,16 @@ export const roundUp = (term: Quantity | Term): Term => ({ kind: 'fn', fn: 'roun
 export const larger = (...terms: (Quantity | Term)[]): Term => ({ kind: 'fn', fn: 'larger', terms: terms.map(leaf) })
 export const smaller = (...terms: (Quantity | Term)[]): Term => ({ kind: 'fn', fn: 'smaller', terms: terms.map(leaf) })
 
-/** A number as it is shown: rounded to its decimals, no thousands separator, no trailing zeros. */
+/** A number as it is shown: rounded to its decimals, no trailing zeros. */
 export function shown(value: number, decimals?: number): number {
   return decimals == null ? value : Number(value.toFixed(decimals))
 }
 
+/** The shown number as text, with the page's thousands separator ("1,250", "1,220.19"), as the planner's math writes it. */
 export function showNumber(value: number, decimals?: number): string {
   if (!Number.isFinite(value))
     return '—'
-  return String(shown(value, decimals))
+  return String(shown(value, decimals)).replace(/^-?\d+/, whole => whole.replace(/\B(?=(\d{3})+$)/g, ','))
 }
 
 function evaluate(term: Term): number {

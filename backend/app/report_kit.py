@@ -768,12 +768,40 @@ class _Draw:
         for t in self.r.appendix:
             self.table(t)
 
+    def column_widths(self, t: Table, size: float, pad: float) -> list[float]:
+        """The table's shares of the page, widened where a column's longest word (a heading word in bold, a number
+        such as "1,603.1575", a word such as "person-week") would not fit on one line, so a cell wraps only between
+        words. The width a column gains comes from the columns with room to spare, in proportion to that room; a
+        column that already holds its longest word keeps its share."""
+        pdf = self.pdf
+        share = [x * pdf.epw / sum(t.widths) for x in t.widths]
+
+        def longest(k: int) -> float:
+            found = 0.0
+            for style, cells in (("B", [t.columns[k]]), ("", [row[k] for row in t.rows])):
+                pdf.set_font("Sans", style, size)
+                for cell in cells:
+                    for word in str(cell).split():
+                        found = max(found, pdf.get_string_width(word))
+            # The text box of a cell is its width less the pad and fpdf's own cell margin on each side; 0.3 mm more
+            # keeps a word that fits exactly from wrapping on rounding.
+            return found + 2 * pad + 2 * pdf.c_margin + 0.3
+
+        need = [longest(k) for k in range(len(share))]
+        if sum(need) > pdf.epw:  # no layout holds every word whole: the widest words still wrap
+            return share
+        short = sum(max(0.0, n - s) for n, s in zip(need, share, strict=True))
+        if not short:
+            return share
+        room = [max(0.0, s - n) for n, s in zip(need, share, strict=True)]
+        return [n if n > s else s - short * r / sum(room) for n, s, r in zip(need, share, room, strict=True)]
+
     def table(self, t: Table):
         """A table whose cells wrap instead of being cut, so no label is lost."""
         pdf = self.pdf
         self.heading("table", t.title, 11.5)
-        widths = [x * pdf.epw / sum(t.widths) for x in t.widths]
         size, line_h, pad = 8.3, 3.9, 1.0
+        widths = self.column_widths(t, size, pad)
 
         def lines_of(text: str, width: float, style: str) -> list[str]:
             pdf.set_font("Sans", style, size)
