@@ -148,8 +148,8 @@ His check on his own database found four gaps that a fresh database hides or the
    14 px, no word breaks a letter per line and the app's title is not cut. The desktop layout and the quick screen's
    own layout are unchanged.
 2. The shipped catalog's example names and units read in Spanish on the Spanish page and in its reports ("Cable, 10
-   AWG", "Cinta", "rollo"); a name or unit a PowerUser or Admin typed stays as typed, part codes and gauges stay as they
-   are, and the hand-off file stays English.
+   AWG", "Cinta", "rollo"); a name or unit that is not word for word a shipped one stays as typed, in both languages,
+   part codes and gauges stay as they are, and the hand-off file stays English.
 
 ## Open, not faults yet
 

@@ -1,8 +1,8 @@
 // The words inside a setting's value on the Spanish page: the field names of its tables (product type, stage,
 // driver) and the shipped keys and names it holds (product types, areas, methods, steps, stages, counts, sizes, and
-// the catalog's shipped part and item names). The English page keeps them as plain words (lib/words.ts). A name a
-// PowerUser or Admin wrote, and the catalog's codes, gauges and wire ranges, stay as written. A test holds every key
-// and shipped name in the seed file to a Spanish word here, save those spelled the same in both languages
+// the catalog's shipped part and item names). The English page keeps them as plain words (lib/words.ts). A name that
+// is not word for word a shipped one, and the catalog's codes, gauges and wire ranges, stay as typed. A test holds
+// every key and shipped name in the seed file to a Spanish word here, save those spelled the same in both languages
 // (tests/unit/setting-value-words.test.ts).
 import { i18n } from '@/i18n'
 import { AREAS_ES, driverName, PRODUCTS_ES, stageName, STEPS_ES } from './names'

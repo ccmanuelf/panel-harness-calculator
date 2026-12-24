@@ -376,7 +376,7 @@ SIZES = {"medium": ("medium", "mediano"), "small": ("small", "chico"), "long": (
 
 # The shipped catalog's generic example names (the seed file's wire master, terminal lookup, tie-wrap parts and
 # consumables) and their units, in Spanish (the page's lib/settingValueWords.ts MATERIALS_ES, which a test holds equal).
-# A name or unit a PowerUser or Admin wrote stays as written; part codes and gauges are not translated.
+# A name or unit that is not word for word a shipped one stays as typed; part codes and gauges are not translated.
 MATERIALS_ES = {
     "Wire, 10 AWG": "Cable, 10 AWG",
     "Wire, 12 AWG": "Cable, 12 AWG",

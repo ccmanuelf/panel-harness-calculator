@@ -331,7 +331,8 @@ def test_every_shipped_catalog_name_and_unit_has_its_spanish():
 
 def test_shipped_catalog_names_read_in_spanish_and_a_typed_name_stays_as_typed(server):
     """Through the app: the Spanish answer, its math and its reports name the shipped catalog's parts and units in
-    Spanish; the English ones are unchanged; a name a PowerUser or Admin typed stays as typed in both languages."""
+    Spanish; the English ones are unchanged; a name or unit that is not word for word a shipped one stays as typed in
+    both languages."""
     methods = {k: "point_to_point" for k in seed_settings()["product_types"]["value"]}
     assert call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
                                                  "note": ""})[0] == 200
@@ -421,7 +422,7 @@ def test_a_value_of_the_wrong_shape_names_its_field_with_the_check_in_spanish(se
 
 def test_engine_part_names_and_sources_read_in_spanish_in_the_reports():
     """A part the catalog lacks is named by the engine; its name, and every source tag, read in Spanish in a Spanish
-    report; a shipped catalog name does too, while a name a PowerUser or Admin wrote stays as written."""
+    report; a shipped catalog name does too, while a name that is not word for word a shipped one stays as typed."""
     assert words.part_name("Wire, 10 AWG (not in the wire master)", "es") == \
         "Cable, 10 AWG (no está en el maestro de cables)"
     assert words.part_name("Terminal X-9 (not in the lookup)", "es") == "Terminal X-9 (no está en la tabla de terminales)"

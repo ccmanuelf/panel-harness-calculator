@@ -102,4 +102,5 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     Spanish throughout (settled Dec 22, 3).
   - Caught by: the owner's final sweep on his Mac, at 360 px in both languages.
   - Decision: "Yes, send the fixes". The phone sizes are settled by the agent, with a 360 px browser test of every tab
-    in both languages; the shipped names read in Spanish and a typed name stays as typed, with tests.
+    in both languages; the shipped names read in Spanish and a name or unit that is not word for word a shipped one
+    stays as typed, with tests.

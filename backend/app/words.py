@@ -433,8 +433,8 @@ def field_problem(error: dict, lang: str) -> str:
 
 
 # A part name the engine writes when the settings' catalog does not have the part. A catalog's own names read in
-# Spanish when they are the seed file's shipped names (mathview.MATERIALS_ES); a name a PowerUser or Admin wrote stays
-# as written.
+# Spanish when they are the seed file's shipped names (mathview.MATERIALS_ES); a name that is not word for word a
+# shipped one stays as typed.
 PARTS = [
     (re.compile(r"^Wire, (?P<g>.+) AWG \(not in the wire master\)$"), "Cable, {g} AWG (no está en el maestro de cables)"),
     (re.compile(r"^Terminal (?P<c>.+) \(not in the lookup\)$"), "Terminal {c} (no está en la tabla de terminales)"),
@@ -462,9 +462,9 @@ def request_language(query_lang: str | None, page_lang: str | None = None) -> st
 def localize(view: dict, lang: str) -> dict:
     """A result view with every text the engine wrote in the language: warnings, ignored-row reasons, the counts'
     notes, the legacy differences, the names of the settings that differ from the defaults, the part names the
-    engine writes for a part the catalog lacks, and the shipped catalog's names and units. A part name a PowerUser or
-    Admin wrote stays as written, as the math view shows it. The result's name, product and description read in the
-    language when they are the blank name or the sample's shipped words. Nothing is changed in place (the view may hold the saved row's own result)."""
+    engine writes for a part the catalog lacks, and the shipped catalog's names and units. A name or unit that is not
+    word for word a shipped one stays as typed, as the math view shows it. The result's name, product and description
+    read in the language when they are the blank name or the sample's shipped words. Nothing is changed in place (the view may hold the saved row's own result)."""
     out = dict(view)
     r = dict(view["result"])
     if "name" in view:
