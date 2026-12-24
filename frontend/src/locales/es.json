@@ -6,7 +6,9 @@
     "signOut": "Cerrar sesión",
     "solo": "Modo individual: usted es Administrador",
     "loadFailed": "La calculadora no pudo conectarse con su backend. Revise que esté en marcha y vuelva a cargar la página.",
-    "footer": "Hecho por Manuel Campos para la industria manufacturera"
+    "footer": "Hecho por Manuel Campos para la industria manufacturera",
+    "demo": "Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.",
+    "visitor": "Visitante"
   },
   "shell": {
     "language": "Idioma de la interfaz",
@@ -110,7 +112,8 @@
     "undoFill": "Deshacer la apertura del trabajo de Esta semana",
     "what": "Tablero o producto",
     "whatHint": "Para qué son los números",
-    "description": "Descripción"
+    "description": "Descripción",
+    "pickMethodDemo": "Elija el método para {product}. En la demostración pública su elección es un cambio solo para esta corrida."
   },
   "simple": {
     "ask": "¿Puede mi cuadrilla armar {n} unidad esta semana? | ¿Puede mi cuadrilla armar {n} unidades esta semana?",
@@ -159,7 +162,8 @@
     "readerOpen": "Abrir resultados guardados",
     "pickOnPlanner": "Elíjalo en el planeador completo, que se abre con este trabajo; su elección se guarda como una nueva versión de ajustes.",
     "plannerShort": "Abrir el planeador completo",
-    "sampleWeek": "Su semana también es inventada: {demand} unidad y {people} personas en cada área del taller. | Su semana también es inventada: {demand} unidades y {people} personas en cada área del taller."
+    "sampleWeek": "Su semana también es inventada: {demand} unidad y {people} personas en cada área del taller. | Su semana también es inventada: {demand} unidades y {people} personas en cada área del taller.",
+    "pickOnPlannerDemo": "Elíjalo en el planeador completo, que se abre con este trabajo; en la demostración pública su elección es un cambio solo para esta corrida."
   },
   "answer": {
     "label": "Unidades por semana, en el área que limita",
@@ -308,7 +312,8 @@
     "at": "Cuándo",
     "open": "Abrir",
     "openOne": "Abrir el resultado {id}",
-    "solo": "calculado en esta computadora"
+    "solo": "calculado en esta computadora",
+    "demo": "calculado en la demostración pública"
   },
   "settings": {
     "title": "Ajustes",
@@ -328,7 +333,8 @@
     "versions": "Versiones de ajustes",
     "notSet": "sin fijar",
     "yes": "sí",
-    "no": "no"
+    "no": "no",
+    "demo": "En la demostración pública los ajustes no se guardan: cambie un valor solo para su propia corrida, en Cambios solo para esta corrida, en Calcular."
   },
   "accounts": {
     "mode": "Cómo se usa esta calculadora",
@@ -544,7 +550,8 @@
     },
     "people": {
       "solo": "el usuario individual",
-      "seed": "el archivo de valores de fábrica"
+      "seed": "el archivo de valores de fábrica",
+      "demo": "el visitante de la demostración pública"
     },
     "field": {
       "name": "Nombre de esta corrida",

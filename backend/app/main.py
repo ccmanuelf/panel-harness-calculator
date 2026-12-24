@@ -1,5 +1,8 @@
 """The calculator's backend: the API under /api, and the built frontend served as static files."""
 
+import os
+import re
+import secrets
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -12,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import words
+from .access import VISITOR_COOKIE
 from .api import build_router
 from .store import Store
 
@@ -64,6 +68,52 @@ class GuardMiddleware:
                 await _too_large(send)
 
 
+class VisitorMiddleware:
+    """The public demo only: each browser is its own anonymous visitor, by a random id in an HttpOnly, SameSite=Lax
+    cookie (Secure over https), handed to the routes in the request's scope. The id is never shown or exported."""
+
+    WELL_FORMED = re.compile(r"[A-Za-z0-9_-]{43}")  # what secrets.token_urlsafe(32) makes
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        visitor = self.from_cookie(dict(scope["headers"]).get(b"cookie", b"").decode("latin-1"))
+        fresh = visitor is None
+        if fresh:
+            visitor = secrets.token_urlsafe(32)
+        scope[VISITOR_COOKIE] = visitor
+
+        async def with_cookie(message):
+            if fresh and message["type"] == "http.response.start":
+                cookie = f"{VISITOR_COOKIE}={visitor}; Path=/; HttpOnly; SameSite=Lax"
+                if scope.get("scheme") == "https":
+                    cookie += "; Secure"
+                message["headers"] = list(message.get("headers", [])) + [(b"set-cookie", cookie.encode())]
+            await send(message)
+
+        await self.app(scope, receive, with_cookie)
+
+    def from_cookie(self, header: str) -> str | None:
+        for part in header.split(";"):
+            name, _, value = part.strip().partition("=")
+            if name == VISITOR_COOKIE and self.WELL_FORMED.fullmatch(value):
+                return value
+        return None
+
+
+def demo_on() -> bool:
+    """CALCULATOR_DEMO=1 turns the public demo on; anything else, or nothing, leaves it off."""
+    return os.environ.get("CALCULATOR_DEMO") == "1"
+
+
+def demo_hosts() -> list[str]:
+    """CALCULATOR_ALLOWED_HOSTS, comma separated: the names the public demo answers to, besides this machine's own."""
+    return [h.strip() for h in os.environ.get("CALCULATOR_ALLOWED_HOSTS", "").split(",") if h.strip()]
+
+
 class _BodyTooLarge(Exception):
     pass
 
@@ -76,7 +126,12 @@ async def _too_large(send) -> None:
     await send({"type": "http.response.body", "body": body})
 
 
-def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = None) -> FastAPI:
+def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = None, demo: bool | None = None,
+               allowed_hosts: list[str] | None = None) -> FastAPI:
+    """The app. demo and allowed_hosts default to CALCULATOR_DEMO and CALCULATOR_ALLOWED_HOSTS; the extra host names
+    are answered only on the public demo."""
+    demo = demo_on() if demo is None else demo
+    extra_hosts = (demo_hosts() if allowed_hosts is None else allowed_hosts) if demo else []
     # No /docs, /redoc or /openapi.json: nothing in the page calls them (no orphans).
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -105,11 +160,14 @@ def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = N
         errors = [e | {"msg": words.field_problem(e, lang)} for e in exc.errors()]
         return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
-    app.include_router(build_router(Store(database_url)))
+    app.include_router(build_router(Store(database_url, demo=demo)))
 
     # Mounted last, so it can't shadow a route. A missing folder stops the server at startup: build the frontend first.
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
-    # Only this machine's own names: a web page that points another name at 127.0.0.1 is refused.
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_HOSTS))
+    if demo:
+        app.add_middleware(VisitorMiddleware)
+    # Only this machine's own names (and on the public demo, its own address): a web page that points another name at
+    # 127.0.0.1 is refused.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, *extra_hosts])
     app.add_middleware(GuardMiddleware)
     return app

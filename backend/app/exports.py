@@ -23,7 +23,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from . import APP_VERSION, mathview, report_kit, words
-from .access import SOLO, strip_costs
+from .access import DEMO_VISITOR, SOLO, strip_costs
 from .settings_store import seed_settings
 
 EXPORTS = ("csv", "xlsx", "pdf", "json")
@@ -48,6 +48,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "meta": "{result} · Saved by {by}, {at} · Settings version {version} · {units}",
         "meta_solo": "{result} · Run on this computer, {at} · Settings version {version} · {units}",
         "solo_by": "Run on this computer",
+        "meta_demo": "{result} · Run on the public demo, {at} · Settings version {version} · {units}",
+        "demo_by": "Run on the public demo",
         "units_us": "Wire in feet", "units_metric": "Wire in meters",
         "default": "default", "estimate": "estimate", "legacy": "legacy rules",
         # capacity
@@ -145,6 +147,8 @@ WORDS: dict[str, dict[str, Any]] = {
         "meta": "{result} · Guardado por {by}, {at} · Versión de ajustes {version} · {units}",
         "meta_solo": "{result} · calculado en esta computadora, {at} · Versión de ajustes {version} · {units}",
         "solo_by": "calculado en esta computadora",
+        "meta_demo": "{result} · calculado en la demostración pública, {at} · Versión de ajustes {version} · {units}",
+        "demo_by": "calculado en la demostración pública",
         "units_us": "Cable en pies", "units_metric": "Cable en metros",
         "default": "por defecto", "estimate": "estimado", "legacy": "reglas anteriores",
         "capacity": "Capacidad",
@@ -812,9 +816,10 @@ def subject(r: dict, lang: str) -> str:
     return x["for"].format(product=named) if named else x["no_product"]
 
 
-def solo(view: dict) -> bool:
-    """Solo mode has no accounts: the run was made by whoever uses this computer, so the reports say that."""
-    return view.get("created_by") == SOLO.name
+def ran_on(view: dict) -> str | None:
+    """Where a run with no account behind it was made: "solo" (whoever uses this computer) or "demo" (a visitor to the
+    public demo), so the reports say that; None for a run saved by an account."""
+    return {SOLO.name: "solo", DEMO_VISITOR: "demo"}.get(view.get("created_by"))
 
 
 def header(view: dict, lang: str, tz: str | None = None) -> list[tuple[str, str]]:
@@ -822,7 +827,7 @@ def header(view: dict, lang: str, tz: str | None = None) -> list[tuple[str, str]
     changes = "; ".join(d["name"] for d in view.get("differs_from_default", []) if d.get("one_run")) or x["none"]
     return [(x["result"], f'{view["id"]}: {view["name"]}'), (x["product"], subject(view["result"], lang)),
             (x["settings"], str(view["settings_version"])),
-            (x["changes"], changes), (x["by"], x["solo_by"] if solo(view) else view["created_by"]),
+            (x["changes"], changes), (x["by"], x[f"{ran_on(view)}_by"] if ran_on(view) else view["created_by"]),
             (x["at"], local_time(view["created_at"], tz))]
 
 
@@ -1215,7 +1220,7 @@ def pdf_report(view: dict, lang: str, units: str, with_costs: bool, tz: str | No
         by_key[step["key"]].math.append(K.MathStep(step["title"], shown, [f.parts(lang) for f in step["formulas"]]))
 
     at = local_time(view["created_at"], tz)
-    meta = x["meta_solo" if solo(view) else "meta"].format(result=view["name"], by=view["created_by"], at=at, version=view["settings_version"],
+    meta = x[f"meta_{ran_on(view)}" if ran_on(view) else "meta"].format(result=view["name"], by=view["created_by"], at=at, version=view["settings_version"],
                             units=x["units_metric"] if units == "metric" else x["units_us"])
     words = K.Words(
         report=x["report"], answers=x["answers"], section_of=x["section_of"], go_to=x["go_to"],

@@ -106,10 +106,37 @@ them, copy `.env.example` to `.env` at the repository's top and edit it. A varia
 ## Security
 
 The server listens on 127.0.0.1 only and answers only to the names `127.0.0.1` and `localhost`, so a web page that
-points another name at your machine is refused. In solo mode there is no sign-in, so run solo mode only on a machine
+points another name at your machine is refused (the public demo, below, also answers its own host names). In solo mode there is no sign-in, so run solo mode only on a machine
 you alone use. In team mode, five failed sign-ins for one username in 15 minutes make that username wait, and a
 sign-in lasts 12 hours. Requests over 12 MB, wire lists over 20,000 lines and XLSX files that expand past 50 MB are
 refused. Change notes on settings versions are shown only to PowerUser and Admin, since a note may name a rate.
+
+## Public demo
+
+One switch puts the app online as a public demo, for example as a Render web service. It is off unless
+`CALCULATOR_DEMO=1`. On, each browser is its own anonymous visitor, a PowerUser, by a cookie; there is no sign-in, no
+team mode and no saving of settings (a value changes for that visitor's run only); what a visitor types is kept only
+until the server sleeps or restarts and is not shown to other visitors. `SPEC.md` D37 has the whole list.
+
+| Variable | Value |
+|---|---|
+| `CALCULATOR_DEMO` | `1` turns the demo on |
+| `CALCULATOR_ALLOWED_HOSTS` | the demo's own host names, comma separated (`127.0.0.1` and `localhost` always answer) |
+| `CALCULATOR_DATABASE_URL` | optional; without it, `backend/data/calculator.db` |
+| `PYTHON_VERSION` | `3.13.17` (Render) |
+| `NODE_VERSION` | a version the `engines` of `frontend/package.json` allow: `^22.22.2`, `^24.15.0` or `>=26.0.0` (Render) |
+
+Build command:
+
+```sh
+cd frontend && npm ci && npm run build && cd ../backend && pip install -r requirements.txt
+```
+
+Start command (it listens on every address, behind the host's HTTPS proxy):
+
+```sh
+cd backend && python -m uvicorn --factory app.main:create_app --host 0.0.0.0 --port $PORT --forwarded-allow-ips '*'
+```
 
 ## Wire list
 

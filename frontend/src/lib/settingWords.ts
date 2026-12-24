@@ -70,11 +70,14 @@ export const versionNote = (note: string) => (note === shippedVersionNote
   ? i18n.global.t('words.versionNote.shipped')
   : methodPickNote(note) ?? note)
 
-/** Who saved a settings version or a result: the solo user and the seed file in the page's words, an account as its
- * name. The saved list says the solo user's runs were run on this computer (soloKey). */
-export function personName(name: string, soloKey = 'words.people.solo'): string {
+/** Who saved a settings version or a result: the solo user, the public demo's visitor and the seed file in the page's
+ * words, an account as its name. The saved list says the solo user's runs were run on this computer (soloKey) and a
+ * visitor's on the public demo (demoKey). */
+export function personName(name: string, soloKey = 'words.people.solo', demoKey = 'words.people.demo'): string {
   if (name === en.words.people.solo)
     return i18n.global.t(soloKey)
+  if (name === en.words.people.demo)
+    return i18n.global.t(demoKey)
   if (name === en.words.people.seed)
     return i18n.global.t('words.people.seed')
   return name

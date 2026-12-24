@@ -85,6 +85,14 @@ class SavedResult(Base):
     result: Mapped[dict] = mapped_column(JSON)
 
 
+class VisitorResult(Base):
+    """On the public demo (CALCULATOR_DEMO=1), the visitor a saved result belongs to: a hash of the browser's
+    anonymous visitor cookie, so each browser sees only its own results. Empty when the demo is off."""
+    __tablename__ = "visitor_results"
+    result_id: Mapped[int] = mapped_column(ForeignKey("results.id"), primary_key=True)
+    visitor: Mapped[str] = mapped_column(String(64), index=True)
+
+
 class LastInputs(Base):
     __tablename__ = "last_inputs"
     who: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -92,7 +100,8 @@ class LastInputs(Base):
 
 
 class Store:
-    def __init__(self, url: str | None = None) -> None:
+    def __init__(self, url: str | None = None, demo: bool = False) -> None:
+        self.demo = demo  # the public demo: always solo, each browser its own visitor, shared settings read-only
         url = url or database_url()
         args = {"check_same_thread": False} if url.startswith("sqlite") else {}
         self.engine = create_engine(url, connect_args=args)
@@ -108,7 +117,8 @@ class Store:
             s.commit()
 
     def mode(self, s: Session) -> str:
-        return s.get(Meta, "mode").value
+        """The stored mode; the public demo is always solo, whatever is stored."""
+        return "solo" if self.demo else s.get(Meta, "mode").value
 
     def current_settings(self, s: Session) -> SettingsVersion:
         return s.scalars(select(SettingsVersion).order_by(SettingsVersion.id.desc()).limit(1)).one()

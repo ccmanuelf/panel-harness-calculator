@@ -18,6 +18,7 @@ import { lengthUnit, plain, shown } from '@/lib/units'
 import { pluralOf } from '@/lib/view'
 import { numberOf } from '@/lib/run'
 import { words } from '@/lib/words'
+import { isDemo } from '@/session'
 import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 
 // The simple first screen (the owner, Dec 23): one floor question, three inputs a supervisor already knows (the job's
@@ -310,7 +311,7 @@ function openPlanner() {
             </ul>
             <div v-if="stopped" class="stopnote" data-testid="simple-method-stop">
               <template v-if="configurator">
-                <p>{{ t('simple.pickOnPlanner') }}</p>
+                <p>{{ isDemo ? t('simple.pickOnPlannerDemo') : t('simple.pickOnPlanner') }}</p>
                 <button type="button" class="obtn planner" data-testid="simple-stop-planner" @click="openPlanner">
                   <IconStack2 class="ic" aria-hidden="true" /><span>{{ t('simple.plannerShort') }}</span>
                 </button>

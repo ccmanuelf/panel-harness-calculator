@@ -24,7 +24,7 @@ const list = ref<SavedSummary[]>([])
 const open = ref<SavedView | null>(null)
 
 // Solo mode has no accounts: a run was made by whoever uses this computer, so the page says that instead of a name.
-const by = (name: string) => personName(name, 'saved.solo')
+const by = (name: string) => personName(name, 'saved.solo', 'saved.demo')
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(language.value === 'es' ? 'es-MX' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '')
 const meta = computed(() => open.value
   ? t('result.meta', { id: open.value.id, name: runName(open.value.name), version: open.value.settings_version, by: by(open.value.created_by), at: when(open.value.created_at) })

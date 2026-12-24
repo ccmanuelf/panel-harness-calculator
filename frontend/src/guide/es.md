@@ -246,6 +246,10 @@ Una corrida se detiene hasta que el tipo de producto tenga método, punto a punt
 
 Para probar un valor en una sola corrida, use **Cambios solo para esta corrida** en **Calcular**: **Agregar un cambio**, elija el **Ajuste** por su nombre (cualquier ajuste menos **Valores por defecto para una corrida**, que solo llena campos en blanco) y escriba su **Valor para esta corrida** en la forma que se muestra (uno que no se puede leer detiene la respuesta y se nombra); la cruz a su lado lo quita. El resultado lo marca "solo esta corrida", y los ajustes guardados no cambian.
 
+## La demostración pública
+
+En la demostración pública, una línea sobre cada pantalla dice "Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera." No hay inicio de sesión ni **Cuentas**: cada navegador es su propio visitante, un Usuario avanzado, así que se ven las tarifas, los costos y todos los ajustes. Ahí los **Ajustes** no se guardan; cambie un valor en **Cambios solo para esta corrida**, y un método elegido cuando una corrida se detiene es un cambio solo para esa corrida. Lo que escribe va al servidor de la demostración, se conserva solo hasta que se duerme o se reinicia, y no se muestra a otros visitantes. Sus informes dicen "calculado en la demostración pública".
+
 ## Tarifas y costos
 
 Las tarifas por área y los precios de material solo los ve usted, como la sección de costo: una columna **Costo** en **Capacidad por área**, **Tarifa por hora** y **Costo** en **Líneas de trabajo**, **Precio por unidad** y **Costo** en **Material por unidad**, **Costo** en **Una unidad lleva**, y el costo en sus informes. El costo de mano de obra por área es ((minutos) ÷ 60) × (tarifa por hora); el costo de material es (cantidad) × (precio por unidad). Las tarifas y precios de fábrica son valores planos de ejemplo: reemplácelos con los suyos.

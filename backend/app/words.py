@@ -208,6 +208,12 @@ FIXED = {
     "That username is taken.": "Ese usuario ya existe.",
     "No such account.": "No existe esa cuenta.",
     "Team mode keeps at least one active Admin.": "El modo de equipo conserva al menos un Administrador activo.",
+    "The public demo has no sign-in, accounts or team mode.":
+        "La demostración pública no tiene inicio de sesión, cuentas ni modo de equipo.",
+    "The public demo keeps its settings as they are: change a value for your own run only, under Changes for this run "
+    "only on Calculate.":
+        "La demostración pública conserva sus ajustes como están: cambie un valor solo para su propia corrida, en "
+        "Cambios solo para esta corrida, en Calcular.",
     # sample.py
     "The run is no longer the sample: send it without the sample choice.":
         "La corrida ya no es la muestra: envíela sin la opción de muestra.",

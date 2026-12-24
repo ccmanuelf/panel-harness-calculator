@@ -6,7 +6,9 @@
     "signOut": "Sign out",
     "solo": "Solo mode: you are Admin",
     "loadFailed": "The calculator could not reach its backend. Check that it is running, then reload the page.",
-    "footer": "Made by Manuel Campos for the manufacturing industry"
+    "footer": "Made by Manuel Campos for the manufacturing industry",
+    "demo": "Public demo: nothing is kept. Run and export as many times as you like.",
+    "visitor": "Visitor"
   },
   "shell": {
     "language": "Interface language",
@@ -110,7 +112,8 @@
     "undoFill": "Undo opening the job from This week",
     "what": "Panel or product",
     "whatHint": "What the numbers are for",
-    "description": "Description"
+    "description": "Description",
+    "pickMethodDemo": "Pick the method for {product}. On the public demo your pick is a change for this run only."
   },
   "simple": {
     "ask": "Can my crew build {n} unit this week? | Can my crew build {n} units this week?",
@@ -159,7 +162,8 @@
     "readerOpen": "Open saved results",
     "pickOnPlanner": "Pick it on the full planner, which opens with this job; your pick is saved as a new settings version.",
     "plannerShort": "Open the full planner",
-    "sampleWeek": "Its week is made up too: {demand} unit and {people} people in each shop area. | Its week is made up too: {demand} units and {people} people in each shop area."
+    "sampleWeek": "Its week is made up too: {demand} unit and {people} people in each shop area. | Its week is made up too: {demand} units and {people} people in each shop area.",
+    "pickOnPlannerDemo": "Pick it on the full planner, which opens with this job; on the public demo your pick is a change for this run only."
   },
   "answer": {
     "label": "Units a week, at the limiting area",
@@ -308,7 +312,8 @@
     "at": "When",
     "open": "Open",
     "openOne": "Open result {id}",
-    "solo": "Run on this computer"
+    "solo": "Run on this computer",
+    "demo": "Run on the public demo"
   },
   "settings": {
     "title": "Settings",
@@ -328,7 +333,8 @@
     "versions": "Settings versions",
     "notSet": "not set",
     "yes": "yes",
-    "no": "no"
+    "no": "no",
+    "demo": "On the public demo the settings are not saved: change a value for your own run only, under Changes for this run only on Calculate."
   },
   "accounts": {
     "mode": "How people use this calculator",
@@ -544,7 +550,8 @@
     },
     "people": {
       "solo": "Solo user",
-      "seed": "seed file"
+      "seed": "seed file",
+      "demo": "Public demo visitor"
     },
     "field": {
       "name": "Name of this run",

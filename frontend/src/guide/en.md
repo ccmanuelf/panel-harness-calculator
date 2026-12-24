@@ -246,6 +246,10 @@ A run stops until the product type has a method, point-to-point or formboard: wh
 
 To try a value for one run only, use **Changes for this run only** on **Calculate**: **Add a change**, pick the **Setting** by name (every setting but **Defaults for a run**, which only fills blank fields) and type its **Value for this run** in the form shown (one that cannot be read stops the answer and is named); the cross beside it removes it. The result marks it "this run only", and the stored settings stay as they were.
 
+## The public demo
+
+On the public demo a line above every screen reads "Public demo: nothing is kept. Run and export as many times as you like." There is no sign-in and no **Accounts**: each browser is its own visitor, a PowerUser, so the rates, costs and every setting show. **Settings** cannot be saved there; change a value under **Changes for this run only**, and a method picked when a run stops is a change for that run only. What you type goes to the demo's server, is kept only until it sleeps or restarts, and is not shown to other visitors. Its reports read "Run on the public demo".
+
 ## Rates and costs
 
 Rates per area and material prices show only to you, as the cost section: a **Cost** column in **Capacity by area**, **Rate per hour** and **Cost** in **Work lines**, **Price per unit** and **Cost** in **Material per unit**, **Cost** under **One unit takes**, and the cost in your reports. Labor cost per area is ((minutes) ÷ 60) × (rate per hour); material cost is (quantity) × (price per unit). The seed rates and prices are flat placeholders: replace them with your own.

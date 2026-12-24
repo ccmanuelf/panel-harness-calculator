@@ -8,6 +8,7 @@ import SettingValue from '@/components/harness/SettingValue.vue'
 import StatusChip from '@/components/shared/StatusChip.vue'
 import { api, ApiError } from '@/api'
 import { language } from '@/i18n'
+import { isDemo } from '@/session'
 import { personName, settingName, settingNote, settingNoteShown, settingUnit, versionNote } from '@/lib/settingWords'
 
 // Every setting by its plain name (in the page's language, lib/settingWords.ts), with its unit, where its value came from and whether it is an estimate. Readers
@@ -76,7 +77,7 @@ async function save(key: string) {
       <p data-testid="settings-version">
         {{ t('settings.version', { id: answer.version.id, when: when(answer.version.created_at), who: personName(answer.version.created_by) }) }}
       </p>
-      <p class="muted">{{ answer.editable ? t('settings.editable') : t('settings.readOnly') }}</p>
+      <p class="muted" data-testid="settings-editable">{{ isDemo ? t('settings.demo') : answer.editable ? t('settings.editable') : t('settings.readOnly') }}</p>
     </section>
 
     <section v-for="(s, key) in answer.settings" :key="key" class="panel" :data-testid="`setting-${key}`">

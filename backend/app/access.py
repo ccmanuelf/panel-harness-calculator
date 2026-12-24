@@ -1,6 +1,7 @@
 """Roles, sign-in and what each role may see.
 
 Solo mode has no sign-in: the one person is Admin. Team mode signs in with a username and password.
+The public demo (CALCULATOR_DEMO=1) has no sign-in either: each browser is its own anonymous visitor, a PowerUser.
 Everyday users (Creator, Reader) never receive a rate or a cost; configurators (PowerUser, Admin) see everything.
 """
 
@@ -29,6 +30,13 @@ COST_KEYS = {"rate", "rates", "cost", "cost_share", "cost_per_unit", "total_cost
 class Who:
     name: str
     role: str
+    # On the public demo, the hash of this browser's visitor cookie; never shown on screen or in an export.
+    visitor: str | None = None
+
+    @property
+    def key(self) -> str:
+        """Whose last inputs and, on the public demo, whose saved results: the visitor, else the name."""
+        return self.visitor or self.name
 
     @property
     def configurator(self) -> bool:
@@ -44,6 +52,8 @@ class Who:
 
 
 SOLO = Who("Solo user", "Admin")
+DEMO_VISITOR = "Public demo visitor"  # every visitor's name on the public demo; the visitor field tells them apart
+VISITOR_COOKIE = "calculator_visitor"
 
 
 SCRYPT_LOG_N, SCRYPT_R, SCRYPT_P = 17, 8, 1  # N = 2^17, the OWASP minimum for scrypt
@@ -118,6 +128,9 @@ def new_sign_in(s: Session, user: User) -> str:
 
 
 def who_is_asking(store: Store, s: Session, request: Request) -> Who | None:
+    if store.demo:
+        visitor = request.scope.get(VISITOR_COOKIE)  # set by main.VisitorMiddleware on every demo request
+        return Who(DEMO_VISITOR, "PowerUser", token_hash(visitor)) if visitor else None
     if store.mode(s) == "solo":
         return SOLO
     header = request.headers.get("authorization", "")
