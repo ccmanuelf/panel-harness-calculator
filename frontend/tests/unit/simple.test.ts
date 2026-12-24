@@ -157,6 +157,11 @@ describe('the simple first screen\'s answer', () => {
     expect(asText(short.values)).toBe('= ((40) − (29.81)) = 10.19')
     expect(weekAnswer(null)).toBeNull()
   })
+
+  it('writes a gap of a thousand or more with the page\'s thousands separator, as the planner\'s math does', () => {
+    const big = gapFormula({ capacity: 29.80756586157016, demand: 1250, enough: false }, names, 'units')
+    expect(asText(big.values)).toBe('= ((1,250) − (29.81)) = 1,220.19')
+  })
 })
 
 // The guide's worked example for this screen, read from its text in both languages. The figures are checked against

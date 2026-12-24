@@ -53,6 +53,35 @@ for (const width of [360, 1280]) {
         expect(problems).toEqual([])
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
       })
+
+      test(`no number in a guide example box is split, or parted from the word after it, in ${lang}`, async ({ page }) => {
+        await page.addInitScript(l => localStorage.setItem('language', l), lang)
+        await page.goto('/')
+        await page.getByRole('tab', { name: locales[lang].tabs.guide, exact: true }).click()
+        const boxes = page.getByTestId('guide').locator('pre')
+        await expect(boxes).toHaveCount(8)
+        // Each number ("25.85") and the token after it on its own written line (its unit or the word it counts, "ft")
+        // are drawn on one line of the box: the first digit and the last letter of the pair share a line top.
+        const split = await boxes.evaluateAll(all => all.flatMap((pre, i) => {
+          const node = pre.firstChild as Text
+          const text = node.data
+          const top = (at: number) => {
+            const range = document.createRange()
+            range.setStart(node, at)
+            range.setEnd(node, at + 1)
+            return [...range.getClientRects()].filter(r => r.width > 0)[0]!.top
+          }
+          const out: string[] = []
+          for (const m of text.matchAll(/\d[\d,.]*\d|\d/g)) {
+            const after = /^ +[^\s]+/.exec(text.slice(m.index! + m[0].length))
+            const end = m.index! + m[0].length + (after ? after[0].length : 0) - 1
+            if (Math.abs(top(m.index!) - top(end)) > 1)
+              out.push(`box ${i + 1}: "${text.slice(m.index!, end + 1)}"`)
+          }
+          return out
+        }))
+        expect(split).toEqual([])
+      })
     }
   })
 }
