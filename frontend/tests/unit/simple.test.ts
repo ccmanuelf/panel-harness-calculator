@@ -29,6 +29,15 @@ function settingsWith(methods: Record<string, string | null>, product = 'standar
   return s
 }
 
+// The screens' wire-list grid asks the server to read the list (POST /api/wire-list) beside the live answer; these
+// tests stub the answer's route, so the grid's reading gets a one-row table and is left out of what they count.
+const gridTable = { header: ['From device', 'To device'], columns: { from_device: 0, to_device: 1 }, rows: [['TB1', 'K1']], missing: [], marks: [] }
+function withGrid(inner: (path: string, init: RequestInit) => Promise<Response>) {
+  return vi.fn(async (path: string, init: RequestInit) => (String(path).includes('/api/wire-list')
+    ? new Response(JSON.stringify(gridTable), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    : inner(path, init)))
+}
+
 // A small seeded generator (mulberry32), so every run checks the same orders.
 function generator(seedValue: number) {
   let a = seedValue
@@ -218,7 +227,7 @@ describe('the simple first screen, mounted', () => {
 
   it('asks the planner\'s route and answers yes with what is to spare, in English and Spanish', async () => {
     const sent: unknown[] = []
-    vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', withGrid(async (_path: string, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)))
       return new Response(JSON.stringify(preview), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }))
@@ -251,7 +260,7 @@ describe('the simple first screen, mounted', () => {
   it('stops as the planner stops on a product type with no method, holds no pick, and sends a configurator to the planner', async () => {
     const methods: string[] = []
     const sent: Record<string, unknown>[] = []
-    vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', withGrid(async (_path: string, init: RequestInit) => {
       methods.push(init.method ?? 'GET')
       sent.push(JSON.parse(String(init.body)))
       return new Response(JSON.stringify({ detail: 'Method per product type for Standard panel is not set.' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })
@@ -291,7 +300,7 @@ describe('the simple first screen, mounted', () => {
     full.result.demand = 40
     for (const a of full.result.areas)
       a.efficiency = 1
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(full), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+    vi.stubGlobal('fetch', withGrid(async () => new Response(JSON.stringify(full), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     const host = mount({ settings, canRun: true, configurator: true })
     await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-verdict]')).not.toBeNull())
     const limit = full.result.limit_area as string
@@ -309,7 +318,7 @@ describe('the simple first screen, mounted', () => {
     answer.result.method = 'point_to_point'
     answer.differs_from_default = [{ ...answer.differs_from_default[0], value: { ...answer.differs_from_default[0].value, standard: 'point_to_point' }, one_run: true, scope: 'sample', sample_key: 'standard' }]
     const sent: Record<string, unknown>[] = []
-    vi.stubGlobal('fetch', vi.fn(async (_path: string, init: RequestInit) => {
+    vi.stubGlobal('fetch', withGrid(async (_path: string, init: RequestInit) => {
       sent.push(JSON.parse(String(init.body)))
       return new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }))
@@ -331,7 +340,7 @@ describe('the simple first screen, mounted', () => {
   })
 
   it('tells everyone else who sets the method', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'x' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })))
+    vi.stubGlobal('fetch', withGrid(async () => new Response(JSON.stringify({ detail: 'x' }), { status: 422, headers: { 'Content-Type': 'application/json', 'X-Problem': 'method-not-set' } })))
     const host = mount({ settings: { ...settings, settings: settingsWith({ standard: null }) }, canRun: true, configurator: false })
     await vi.waitFor(() => expect(host.querySelector('[data-testid=simple-method-stop]')?.textContent).toBe('Ask a PowerUser or Admin to set it.'))
     expect(host.querySelector('[data-method]')).toBeNull()
@@ -347,9 +356,15 @@ describe('the full planner, filled from the simple first screen', () => {
   const version = { id: 1, created_at: '', created_by: '', note: '' }
   const answer = (settings: Record<string, any>) => ({ version, settings, differs_from_default: [], editable: true, source_tags: [], roles: [], current_year: 2027 })
 
+  // The list the planner's wire-list grid last asked the server to read: the list the planner holds.
+  const grid = { read: [] as string[] }
+  const table = { header: ['From device', 'To device'], columns: { from_device: 0, to_device: 1 }, rows: [['TB1', 'K1']], missing: [], marks: [] }
   function mountPlanner(settings: ReturnType<typeof ref>, last: object) {
-    vi.stubGlobal('fetch', vi.fn(async (path: string) => {
-      const json = String(path).includes('/api/last-inputs') ? last : preview
+    grid.read = []
+    vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
+      if (String(path).includes('/api/wire-list'))
+        grid.read.push(JSON.parse(String(init!.body)).content)
+      const json = String(path).includes('/api/last-inputs') ? last : String(path).includes('/api/wire-list') ? table : preview
       return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }))
     const planner = ref<InstanceType<typeof RunScreen> | null>(null)
@@ -375,25 +390,25 @@ describe('the full planner, filled from the simple first screen', () => {
     await nextTick()
     await nextTick()
     expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '3', 'Panel area': '3' })
-    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe(order.pasted)
+    await vi.waitFor(() => expect(grid.read.at(-1)).toBe(order.pasted))
   })
 
   it('shows the undo note when the fill replaces the person\'s own inputs, and Undo brings them back', async () => {
     const settings = ref(answer(settingsWith({ standard: 'formboard' })))
     const own = { name: 'Mine', demand: 7, headcount: { 'Panel area': 5 }, length_unit: 'ft', wire_list: { format: 'text', content: 'a,b\n1,2', filename: '' } }
     const { host, planner } = mountPlanner(settings, own)
-    await vi.waitFor(() => expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('a,b\n1,2'))
+    await vi.waitFor(() => expect(grid.read.at(-1)).toBe('a,b\n1,2'))
     const note = useUndoNote()
     expect(note.current.value).toBeNull()
     const order = { ...blankOrder('ft'), pasted: 'x,y\n3,4', demand: '2', people: '4' }
     planner.value!.fill(simpleBody(order, settings.value.settings, SAMPLE), false, order.people)
     await nextTick()
-    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('x,y\n3,4')
+    await vi.waitFor(() => expect(grid.read.at(-1)).toBe('x,y\n3,4'))
     expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '4', 'Panel area': '4' })
     expect(note.current.value).toMatchObject({ text: 'The job from This week replaced your inputs.', undoLabel: 'Undo opening the job from This week' })
     note.undo()
     await nextTick()
-    expect((host.querySelector('[data-testid=wire-list]') as HTMLTextAreaElement).value).toBe('a,b\n1,2')
+    await vi.waitFor(() => expect(grid.read.at(-1)).toBe('a,b\n1,2'))
     expect(people(host)).toEqual({ 'Engineering': '', 'Formboard area': '', 'Panel area': '5' })
     expect((host.querySelector('#run-demand') as HTMLInputElement).value).toBe('7')
   })
@@ -405,7 +420,7 @@ describe('the full planner, filled from the simple first screen', () => {
     vi.stubGlobal('fetch', vi.fn(async (path: string, init?: RequestInit) => {
       if (String(path).includes('/api/preview'))
         sent.push(JSON.parse(String(init!.body)))
-      const json = String(path).includes('/api/last-inputs') ? {} : answer
+      const json = String(path).includes('/api/last-inputs') ? {} : String(path).includes('/api/wire-list') ? gridTable : answer
       return new Response(JSON.stringify(json), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }))
     const settings = { version, settings: settingsWith({ standard: null }), differs_from_default: [], editable: true, source_tags: [], roles: [], current_year: 2027 }

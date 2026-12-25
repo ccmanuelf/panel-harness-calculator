@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect } from '@playwright/test'
 
 export type Rgb = [number, number, number]
 
@@ -146,4 +147,31 @@ export async function locatePixel(page: Page, name: string, above: number) {
 export async function goToDark(page: Page) {
   await page.getByRole('button', { name: 'Dark', exact: true }).click()
   await page.waitForFunction(() => document.documentElement.classList.contains('dark'))
+}
+
+// A paste into the wire-list grid, as Ctrl+V of copied text does it: a paste event carrying the text, sent to the grid
+// (AG Grid Community reads no clipboard of its own; the grid's paste handler does, components/harness/WireGrid.vue).
+// A first line of headers makes it a whole list; otherwise it is a block of cells placed from the focused cell.
+export async function pasteInto(grid: Locator, text: string) {
+  await grid.evaluate((el, t) => {
+    const data = new DataTransfer()
+    data.setData('text/plain', t)
+    const target = el.querySelector('[role="gridcell"]:focus') ?? el.querySelector('.wg-box') ?? el
+    target.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  }, text)
+}
+
+// One cell of the wire-list grid, by its row (0 is the first under the header) and column key.
+export function gridCell(grid: Locator, row: number, column: string) {
+  return grid.locator(`.ag-row[row-index="${row}"] [col-id="${column}"]`).first()
+}
+
+// Types a value over a cell's own, as a person does: a click opens it, the old value is selected and replaced.
+export async function typeInCell(grid: Locator, row: number, column: string, value: string) {
+  const page = grid.page()
+  await gridCell(grid, row, column).click()
+  const editor = grid.locator('.ag-cell-editor input, .ag-cell-inline-editing input').first()
+  await expect(editor).toBeVisible()
+  await editor.fill(value)
+  await page.keyboard.press('Enter')
 }

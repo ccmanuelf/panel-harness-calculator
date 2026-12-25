@@ -28,6 +28,8 @@ function mountInto(component: any, props: Record<string, unknown> = {}) {
 }
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
+// The wire-list grid's reading of the list (POST /api/wire-list): a one-row table.
+const gridTable = { header: ['From', 'To', 'Gauge'], columns: { from_device: 0, to_device: 1, gauge: 2 }, rows: [['A1', 'B1', '14']], missing: ['qty', 'route_inside'], marks: [] }
 
 function stubBackend(demo: boolean, role: 'PowerUser' | 'Admin') {
   const calls: { path: string, method: string, body?: any }[] = []
@@ -42,6 +44,8 @@ function stubBackend(demo: boolean, role: 'PowerUser' | 'Admin') {
       return json({ version, settings: seed, differs_from_default: [], editable: !demo, source_tags: [], roles: [], current_year: 2027 })
     if (p.startsWith('/api/last-inputs') || p.startsWith('/api/results'))
       return json(p.startsWith('/api/results') ? [] : {})
+    if (p.startsWith('/api/wire-list'))
+      return json(gridTable)
     return json(preview)
   }))
   return calls
@@ -106,6 +110,8 @@ describe('the public demo on the page', () => {
       calls.push({ path: p, method: init?.method ?? 'GET', body })
       if (p.startsWith('/api/last-inputs'))
         return json(own)
+      if (p.startsWith('/api/wire-list'))
+        return json(gridTable)
       if (p.startsWith('/api/preview') && !body?.overrides?.method_by_product)
         return json({ detail: 'Method per product type for Standard panel is not set.' }, 422, { 'X-Problem': 'method-not-set' })
       return json(preview)

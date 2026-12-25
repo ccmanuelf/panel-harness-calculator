@@ -19,6 +19,7 @@ import CalcLayout from '@/components/calc/CalcLayout.vue'
 import GuideHint from '@/components/calc/GuideHint.vue'
 import GuideSwitch from '@/components/calc/GuideSwitch.vue'
 import SampleNote from '@/components/calc/SampleNote.vue'
+import WireGrid from '@/components/harness/WireGrid.vue'
 import AreasPanel from '@/components/harness/AreasPanel.vue'
 import ExportsPanel from '@/components/harness/ExportsPanel.vue'
 import HarnessAnswer from '@/components/harness/HarnessAnswer.vue'
@@ -76,7 +77,6 @@ const productInEffect = computed(() => fields.value.productType || String(runDef
 // The untouched sample carries its own method (lib/run.ts SAMPLE_METHOD), so its people fields are that method's areas.
 const areas = computed(() => areasFor(s.value, productInEffect.value, sample.value))
 const defaultIs = (value: unknown) => t('run.defaultIs', { value })
-const listPlaceholder = computed(() => fields.value.listUnit === 'm' ? t('run.listExampleM') : t('run.listExampleFt'))
 
 function loadSampleInto() {
   fields.value = { ...blankFields('ft'), name: t('sample.name'), product: t('sample.product'), description: t('sample.description'), pasted: sampleList }
@@ -335,6 +335,17 @@ function listEdited() {
   fields.value = dropSampleWords(fields.value)
   edited()
 }
+// The grid sends the list it now holds as text (a cell changed, a block pasted, a whole list pasted): it is the
+// person's own list from then on, typed, so a file chosen before gives way to it.
+const gridList = computed(() => (fields.value.file
+  ? { format: fields.value.file.format, content: fields.value.file.content }
+  : fields.value.pasted ? { format: 'text' as const, content: fields.value.pasted } : null))
+const grid = ref<InstanceType<typeof WireGrid> | null>(null)
+function gridEdited(text: string) {
+  fields.value.file = null
+  fields.value.pasted = text
+  listEdited()
+}
 function snapshot() {
   return { fields: JSON.parse(JSON.stringify(fields.value)) as RunFields, changes: changes.value.map(c => ({ ...c })), sample: sample.value, pendingPeople: pendingPeople.value }
 }
@@ -367,7 +378,7 @@ function startOwn() {
   pendingPeople.value = null
   if (!wasSample)
     undoNote.show({ text: t('run.cleared'), undoLabel: t('run.undoClear'), undo: () => restore(saved), dropOnEdit: true })
-  nextTick(() => document.getElementById('run-list')?.focus())
+  nextTick(() => grid.value?.focus())
 }
 
 // Clearing the person's own inputs asks first, in the bar itself; "Keep editing" takes the focus.
@@ -464,22 +475,18 @@ function dropFile() {
           <p class="legend">{{ t('run.legend') }}</p>
 
           <div class="f wide" :class="{ next: listIsNext }">
-            <label for="run-list">{{ t('run.wireList') }}<i aria-hidden="true">*</i></label>
+            <span id="run-list-label" class="flabel">{{ t('run.wireList') }}<i aria-hidden="true">*</i></span>
             <p v-if="fields.file" class="filel" data-testid="file-chosen">
               <IconFileUpload class="ic" aria-hidden="true" />{{ t('run.fileChosen', { name: fields.file.name }) }}
               <button type="button" class="obtn" @click="dropFile">{{ t('run.clearFile') }}</button>
             </p>
-            <textarea
-              v-else
-              id="run-list"
-              v-model="fields.pasted"
-              rows="6"
-              class="list"
-              spellcheck="false"
-              :placeholder="listPlaceholder"
-              :aria-describedby="listIsNext ? 'run-guide' : 'run-list-hint'"
+            <WireGrid
+              ref="grid"
+              :list="gridList"
+              labelled-by="run-list-label"
+              :described-by="listIsNext ? 'run-guide' : 'run-list-hint'"
               data-testid="wire-list"
-              @input="listEdited"
+              @edit="gridEdited"
             />
             <span id="run-list-hint" class="hintline">{{ t('run.wireListHint') }}</span>
             <div class="listbar">
@@ -651,7 +658,9 @@ function dropFile() {
 .f input:hover, .f select:hover, .list:hover { border-color: var(--subtle-foreground); }
 .f input:focus, .f select:focus, .list:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
 .list { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 8px 10px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--foreground); }
-.f.next .list { background: var(--secondary); border-left: 4px solid var(--chart-1); }
+.f.next :deep(.wg-box) { border-left: 4px solid var(--chart-1); border-radius: 8px; }
+.flabel { font-size: 14px; font-weight: 500; color: var(--muted-foreground); margin-bottom: 4px; line-height: 1.3; }
+.flabel i { color: var(--warning); font-style: normal; margin-left: 2px; }
 .hintline { font-size: 13px; color: var(--subtle-foreground); margin-top: 4px; }
 .listbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin-top: 8px; }
 .file { position: relative; }

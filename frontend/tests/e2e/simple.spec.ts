@@ -102,8 +102,9 @@ test('a person\'s own wire list starts empty and asks for the list; the sample c
   const s = screen(page)
   await expect(s.getByTestId('answer-value')).toBeVisible()
   await s.getByTestId('simple-start-own').click()
-  await expect(s.getByTestId('simple-wire-list')).toHaveValue('')
-  await expect(s.getByTestId('simple-wire-list')).toBeFocused()
+  await expect(s.getByTestId('simple-wire-list')).toHaveAttribute('data-rows', '0')
+  // The focus goes to the grid's first cell, as it went to the text box the grid replaced.
+  await expect(s.getByTestId('simple-wire-list').locator('[role="gridcell"]:focus')).toHaveCount(1)
   await expect(s.getByTestId('answer-empty')).toHaveText('Paste a wire list to see the units a week')
   await expect(s.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
   await s.getByTestId('simple-sample-back').click()

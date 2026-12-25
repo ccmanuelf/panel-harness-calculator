@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
+import { pasteInto } from './helpers'
 
 // The calculator through its real wiring: the page, the API, the engine and the SQLite file, started by
 // playwright.config.ts on a database of its own. The worked example is the User Guide's first one: the made-up list
@@ -39,12 +40,12 @@ async function toSample(page: Page) {
 async function startEmpty(page: Page) {
   await toSample(page)
   await page.getByTestId('start-own').click()
-  await expect(page.getByTestId('wire-list')).toHaveValue('')
+  await expect(page.getByTestId('wire-list')).toHaveAttribute('data-rows', '0')
 }
 
 async function typeTheGuideExample(page: Page) {
   await page.getByLabel('Name of this run').fill('Example order 1')
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await page.getByLabel('Route lengths in').selectOption('ft')
   await page.getByLabel('Demand, units a week').fill('4')
   await page.getByLabel('Plan year').fill('2027')
@@ -76,7 +77,7 @@ test('a wire list pasted over the sample takes off its name, and the run is save
   await open(page)
   await toSample(page)
   await expect(page.getByLabel('Name of this run')).toHaveValue('Sample control cabinet')
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await expect(page.getByLabel('Name of this run')).toHaveValue('')
   await expect(page.locator('#run-what')).toHaveValue('')
   await expect(page.locator('#run-description')).toHaveValue('')
@@ -100,14 +101,14 @@ test('a name typed over the sample\'s stays when the wire list is replaced', asy
   await open(page)
   await toSample(page)
   await page.getByLabel('Name of this run').fill('Pump skid order')
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await expect(page.getByLabel('Name of this run')).toHaveValue('Pump skid order')
 })
 
 test('a product type with no method stops the run; the Admin picks the method right there', async ({ page }) => {
   await open(page)
   await startEmpty(page)
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await page.getByTestId('run-form').getByLabel('Product type', { exact: true }).selectOption({ label: 'Back panel' })
   const problems = page.getByTestId('problems')
   await expect(problems).toContainText('Method per product type for Back panel is not set.')
@@ -129,7 +130,7 @@ test('on the Spanish page too, a product type with no method stops the run and t
   await page.getByRole('tab', { name: 'Calcular', exact: true }).click()
   await expect(page.getByTestId('run-form')).toBeVisible()
   await startEmpty(page)
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await page.locator('#run-product').selectOption('side')
   await expect(page.getByTestId('problems')).toContainText('Falta el método para el tipo de producto Panel lateral.')
   // The pick shows from the server's code, not its words, so it shows in Spanish as in English.
@@ -295,7 +296,7 @@ test('with every section folded, the defaults taken, every warning and what the 
   await open(page)
   await startEmpty(page)
   // The guide's list with one row whose terminal code is not in the lookup, and one setting changed for this run
-  await page.getByTestId('wire-list').fill(`${EXAMPLE.trimEnd()}\nTB1,5,XYZ-99,K3,A1,FERR-18,18,BLU,1,3,0,G1,,\n`)
+  await pasteInto(page.getByTestId('wire-list'), `${EXAMPLE.trimEnd()}\nTB1,5,XYZ-99,K3,A1,FERR-18,18,BLU,1,3,0,G1,,\n`)
   await page.getByTestId('add-change').click()
   await page.locator('#one-key-0').selectOption({ label: 'Tie waste' })
   await page.locator('#one-value-0').fill('12')
@@ -311,7 +312,7 @@ test('with every section folded, the defaults taken, every warning and what the 
   await expect(page.getByTestId('differences').getByText(/Tie waste.*12.*this run only/)).toBeVisible()
 })
 
-test('the units switch shows wire in meters, and a new list and its example follow it', async ({ page }) => {
+test('the units switch shows wire in meters, and a new list follows it', async ({ page }) => {
   await open(page)
   await startEmpty(page)
   await typeTheGuideExample(page)
@@ -327,13 +328,12 @@ test('the units switch shows wire in meters, and a new list and its example foll
   await page.getByTestId('clear').click()
   await page.getByTestId('clear-yes').click()
   await expect(page.getByLabel('Route lengths in')).toHaveValue('m')
-  await expect(page.getByTestId('wire-list')).toHaveAttribute('placeholder', /,1\.5,0\.3,G1/)
 })
 
 test('a field that is not a number is named, and nothing is sent', async ({ page }) => {
   await open(page)
   await startEmpty(page)
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await expect(page.getByTestId('answer-value')).toBeVisible()
   let calls = 0
   page.on('request', (request) => {
@@ -419,23 +419,23 @@ test('a run is saved once, listed, opens again from Saved results and exports co
 test('clearing your own inputs asks first; Keep editing keeps them, and Undo brings them back', async ({ page }) => {
   await open(page)
   await startEmpty(page)
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await page.getByTestId('clear').click()
   await expect(page.getByTestId('clear-keep')).toBeFocused()
   await page.getByTestId('clear-keep').click()
-  await expect(page.getByTestId('wire-list')).toHaveValue(EXAMPLE)
+  await expect(page.getByTestId('wire-list')).toHaveAttribute('data-rows', '5')
 
   await page.getByTestId('clear').click()
   await page.getByTestId('clear-yes').click()
-  await expect(page.getByTestId('wire-list')).toHaveValue('')
+  await expect(page.getByTestId('wire-list')).toHaveAttribute('data-rows', '0')
   await page.getByTestId('undo-note').getByRole('button', { name: /Undo/ }).click()
-  await expect(page.getByTestId('wire-list')).toHaveValue(EXAMPLE)
+  await expect(page.getByTestId('wire-list')).toHaveAttribute('data-rows', '5')
 })
 
 test('the defaults a run used are named, with their values, and a blank field shows its default', async ({ page }) => {
   await open(page)
   await startEmpty(page)
-  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await pasteInto(page.getByTestId('wire-list'), EXAMPLE)
   await expect(page.getByLabel('Demand, units a week')).toHaveAttribute('placeholder', 'Default: 1')
   const used = page.getByTestId('defaults-used')
   await expect(used.locator('[data-default="demand"]')).toContainText('1 unit a week')

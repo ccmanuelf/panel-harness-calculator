@@ -6,7 +6,8 @@ import csv
 import io
 import math
 import zipfile
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import MappingProxyType
 
@@ -97,14 +98,16 @@ def _blank(cells: Sequence) -> bool:
     return not any(c is not None and str(c).strip() for c in cells)
 
 
-def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[Row]:
-    """Turn a table (header first, read line by line) into rows. Lengths arrive in ``length_unit`` and are kept in
-    feet. Blank lines before the header are skipped; a blank line inside the list keeps its row number (it is listed
-    as ignored) and costs one small row with no cells; blank lines at the end make no rows. Past MAX_LINES lines,
-    blank ones included, the first blank line ends the list (a sheet's formatted empty rows far below it, say) and a
-    filled line is refused; more than MAX_ROWS filled lines are refused too, as soon as the reading gets there."""
-    if length_unit not in ("ft", "m"):
-        raise WireListError(f"Unknown length unit {length_unit!r}: use ft or m.")
+def _cell(c) -> str:
+    """A cell as the reader keeps it: text as it came, a number or date as Python writes it, an empty cell as ""."""
+    return "" if c is None else str(c)
+
+
+def _lines(table: Iterable[Sequence]) -> tuple[Sequence, list[tuple[int, Sequence]]]:
+    """The header and the filled lines under it, each with its data row number. Blank lines before the header are
+    skipped; a blank line inside the list keeps its row number (the number of the next filled line counts it). Past
+    MAX_LINES lines, blank ones included, the first blank line ends the list and a filled line is refused; more than
+    MAX_ROWS filled lines are refused too, as soon as the reading gets there."""
     header: Sequence | None = None
     filled: list[tuple[int, Sequence]] = []  # (data row number under the header, cells)
     lines = count = 0
@@ -126,14 +129,54 @@ def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[
             filled.append((lines - first, cells))
     if header is None:
         raise WireListError("The wire list is empty.")
-    header = [_norm("" if h is None else str(h)) for h in header]
+    return header, filled
+
+
+def _index(header: Sequence) -> dict[str, int]:
+    """Each known column's place in the header: the first header that names it."""
+    names = [_norm(_cell(h)) for h in header]
     index: dict[str, int] = {}
-    for key, names in COLUMNS.items():
-        for i, h in enumerate(header):
-            if h in names:
+    for key, accepted in COLUMNS.items():
+        for i, h in enumerate(names):
+            if h in accepted:
                 index[key] = i
                 break
-    missing = [COLUMNS[k][0] for k in ("from_device", "to_device", "gauge", "qty", "route_inside") if k not in index]
+    return index
+
+
+REQUIRED = ("from_device", "to_device", "gauge", "qty", "route_inside")
+
+
+def _row(n: int, cells: Sequence, index: dict[str, int], factor: float, bad=None) -> Row:
+    """One filled line as a row. A number cell that is not a number raises, or, with ``bad``, is passed to it
+    (``bad(key, error)``) and read as blank."""
+    raw = {k: ("" if i >= len(cells) or cells[i] is None else str(cells[i])) for k, i in index.items()}
+    row = Row(number=n, raw=raw)
+    for key in TEXT_KEYS:
+        setattr(row, key, raw.get(key, "").strip())
+    row.gauge = _gauge(row.gauge)
+    for key, label in (("qty", "Qty"), ("route_inside", "Route inside"), ("route_outside", "Route outside")):
+        try:
+            value = _number(raw.get(key, ""), label, n)
+        except WireListError as error:
+            if bad is None:
+                raise
+            bad(key, error)
+            value = None
+        setattr(row, key, value if value is None or key == "qty" else value * factor)
+    return row
+
+
+def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[Row]:
+    """Turn a table (header first, read line by line) into rows. Lengths arrive in ``length_unit`` and are kept in
+    feet. Blank lines before the header are skipped; a blank line inside the list keeps its row number (it is listed
+    as ignored) and costs one small row with no cells; blank lines at the end make no rows. The line limits are
+    _lines' own."""
+    if length_unit not in ("ft", "m"):
+        raise WireListError(f"Unknown length unit {length_unit!r}: use ft or m.")
+    header, filled = _lines(table)
+    index = _index(header)
+    missing = [COLUMNS[k][0] for k in REQUIRED if k not in index]
     if missing:
         raise WireListError("The wire list has no column for: " + ", ".join(m.capitalize() for m in missing) + ".")
     factor = FT_PER_M if length_unit == "m" else 1.0
@@ -141,36 +184,88 @@ def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[
     rows: list[Row] = []
     for n, cells in filled:
         rows.extend(Row(number=b, raw=no_cells) for b in range(len(rows) + 1, n))  # the blank lines before this one
-        raw = {k: ("" if i >= len(cells) or cells[i] is None else str(cells[i])) for k, i in index.items()}
-        row = Row(number=n, raw=raw)
-        for key in TEXT_KEYS:
-            setattr(row, key, raw.get(key, "").strip())
-        row.gauge = _gauge(row.gauge)
-        row.qty = _number(raw.get("qty", ""), "Qty", n)
-        for key, label in (("route_inside", "Route inside"), ("route_outside", "Route outside")):
-            value = _number(raw.get(key, ""), label, n)
-            setattr(row, key, None if value is None else value * factor)
-        rows.append(row)
+        rows.append(_row(n, cells, index, factor))
     while rows and rows[-1].is_empty():
         rows.pop()
     return rows
 
 
-def parse_text(text: str, length_unit: str = "ft") -> list[Row]:
-    """Pasted text or a CSV file: tab-separated when the first line has a tab, else comma-separated. Read line by
-    line, so the line limits stop a long text early."""
+def left_out(row: Row) -> str | None:
+    """Why the count leaves a row out (blank template rows are not data), or None for a row it counts."""
+    if row.is_empty():
+        return "blank row"
+    if not row.gauge:
+        return "no gauge"
+    if not row.from_device and not row.to_device:
+        return "no devices"
+    if row.qty is not None and row.qty <= 0:
+        return "Qty is 0"
+    return None
+
+
+# The cells a left-out row is marked on in the wire-list grid, by its reason.
+LEFT_OUT_CELLS = {"no gauge": ("gauge", "no_gauge"), "no devices": (("from_device", "to_device"), "no_devices"),
+                  "Qty is 0": ("qty", "qty_zero")}
+
+
+def _trimmed(cells: Sequence) -> list[str]:
+    out = [_cell(c) for c in cells]
+    while out and not out[-1].strip():
+        out.pop()
+    return out
+
+
+def table_of(table: Iterable[Sequence]) -> dict:
+    """The wire list as the grid on the page shows it, read the way rows_from_table reads it: the header's cells, each
+    known column's place, every data line's cells as text (row n is line n under the header, a blank line inside the
+    list as no cells, blank lines at the end left off), the required columns the header lacks, and the cells to mark:
+    a number cell that is not a number (the list can't be read until it is fixed), and the cell that leaves a row out
+    of the count (no gauge, no devices, a Qty of 0 or less). With a required column missing no row is counted, so only
+    the missing columns are named. The line limits raise as rows_from_table's do."""
+    header, filled = _lines(table)
+    index = _index(header)
+    missing = [k for k in REQUIRED if k not in index]
+    rows: list[list[str]] = []
+    marks: list[dict] = []
+    for n, cells in filled:
+        rows.extend([] for _ in range(len(rows) + 1, n))
+        rows.append(_trimmed(cells))
+        found: list[str] = []
+        row = _row(n, cells, index, 1.0, bad=lambda key, _error: found.append(key))
+        marks.extend({"row": n, "column": key, "problem": "not_a_number"} for key in found)
+        if missing:
+            continue
+        reason = left_out(row)
+        if reason in LEFT_OUT_CELLS:
+            keys, problem = LEFT_OUT_CELLS[reason]
+            for key in (keys,) if isinstance(keys, str) else keys:
+                marks.append({"row": n, "column": key, "problem": problem})
+    return {"header": _trimmed(header), "columns": index, "rows": rows, "missing": missing, "marks": marks}
+
+
+def text_table(text: str) -> Iterable[Sequence]:
+    """Pasted text or a CSV file as lines of cells: tab-separated when the first line has a tab, else
+    comma-separated. Read line by line, so the line limits stop a long text early."""
     text = text.lstrip("\ufeff")
     first = text.split("\n", 1)[0]
     delimiter = "\t" if "\t" in first else ","
+    reader = csv.reader(io.StringIO(text), delimiter=delimiter)
     try:
-        return rows_from_table(csv.reader(io.StringIO(text), delimiter=delimiter), length_unit)
+        yield from reader
     except csv.Error:
         raise WireListError("The wire list could not be read as comma- or tab-separated text.") from None
 
 
-def parse_xlsx(data: bytes, length_unit: str = "ft") -> list[Row]:
-    """The first sheet of an XLSX file. The reader fills a gap between rows with empty rows, so it reads no further
-    than one line past MAX_LINES, which is enough for rows_from_table to end the list there or name the limit."""
+def parse_text(text: str, length_unit: str = "ft") -> list[Row]:
+    """Pasted text or a CSV file (text_table)."""
+    return rows_from_table(text_table(text), length_unit)
+
+
+@contextmanager
+def xlsx_table(data: bytes) -> Iterator[Iterable[Sequence]]:
+    """The first sheet of an XLSX file, as lines of cells. The reader fills a gap between rows with empty rows, so it
+    reads no further than one line past MAX_LINES, which is enough for _lines to end the list there or name the
+    limit."""
     from openpyxl import load_workbook
 
     try:
@@ -183,8 +278,12 @@ def parse_xlsx(data: bytes, length_unit: str = "ft") -> list[Row]:
         book.close()
         raise WireListError("The workbook expands to more than 50 MB.")
     try:
-        sheet = book.worksheets[0]
-        return rows_from_table(sheet.iter_rows(values_only=True, max_col=MAX_COLUMNS, max_row=MAX_LINES + 1),
-                               length_unit)
+        yield book.worksheets[0].iter_rows(values_only=True, max_col=MAX_COLUMNS, max_row=MAX_LINES + 1)
     finally:
         book.close()
+
+
+def parse_xlsx(data: bytes, length_unit: str = "ft") -> list[Row]:
+    """The first sheet of an XLSX file (xlsx_table)."""
+    with xlsx_table(data) as table:
+        return rows_from_table(table, length_unit)

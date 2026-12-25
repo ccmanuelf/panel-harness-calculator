@@ -26,9 +26,9 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost")
 MAX_BODY_BYTES = 12_000_000  # a 5 MB wire-list file arrives as about 6.7 MB of base64; the public demo takes less
 HSTS = (b"strict-transport-security", b"max-age=31536000")  # the public demo only: it is served over https alone
 TOO_MANY = "Too many requests from your address in one minute. Wait a minute and try again."
-# The routes the public demo limits per client: the live preview on its own budget, and those that calculate and save,
-# or export, on theirs.
-PREVIEW = re.compile(r"^/api/preview/?$")
+# The routes the public demo limits per client: the live preview on its own budget (shared with the wire-list grid's
+# reading, which follows the same typing), and those that calculate and save, or export, on theirs.
+PREVIEW = re.compile(r"^/api/(preview|wire-list)/?$")
 LIMITED = re.compile(r"^/api/(runs|results/[^/]+/export/[^/]+)/?$")
 HEADERS = [
     (b"x-content-type-options", b"nosniff"),
@@ -84,9 +84,10 @@ class GuardMiddleware:
 
 
 class DemoRateMiddleware:
-    """The public demo only: per client, at most ``limits.previews_per_minute`` live previews a minute (PREVIEW, which
-    fires after each pause in typing) and ``limits.requests_per_minute`` requests a minute on the routes that calculate
-    and save, or export (LIMITED), each on its own budget; past either a 429 in the page's language."""
+    """The public demo only: per client, at most ``limits.previews_per_minute`` live previews and wire-list readings
+    a minute (PREVIEW, which fire after each pause in typing) and ``limits.requests_per_minute`` requests a minute on
+    the routes that calculate and save, or export (LIMITED), each on its own budget; past either a 429 in the page's
+    language."""
 
     def __init__(self, app, limits: DemoLimits) -> None:
         self.app = app

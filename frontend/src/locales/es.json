@@ -47,9 +47,7 @@
     "title": "El tablero",
     "legend": "Solo se necesita la lista de cables (marcada con *). Un campo en blanco toma el valor por defecto que se ve en gris, y el resultado lo lista.",
     "wireList": "Lista de cables",
-    "wireListHint": "Pegue filas de una hoja de cálculo o texto CSV con una fila de encabezados, o elija un archivo CSV o XLSX. Columnas: dispositivo, punto y terminal de origen; dispositivo, punto y terminal de destino; calibre, color, cantidad, ruta dentro y fuera, grupo, submazo y nivel.",
-    "listExampleFt": "From device,From point,From terminal type,To device,To point,To terminal type,Gauge,Color,Qty,Route inside,Route outside,Group,Sub-bundle,Level\nTB1,1,FERR-18,K1,A2,FERR-18,18,BLU,1,5,1,G1,,",
-    "listExampleM": "From device,From point,From terminal type,To device,To point,To terminal type,Gauge,Color,Qty,Route inside,Route outside,Group,Sub-bundle,Level\nTB1,1,FERR-18,K1,A2,FERR-18,18,BLU,1,1.5,0.3,G1,,",
+    "wireListHint": "Pegue en la tabla una lista completa con su fila de encabezados, o un bloque de celdas copiado de una hoja de cálculo; escriba en cualquier celda; o elija un archivo CSV o XLSX. Una celda por revisar se ve en rojo, con su motivo debajo de la tabla.",
     "file": "Elegir un archivo",
     "fileChosen": "Archivo: {name}",
     "clearFile": "Usar texto pegado",
@@ -120,7 +118,7 @@
     "ask": "¿Puede mi cuadrilla armar {n} unidad esta semana? | ¿Puede mi cuadrilla armar {n} unidades esta semana?",
     "askBlank": "¿Puede mi cuadrilla armar las unidades de esta semana?",
     "listHead": "La lista de cables del trabajo",
-    "listHelp": "Péguela, o elija un archivo CSV o XLSX.",
+    "listHelp": "Péguela en la tabla, escríbala o elija un archivo CSV o XLSX.",
     "demandHead": "Unidades esta semana",
     "demandHelp": "Cuántas unidades pide la semana.",
     "peopleHead": "Personas en cada área del taller",
@@ -587,5 +585,41 @@
   },
   "errors": {
     "requestFailed": "La solicitud falló ({status})"
+  },
+  "wireGrid": {
+    "row": "Fila",
+    "rows": "{n} fila con datos | {n} filas con datos",
+    "reading": "Leyendo la lista de cables…",
+    "more": "Más columnas",
+    "fewer": "Menos columnas",
+    "add": "Agregar una fila",
+    "remove": "Quitar la fila {n}",
+    "removeNone": "Quitar una fila",
+    "failed": "Las filas no se pueden mostrar hasta que la lista se pueda leer; la respuesta dice por qué.",
+    "marks": "{n} celda por revisar: | {n} celdas por revisar:",
+    "markLine": "Fila {row}, {column}: {reason}",
+    "moreMarks": "Y {n} más, marcadas en rojo en la tabla.",
+    "problem": {
+      "not_a_number": "no es un número, así que la lista no se puede leer hasta corregirla",
+      "no_gauge": "sin calibre, así que la fila queda fuera",
+      "no_devices": "sin dispositivo en ningún extremo, así que la fila queda fuera",
+      "qty_zero": "una cantidad de 0 o menos, así que la fila queda fuera"
+    },
+    "columns": {
+      "from_device": "Dispositivo de origen",
+      "from_point": "Punto de origen",
+      "from_terminal": "Terminal de origen",
+      "to_device": "Dispositivo de destino",
+      "to_point": "Punto de destino",
+      "to_terminal": "Terminal de destino",
+      "gauge": "Calibre",
+      "color": "Color",
+      "qty": "Cantidad",
+      "route_inside": "Ruta dentro",
+      "route_outside": "Ruta fuera",
+      "group": "Grupo",
+      "sub_bundle": "Submazo",
+      "level": "Nivel"
+    }
   }
 }

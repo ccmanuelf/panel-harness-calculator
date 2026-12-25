@@ -59,7 +59,7 @@ The **Step-by-step guide** switch, which reads **Guide** on a narrow screen, is 
 
 ## The fields on Calculate
 
-Under **The panel**, only the **Wire list** is needed, marked with a star; while empty it shows an example row in grey, in the list's unit. The product type, demand, plan year, people, labeling and cutting methods, crew and units in the job show their default in grey (a list shows it as its first choice, "Default (…)"), and a blank one takes it; the result lists each one under **Filled with defaults**. The estimated elevations and jumpers read "From the wire list" and take no default: blank, they come from the list, as below.
+Under **The panel**, only the **Wire list** is needed, marked with a star; it is a grid of cells (below). The product type, demand, plan year, people, labeling and cutting methods, crew and units in the job show their default in grey (a list shows it as its first choice, "Default (…)"), and a blank one takes it; the result lists each one under **Filled with defaults**. The estimated elevations and jumpers read "From the wire list" and take no default: blank, they come from the list, as below.
 
 Under the list come **Name of this run**, **Panel or product** and **Description** (next section), then **Product type**, **Demand, units a week**, **Plan year** (blank takes the current year), one **People** field for each area of the product type's method, **Estimated elevations**, **Estimated jumpers**, **Labeling method**, **Cutting method**, **Crew** and **Units in this job**.
 
@@ -75,9 +75,13 @@ Elevations come from the list's Level column, one per distinct level; without on
 
 ## Pasting or choosing the list
 
-The first line holds the headers, in any order and any case. It needs at least From device, To device, Gauge, Qty and Route inside; the app names any that are missing. Shorter headers read too: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, and Sub bundle or Subbundle. Paste rows from a spreadsheet (tab-separated, read so when the first line holds a tab) or CSV text, or press **Choose a file**: CSV, TXT or TSV, or XLSX, whose first sheet is read. **File: name** shows the file in use; **Use pasted text** goes back to the box.
+The first line holds the headers, in any order and any case. It needs at least From device, To device, Gauge, Qty and Route inside; the app names any that are missing. Shorter headers read too: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, and Sub bundle or Subbundle. Paste a whole list, its first line the headers, from a spreadsheet (tab-separated, read so when the first line holds a tab) or as CSV text; it goes to the run as pasted. Or press **Choose a file**: CSV, TXT or TSV, or XLSX, whose first sheet is read. **File: name** shows the file in use; **Use pasted text** goes back to an empty grid.
 
 **Route lengths in** sets the list's unit, feet or meters. A new list follows the **ft / m** switch at the top; a list already typed keeps its unit. The math runs in feet, because the time standards are per foot.
+
+## Working in the grid
+
+The grid shows every row of the list as the run reads it: From device, To device, Gauge, Qty and Route inside, then the other nine under **More columns** (**Fewer columns** hides them). The row number and From device stay at the left as the grid scrolls sideways, on a phone too. Type in any cell, or paste a block of cells copied without headers into the cell in focus; rows are added as needed. **Add a row** adds one; select a row by its number and **Remove a row** takes it out. A changed cell makes the list your own: the run reads the grid as text, the same rows with that one cell changed. A cell to check shows red, and the list under the grid names its row, column and reason: a number that can't be read, which stops the answer, or no gauge, no device at either end or a quantity of 0 or less, which leave the row out.
 
 ## What the list refuses or ignores
 
