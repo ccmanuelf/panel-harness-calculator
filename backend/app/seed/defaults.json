@@ -14,7 +14,7 @@
     "hours_per_week": {"name": "Hours per headcount week", "unit": "h", "value": {"Engineering": null, "Formboard area": null, "Panel area": null}, "source": "default", "note": "Blank = the legal maximum in Mexico for the plan year."},
     "legal_max_hours": {"name": "Legal maximum hours per week, Mexico", "unit": "h", "value": {"2026": 48, "2027": 46, "2028": 44, "2029": 42, "2030": 40}, "source": "table", "note": "2026 labor reform: 48 h in 2026 falling to 40 h in 2030. Years before 2026 use 48; years after 2030 use 40."},
     "target_efficiency_percent": {"name": "Target efficiency", "unit": "%", "value": 85, "source": "table", "note": "Shipped default; replace with your own.", "estimate": true},
-    "ramp_weeks": {"name": "Ramp weeks", "unit": "weeks", "value": 5, "source": "table", "estimate": true},
+    "ramp_weeks": {"name": "Ramp weeks", "unit": "weeks", "value": 5, "min": 1, "max": 52, "source": "table", "estimate": true},
     "ramp_curve": {"name": "Ramp curve", "unit": "pick", "value": "linear", "source": "default", "note": "linear, slow, quick or none."},
     "wire_waste_percent": {"name": "Wire waste and service loop", "unit": "% of route length", "value": {"standard": 10, "back": 10, "swing_door": 10, "side": 10, "other": 10}, "source": "default", "note": "Set per product type: slack at each end plus cutting loss.", "estimate": true},
     "mounting_layout_elevations": {"name": "Mounting layout elevations", "unit": "count per product type", "value": {"standard": null, "back": null, "swing_door": null, "side": null, "other": null}, "source": "default", "note": "None shipped."},

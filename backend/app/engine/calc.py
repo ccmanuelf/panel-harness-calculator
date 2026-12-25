@@ -16,6 +16,7 @@ CURVES = ("linear", "slow", "quick", "none")
 LABELING = ("customer_file", "hand_file", "masking_tape")
 CUTTING = ("manual", "automatic")
 CREWS = ("learning", "experienced")
+MAX_ROW_WARNINGS = 200  # stored with the result; the rest are counted in one line
 
 # The rule behind each difference corrected mode shows against the legacy switch.
 RULES = {
@@ -383,7 +384,7 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
                           "weeks": int(value(settings, "ramp_weeks")), "curve": value(settings, "ramp_curve")},
         "area_map": dict(value(settings, "area_map")[method]),
         "material": mat, "total_minutes": total_minutes, "total_hours": total_minutes / 60, "total_cost": total_cost,
-        "warnings": sorted(warnings, key=lambda w: (w["row"] is None, w["row"] or 0)),
+        "warnings": first_row_warnings(sorted(warnings, key=lambda w: (w["row"] is None, w["row"] or 0))),
         "ignored_rows": counted.ignored_rows, "legacy_differences": [],
     }
     if not legacy and compare_legacy:
@@ -392,6 +393,18 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
             cutting=cutting, headcount=headcount, estimated_elevations=estimated_elevations,
             estimated_jumpers=estimated_jumpers, crew=crew, job_units=job_units)
     return result
+
+
+def first_row_warnings(warnings: list[dict]) -> list[dict]:
+    """The sorted warnings with at most MAX_ROW_WARNINGS of those that name a row, then one line counting the rest, then
+    every warning that names no row (a few fixed ones). A list with many rows not in the catalogs would otherwise
+    store a warning per row."""
+    named = [w for w in warnings if w["row"] is not None]
+    if len(named) <= MAX_ROW_WARNINGS:
+        return warnings
+    rest = len(named) - MAX_ROW_WARNINGS
+    return named[:MAX_ROW_WARNINGS] + [{"row": None, "message": f"Row warnings not listed: {rest:,}."}] + [
+        w for w in warnings if w["row"] is None]
 
 
 def differences_from_legacy(result: dict, rows: list[Row], settings: dict, **run) -> list[dict]:

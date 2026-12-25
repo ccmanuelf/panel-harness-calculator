@@ -1,5 +1,6 @@
 """The calculator's backend: the API under /api, and the built frontend served as static files."""
 
+import json
 import os
 import re
 import secrets
@@ -17,11 +18,16 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import words
 from .access import VISITOR_COOKIE
 from .api import build_router
+from .demo import DemoLimits, RateLimiter, client_of
 from .store import Store
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
-MAX_BODY_BYTES = 12_000_000  # a 5 MB wire-list file arrives as about 6.7 MB of base64
+MAX_BODY_BYTES = 12_000_000  # a 5 MB wire-list file arrives as about 6.7 MB of base64; the public demo takes less
+HSTS = (b"strict-transport-security", b"max-age=31536000")  # the public demo only: it is served over https alone
+TOO_MANY = "Too many requests from your address in one minute. Wait a minute and try again."
+# The routes that calculate, preview, save or export, which the public demo limits per client.
+LIMITED = re.compile(r"^/api/(preview|runs|results/[^/]+/export/[^/]+)/?$")
 HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
@@ -31,46 +37,80 @@ HEADERS = [
 
 
 class GuardMiddleware:
-    """Refuses a request body over MAX_BODY_BYTES and adds the security headers to every response."""
+    """Refuses a request body over ``max_bytes``, by its Content-Length and by the bytes that arrive (a chunked body
+    has none), and adds the security headers to every response; on the public demo, HSTS too. The body is read in
+    full before the app sees it, so a refusal is always a 413, never the framework's "error parsing the body"."""
 
-    def __init__(self, app) -> None:
-        self.app = app
+    def __init__(self, app, max_bytes: int = MAX_BODY_BYTES, demo: bool = False) -> None:
+        self.app, self.max_bytes = app, max_bytes
+        self.headers = HEADERS + ([HSTS] if demo else [])
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         declared = dict(scope["headers"]).get(b"content-length")
-        if declared is not None and (not declared.isdigit() or int(declared) > MAX_BODY_BYTES):
-            return await _too_large(send)
-        received = 0
-        started = False
-
-        async def counted_receive():
-            nonlocal received
+        if declared is not None and (not declared.isdigit() or int(declared) > self.max_bytes):
+            return await self.too_large(scope, send)
+        body = bytearray()
+        while True:
             message = await receive()
-            if message["type"] == "http.request":
-                received += len(message.get("body", b""))
-                if received > MAX_BODY_BYTES:
-                    raise _BodyTooLarge
-            return message
+            if message["type"] != "http.request":  # the client went away: the app hears it as it would
+                first = message
+                break
+            body += message.get("body", b"")
+            if len(body) > self.max_bytes:
+                return await self.too_large(scope, send)
+            if not message.get("more_body", False):
+                first = {"type": "http.request", "body": bytes(body), "more_body": False}
+                break
+        del body
+        pending = [first]
+
+        async def replay():
+            return pending.pop() if pending else await receive()
 
         async def with_headers(message):
-            nonlocal started
             if message["type"] == "http.response.start":
-                started = True
-                message["headers"] = list(message.get("headers", [])) + HEADERS
+                message["headers"] = list(message.get("headers", [])) + self.headers
             await send(message)
 
-        try:
-            await self.app(scope, counted_receive, with_headers)
-        except _BodyTooLarge:
-            if not started:
-                await _too_large(send)
+        await self.app(scope, replay, with_headers)
+
+    async def too_large(self, scope, send) -> None:
+        megabytes = f"{self.max_bytes / 1_000_000:g}"
+        await refuse(scope, send, 413, f"The request is over {megabytes} MB.", self.headers)
+
+
+class DemoRateMiddleware:
+    """The public demo only: at most ``limits.requests_per_minute`` requests a minute per client on the routes that
+    calculate, preview, save or export (LIMITED); past that a 429 in the page's language."""
+
+    def __init__(self, app, limits: DemoLimits) -> None:
+        self.app = app
+        self.limiter = RateLimiter(limits.requests_per_minute)
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and LIMITED.match(scope["path"]) and not self.limiter.allow(client_of(scope)):
+            return await refuse(scope, send, 429, TOO_MANY, [*HEADERS, HSTS, (b"retry-after", b"60")])
+        return await self.app(scope, receive, send)
+
+
+async def refuse(scope, send, status: int, text: str, headers: list) -> None:
+    """A refusal written before the app is reached, in the page's language (?lang= or X-Page-Language)."""
+    query = dict(p.split("=", 1) for p in scope.get("query_string", b"").decode("latin-1").split("&") if "=" in p)
+    lang = words.request_language(query.get("lang"), dict(scope["headers"]).get(b"x-page-language", b"").decode(
+        "latin-1"))
+    body = json.dumps({"detail": words.say(text, lang)}, ensure_ascii=False).encode()
+    await send({"type": "http.response.start", "status": status,
+                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]
+                + headers})
+    await send({"type": "http.response.body", "body": body})
 
 
 class VisitorMiddleware:
-    """The public demo only: each browser is its own anonymous visitor, by a random id in an HttpOnly, SameSite=Lax
-    cookie (Secure over https), handed to the routes in the request's scope. The id is never shown or exported."""
+    """The public demo only: each browser is its own anonymous visitor, by a random id in an HttpOnly, SameSite=Lax,
+    Secure cookie, handed to the routes in the request's scope. Secure always, as the demo is served over https: the
+    proxy's X-Forwarded-Proto is not relied on. The id is never shown or exported."""
 
     WELL_FORMED = re.compile(r"[A-Za-z0-9_-]{43}")  # what secrets.token_urlsafe(32) makes
 
@@ -88,9 +128,7 @@ class VisitorMiddleware:
 
         async def with_cookie(message):
             if fresh and message["type"] == "http.response.start":
-                cookie = f"{VISITOR_COOKIE}={visitor}; Path=/; HttpOnly; SameSite=Lax"
-                if scope.get("scheme") == "https":
-                    cookie += "; Secure"
+                cookie = f"{VISITOR_COOKIE}={visitor}; Path=/; HttpOnly; SameSite=Lax; Secure"
                 message["headers"] = list(message.get("headers", [])) + [(b"set-cookie", cookie.encode())]
             await send(message)
 
@@ -114,23 +152,12 @@ def demo_hosts() -> list[str]:
     return [h.strip() for h in os.environ.get("CALCULATOR_ALLOWED_HOSTS", "").split(",") if h.strip()]
 
 
-class _BodyTooLarge(Exception):
-    pass
-
-
-async def _too_large(send) -> None:
-    body = b'{"detail":"The request is over 12 MB."}'
-    await send({"type": "http.response.start", "status": 413,
-                "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]
-                + HEADERS})
-    await send({"type": "http.response.body", "body": body})
-
-
 def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = None, demo: bool | None = None,
-               allowed_hosts: list[str] | None = None) -> FastAPI:
+               allowed_hosts: list[str] | None = None, demo_limits: DemoLimits | None = None) -> FastAPI:
     """The app. demo and allowed_hosts default to CALCULATOR_DEMO and CALCULATOR_ALLOWED_HOSTS; the extra host names
-    are answered only on the public demo."""
+    are answered only on the public demo, and demo_limits (DemoLimits' own values by default) apply only there."""
     demo = demo_on() if demo is None else demo
+    limits = (demo_limits or DemoLimits()) if demo else None
     extra_hosts = (demo_hosts() if allowed_hosts is None else allowed_hosts) if demo else []
     # No /docs, /redoc or /openapi.json: nothing in the page calls them (no orphans).
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -160,7 +187,7 @@ def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = N
         errors = [e | {"msg": words.field_problem(e, lang)} for e in exc.errors()]
         return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
-    app.include_router(build_router(Store(database_url, demo=demo)))
+    app.include_router(build_router(Store(database_url, demo=demo), limits))
 
     # Mounted last, so it can't shadow a route. A missing folder stops the server at startup: build the frontend first.
     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
@@ -169,5 +196,7 @@ def create_app(frontend_dist: Path = FRONTEND_DIST, database_url: str | None = N
     # Only this machine's own names (and on the public demo, its own address): a web page that points another name at
     # 127.0.0.1 is refused.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=[*LOCAL_HOSTS, *extra_hosts])
-    app.add_middleware(GuardMiddleware)
+    app.add_middleware(GuardMiddleware, max_bytes=limits.body_bytes if demo else MAX_BODY_BYTES, demo=demo)
+    if demo:  # outermost, so a client past its limit is refused before its body is read
+        app.add_middleware(DemoRateMiddleware, limits=limits)
     return app

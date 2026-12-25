@@ -73,7 +73,7 @@ def test_a_visitor_is_a_poweruser_on_the_solo_demo_with_an_httponly_cookie(demo)
                                                                                         True, False)
     assert a.last_set_cookie.startswith("calculator_visitor=")
     assert "HttpOnly" in a.last_set_cookie and "SameSite=Lax" in a.last_set_cookie
-    assert "Secure" not in a.last_set_cookie  # plain http here
+    assert "; Secure" in a.last_set_cookie  # plain http here, but the demo is served over https only
     status, _ = a.call("GET", "/api/me")
     assert status == 200 and a.cookie == a.last_set_cookie.split(";")[0]  # the same visitor: no new cookie
 

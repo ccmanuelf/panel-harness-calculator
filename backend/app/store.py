@@ -9,7 +9,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, create_engine, select
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, create_engine, delete, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from .settings_store import seed_settings
@@ -72,7 +72,8 @@ class SettingsVersion(Base):
 
 
 class SavedResult(Base):
-    """Add-only: nothing in the app updates or deletes a row here. A rerun makes a new one."""
+    """Add-only: nothing in the app updates a row here, and only the public demo deletes one (keep_newest). A rerun
+    makes a new one."""
     __tablename__ = "results"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
@@ -122,3 +123,16 @@ class Store:
 
     def current_settings(self, s: Session) -> SettingsVersion:
         return s.scalars(select(SettingsVersion).order_by(SettingsVersion.id.desc()).limit(1)).one()
+
+
+def keep_newest(s: Session, visitor: str, per_visitor: int, total: int) -> None:
+    """The public demo only: keeps the newest ``per_visitor`` saved results of this visitor and the newest ``total``
+    on the demo, deleting the older ones, and the last inputs of visitors who still hold a saved result. Every saved
+    result on the demo belongs to a visitor (VisitorResult), so the last inputs never outnumber ``total`` either."""
+    older = list(s.scalars(select(VisitorResult.result_id).where(VisitorResult.visitor == visitor)
+                           .order_by(VisitorResult.result_id.desc()).offset(per_visitor)))
+    older += s.scalars(select(SavedResult.id).order_by(SavedResult.id.desc()).offset(total))
+    if older:
+        s.execute(delete(VisitorResult).where(VisitorResult.result_id.in_(older)))
+        s.execute(delete(SavedResult).where(SavedResult.id.in_(older)))
+    s.execute(delete(LastInputs).where(LastInputs.who.not_in(select(VisitorResult.visitor))))

@@ -2,6 +2,19 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-25 — Hardened the public demo before it goes online** (pull request `claude/demo-hardening`)
+  - Produced: a public demo that kept every visitor's saved runs and last inputs without end, took 12 MB requests
+    and any number of them, ran every export and wire list side by side, and trusted the proxy for the cookie's
+    Secure; a wire-list reader that capped only filled lines, stripped leading blank lines one copy at a time, filled
+    an XLSX file's gaps cell by cell and read "nan" and "inf" as quantities; a one-run change that took a billion
+    ramp weeks or a NaN under a blank entry; a chunked body over the limit that answered 400; a warning stored for
+    every row.
+  - Wrong: an anonymous visitor could fill the demo's disk, run it out of memory or keep its one CPU busy, and a few
+    odd inputs ended in a 500 or an endless loop.
+  - Caught by: the security audit before the demo's first deploy.
+  - Decision: "Audit first" (2026-12-25). Settled by the agent: each finding fixed with a test shown failing on
+    `main` first; the demo's limits (50 runs per visitor, 5,000 in all, 2 MB, 60 a minute per address, two heavy jobs,
+    500 codes) and the bounds (Ramp weeks 1 to 52, 100,000 lines) are the agent's. No figure changes.
 - **2026-12-24 — The User Guide covers every part of the app** (pull request `claude/guide-coverage`)
   - Produced: a guide that explained the math well but left out 76 of the app's 167 items (the app bar and its
     switches, the Reader's This week, the file and paste rules and their limits, Clear and Undo, the run's name, the
