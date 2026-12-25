@@ -156,15 +156,18 @@ def test_the_demo_refuses_a_list_with_more_than_500_different_codes(small, serve
 
 def test_a_client_past_its_requests_per_minute_waits_in_the_page_language(site: Path, tmp_path: Path):
     url = f"sqlite:///{tmp_path / 'rate.db'}"
-    limits = DemoLimits(requests_per_minute=3)
+    limits = DemoLimits(requests_per_minute=3, previews_per_minute=2)
     with serving(create_app(site, url, demo=True, allowed_hosts=[DEMO_HOST], demo_limits=limits)) as address:
         a = Browser(address)
         proxy = lambda first: {"x-forwarded-for": f"{first}, 203.0.113.7"}  # noqa: E731 (what the host's proxy sends)
         status, view = a.call("POST", "/api/runs", run_body(), headers=proxy("198.51.100.1"))
         assert status == 201
-        assert a.call("POST", "/api/preview", run_body(), headers=proxy("198.51.100.2"))[0] == 200
-        assert a.call("GET", f"/api/results/{view['id']}/export/csv", headers=proxy("198.51.100.3"))[0] == 200
-        # The fourth from the same proxy-seen address, whatever the client wrote before it, waits.
+        assert a.call("GET", f"/api/results/{view['id']}/export/csv", headers=proxy("198.51.100.2"))[0] == 200
+        assert a.call("POST", "/api/runs", run_body(), headers=proxy("198.51.100.3"))[0] == 201
+        # The previews have their own budget: two here.
+        assert a.call("POST", "/api/preview", run_body(), headers=proxy("198.51.100.4"))[0] == 200
+        assert a.call("POST", "/api/preview", run_body(), headers=proxy("198.51.100.5"))[0] == 200
+        # The next one from the same proxy-seen address, whatever the client wrote before it, waits.
         status, headers, body = raw(address, "POST", "/api/preview?lang=es",
                                     {"content-type": "application/json", "cookie": a.cookie,
                                      **proxy("198.51.100.4")}, json.dumps(run_body()).encode())
@@ -248,3 +251,70 @@ def test_with_the_demo_off_heavy_jobs_have_no_gate():
     two = HeavyJobs(2)
     with two.one(), two.one():
         assert not two.gate.acquire(blocking=False)  # a third waits
+
+
+# ----- review findings, fixed once (2026-12-25) ----------------------------------------------------------------------
+
+def test_previews_have_their_own_budget_of_300_a_minute_and_leave_saving_its_60(site: Path, tmp_path: Path):
+    """The live preview fires after each pause in typing: past 60 previews a minute the person can still save, and a
+    preview past its own 300 waits with the same message."""
+    url = f"sqlite:///{tmp_path / 'previews.db'}"
+    with serving(create_app(site, url, demo=True, allowed_hosts=[DEMO_HOST])) as address:  # the shipped limits
+        a = Browser(address)
+        small = run_body(wire_list={"format": "text", "content": "From device,To device,Gauge,Qty,Route inside\n"
+                                                                 "A,B,14,1,2\n", "filename": "one.csv"})
+        statuses = [a.call("POST", "/api/preview", small)[0] for _ in range(61)]
+        assert statuses == [200] * 61  # past 60 a minute
+        assert a.call("POST", "/api/runs", small)[0] == 201  # saving keeps its own 60
+        statuses = [a.call("POST", "/api/preview", small)[0] for _ in range(239)]
+        assert statuses == [200] * 239  # 300 previews in all
+        status, body = a.call("POST", "/api/preview?lang=es", small)
+        assert (status, body["detail"]) == (429, "Demasiadas solicitudes desde su dirección en un minuto. Espere un "
+                                                 "minuto y vuelva a intentarlo.")
+        assert a.call("POST", "/api/runs", small)[0] == 201  # and saving still has its own
+
+
+def test_a_request_waiting_for_a_heavy_job_holds_no_pooled_connection(site: Path, tmp_path: Path, monkeypatch):
+    """While requests wait their turn for the heavy-job slot, none of them holds a database connection, so a long
+    wait can't run the pool dry (a pool timeout would answer 500)."""
+    stores, gates = [], []
+
+    class Seen(Store):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            stores.append(self)
+
+    class Gate(HeavyJobs):
+        def __init__(self, n):
+            super().__init__(n)
+            gates.append(self)
+
+    monkeypatch.setattr("app.main.Store", Seen)
+    monkeypatch.setattr(api, "HeavyJobs", Gate)
+    url = f"sqlite:///{tmp_path / 'pool.db'}"
+    with serving(create_app(site, url, demo=True, allowed_hosts=[DEMO_HOST], demo_limits=DemoLimits(heavy_jobs=1))
+                 ) as address:
+        a = Browser(address)
+        rid = a.call("POST", "/api/runs", run_body())[1]["id"]
+        pool = stores[0].engine.pool
+        statuses = []
+
+        def ask(method, path, body=None):
+            statuses.append(Browser(address).call(method, path, body)[0] if body else a.call(method, path)[0])
+
+        jobs = [threading.Thread(target=ask, args=("POST", path, run_body())) for path in ("/api/preview",) * 3
+                + ("/api/runs",) * 2]
+        jobs += [threading.Thread(target=ask, args=("GET", f"/api/results/{rid}/export/{kind}")) for kind in
+                 ("pdf", "xlsx")]
+        assert gates[0].gate.acquire(timeout=5)  # the one slot taken: every job below waits for it
+        try:
+            for job in jobs:
+                job.start()
+            time.sleep(1.5)
+            assert all(job.is_alive() for job in jobs)  # all of them waiting
+            assert pool.checkedout() == 0
+        finally:
+            gates[0].gate.release()
+        for job in jobs:
+            job.join()
+    assert sorted(statuses) == [200] * 5 + [201] * 2

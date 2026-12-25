@@ -34,7 +34,7 @@ TEXT_KEYS = ("from_device", "from_point", "from_terminal", "to_device", "to_poin
 
 
 MAX_ROWS = 20_000  # filled lines in one wire list, header aside; a panel's list is far smaller
-MAX_LINES = 100_000  # every line, blank ones included, so a list of blank lines can't run long
+MAX_LINES = 100_000  # lines read, blank ones included, so a list of blank lines can't run long
 MAX_COLUMNS = 200
 MAX_UNZIPPED_BYTES = 50_000_000  # an XLSX file is a zip; this caps what it may expand to
 
@@ -100,8 +100,9 @@ def _blank(cells: Sequence) -> bool:
 def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[Row]:
     """Turn a table (header first, read line by line) into rows. Lengths arrive in ``length_unit`` and are kept in
     feet. Blank lines before the header are skipped; a blank line inside the list keeps its row number (it is listed
-    as ignored) and costs one small row with no cells; blank lines at the end make no rows. More than MAX_LINES lines,
-    blank ones included, or more than MAX_ROWS filled lines are refused as soon as the reading gets there."""
+    as ignored) and costs one small row with no cells; blank lines at the end make no rows. Past MAX_LINES lines,
+    blank ones included, the first blank line ends the list (a sheet's formatted empty rows far below it, say) and a
+    filled line is refused; more than MAX_ROWS filled lines are refused too, as soon as the reading gets there."""
     if length_unit not in ("ft", "m"):
         raise WireListError(f"Unknown length unit {length_unit!r}: use ft or m.")
     header: Sequence | None = None
@@ -110,10 +111,12 @@ def rows_from_table(table: Iterable[Sequence], length_unit: str = "ft") -> list[
     first = 0  # the header's line
     for cells in table:
         lines += 1
+        if _blank(cells):
+            if lines > MAX_LINES:
+                break
+            continue
         if lines > MAX_LINES:
             raise WireListError(f"The wire list has more than {MAX_LINES:,} lines, blank lines included.")
-        if _blank(cells):
-            continue
         count += 1
         if count > MAX_ROWS + 1:
             raise WireListError(f"The wire list has more than {MAX_ROWS:,} lines.")
@@ -167,7 +170,7 @@ def parse_text(text: str, length_unit: str = "ft") -> list[Row]:
 
 def parse_xlsx(data: bytes, length_unit: str = "ft") -> list[Row]:
     """The first sheet of an XLSX file. The reader fills a gap between rows with empty rows, so it reads no further
-    than one line past MAX_LINES, which is enough for rows_from_table to name the limit."""
+    than one line past MAX_LINES, which is enough for rows_from_table to end the list there or name the limit."""
     from openpyxl import load_workbook
 
     try:

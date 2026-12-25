@@ -20,7 +20,7 @@ from . import APP_VERSION, mathview, words
 from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sign_in, password_matches, require,
                      settings_for, strip_costs, token_hash, users, who_is_asking)
 from .demo import DemoLimits, HeavyJobs
-from .engine.calc import MissingSetting, calculate
+from .engine.calc import MissingSetting, calculate, first_row_warnings
 from .engine.wirelist import WireListError, parse_text, parse_xlsx
 from .exports import EXPORTS, export
 from .sample import apply_sample
@@ -161,13 +161,14 @@ def _finite_throughout(value) -> bool:
     return True
 
 
-def check_setting(key: str, name: str, old, new) -> None:
-    """Refuses (422) a value that can't replace the setting's: not finite anywhere, of another shape, or, for a
-    setting that sizes a loop (settings_store.bounds), outside its shipped bounds."""
+def check_setting(key: str, name: str, old, new, *, bounded: bool = False) -> None:
+    """Refuses (422) a value that can't replace the setting's: not finite anywhere or of another shape, everywhere;
+    and with ``bounded`` (the public demo's one-run changes), for a setting that sizes a loop (settings_store.bounds),
+    outside its shipped bounds. Locally a value past them is the person's own choice."""
     problem = "a number must be finite" if not _finite_throughout(new) else shape_problem(old, new)
     if problem:
         raise HTTPException(422, f"{name}: {problem}.")
-    bound = bounds(key)
+    bound = bounds(key) if bounded else None
     if bound and isinstance(new, (int, float)) and not isinstance(new, bool) and not bound[0] <= new <= bound[1]:
         low, high = bound
         raise HTTPException(422, f"{name}: the value must be from {low:g} to {high:g}.")
@@ -551,35 +552,42 @@ def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
             return found.inputs if found else {}
 
     def calculated(body: RunIn, who: Who, s) -> tuple[SettingsVersion, dict, dict, list]:
-        """The run worked out on the current settings and any one-run changes; nothing is saved here."""
+        """The run worked out on the current settings and any one-run changes; nothing is saved here. On the public
+        demo the heavy-job slot is taken before the session reads anything (a demo visitor is known by its cookie, with
+        no read), so a request waiting its turn holds no pooled database connection."""
         if body.overrides and not who.configurator:
             raise HTTPException(403, "Only a PowerUser or Admin changes a setting for one run; everyday users "
                                      "pick the labeling and cutting method, the crew and the units in the job.")
+        with heavy.one():
+            return worked_out(body, s)
+
+    def worked_out(body: RunIn, s) -> tuple[SettingsVersion, dict, dict, list]:
         version = store.current_settings(s)
         settings = with_seed(copy.deepcopy(version.settings))
         for key, val in body.overrides.items():
             if key not in settings:
                 raise HTTPException(422, f"No setting named {key!r}.")
-            check_setting(key, settings[key]["name"], settings[key]["value"], val)
+            check_setting(key, settings[key]["name"], settings[key]["value"], val, bounded=limits is not None)
             settings[key]["value"] = val
             settings[key]["source"] = "entered"
         if body.sample:
             apply_sample(body, settings)
         try:
-            with heavy.one():
-                if body.wire_list.format == "xlsx":
-                    data = base64.b64decode(body.wire_list.content, validate=True)
-                    if len(data) > MAX_UPLOAD_BYTES:
-                        raise HTTPException(413, "The file is over 5 MB.")
-                    rows = parse_xlsx(data, body.length_unit)
-                else:
-                    rows = parse_text(body.wire_list.content, body.length_unit)
-                if limits and max(distinct_codes(rows)) > limits.distinct_codes:
-                    most = limits.distinct_codes
-                    raise HTTPException(422, f"The public demo takes at most {most:,} different gauges and {most:,} "
-                                             f"different terminal codes in one wire list.")
-                run, used = resolve(body, settings)
-                result = calculate(rows, settings, **run)
+            if body.wire_list.format == "xlsx":
+                data = base64.b64decode(body.wire_list.content, validate=True)
+                if len(data) > MAX_UPLOAD_BYTES:
+                    raise HTTPException(413, "The file is over 5 MB.")
+                rows = parse_xlsx(data, body.length_unit)
+            else:
+                rows = parse_text(body.wire_list.content, body.length_unit)
+            if limits and max(distinct_codes(rows)) > limits.distinct_codes:
+                most = limits.distinct_codes
+                raise HTTPException(422, f"The public demo takes at most {most:,} different gauges and {most:,} "
+                                         f"different terminal codes in one wire list.")
+            run, used = resolve(body, settings)
+            result = calculate(rows, settings, **run)
+            if limits:  # the demo stores a few row warnings per result; locally every one is kept
+                result["warnings"] = first_row_warnings(result["warnings"], limits.row_warnings)
         except (MissingSetting, WireListError) as exc:
             # The page knows a stop by its code, not its words, which come in the page's language.
             problem = getattr(exc, "problem", None)
@@ -694,6 +702,8 @@ def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
                 # it, so a type renamed after the run reads the same on the screen and in its reports.
                 current = with_seed(copy.deepcopy(store.current_settings(s).settings))
                 view["product_types"] = current["product_types"]["value"]
+            if kind in ("pdf", "xlsx"):
+                s.commit()  # nothing was written: hands the pooled connection back before waiting for the slot
             with heavy.one() if kind in ("pdf", "xlsx") else contextlib.nullcontext():
                 body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
             return Response(body, media_type=media, headers={

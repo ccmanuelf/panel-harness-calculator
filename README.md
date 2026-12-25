@@ -14,7 +14,7 @@ shop that builds control panels by point-to-point wiring or as a harness on a fo
 The public demo will be at https://panel-harness-calculator.onrender.com once it is online. It will open on a sample
 order, a 500-wire control cabinet. The first open after a quiet spell takes about a minute while the free host wakes
 up. Each browser sees only its own runs, kept only until the free host, whose disk is wiped, sleeps, restarts or
-redeploys, and the demo keeps your last 50 runs. On screen, the demo's line reads
+redeploys, and the demo keeps up to your last 50 runs. On screen, the demo's line reads
 "Public demo: nothing is kept. Run and export as many times as you like.";
 a short second line under it adds that what you type goes to the demo's server and other visitors don't see it.
 
@@ -133,8 +133,8 @@ five failed sign-ins for one username in 15 minutes make that username wait, and
 *Run* starts it, the server listens on 127.0.0.1 and answers to the names `127.0.0.1` and `localhost` alone, so a web
 page that points another name at your machine is refused; the public demo's start command (below) binds every address
 (0.0.0.0) behind the host's HTTPS proxy and also answers the demo's own host names. Requests over 12 MB, wire lists
-over 20,000 filled lines or 100,000 lines with blank ones, XLSX files that expand past 50 MB and Ramp weeks outside 1
-to 52 are refused; a result keeps its first 200 row warnings and counts the rest.
+over 20,000 filled lines or with a filled line past their 100,000th line (blank lines counted; past it, the first blank
+line ends the list) and XLSX files that expand past 50 MB are refused.
 
 ### Wire list
 
@@ -198,9 +198,11 @@ uv pip compile requirements-dev.in --python-version 3.13 --exclude-newer "$CUTOF
 
 One switch, off unless `CALCULATOR_DEMO=1`, puts the app online as a public demo, for example as a Render web service:
 each browser is its own anonymous visitor, a PowerUser, by a cookie, with no sign-in, no team mode and no saving of
-settings (a value changes for that visitor's run only). `SPEC.md` D37 has the whole list. Its limits: each visitor's
-last 50 runs and 5,000 in all are kept, a request takes up to 2 MB, one address up to 60 calculations, saves or exports
-a minute, a wire list up to 500 different gauges and 500 terminal codes, and two lists or PDF/XLSX exports run at once.
+settings (a value changes for that visitor's run only). `SPEC.md` D37 has the whole list. Its limits: up to each
+visitor's last 50 runs and 5,000 in all are kept, a request takes up to 2 MB, one address up to 300 live previews and,
+apart from them, 60 saved runs or exports a minute, a wire list up to 500 different gauges and 500 terminal codes, a
+one-run change of Ramp weeks from 1 to 52, a result keeps its first 200 row warnings and counts the rest, and two lists
+or PDF/XLSX exports run at once.
 
 | Variable | Value |
 |---|---|
@@ -248,9 +250,11 @@ La demostración pública estará en https://panel-harness-calculator.onrender.c
 pedido de muestra, un gabinete de control de 500 cables. La primera vez que se abre tras un rato sin uso tarda cerca de
 un minuto, mientras despierta el servidor gratuito. Cada navegador ve solo sus propias corridas, que se guardan solo
 hasta que el servidor gratuito, cuyo disco se borra, se duerma, se reinicie o se vuelva a desplegar, y la demostración
-guarda sus últimas 50 corridas (5,000 en total). Acepta solicitudes de hasta 2 MB, hasta 60 cálculos, guardados o
-exportaciones por minuto desde una dirección y listas con hasta 500 calibres y 500 códigos de terminal distintos. En
-pantalla, la línea de la demostración dice «Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.»; una
+guarda hasta sus últimas 50 corridas (5,000 en total). Acepta solicitudes de hasta 2 MB; desde una dirección, hasta 300
+vistas previas por minuto y, aparte de ellas, hasta 60 corridas guardadas o exportaciones por minuto; listas con hasta
+500 calibres y 500 códigos de terminal distintos, y un cambio de una sola corrida de Semanas de arranque de 1 a 52. Un
+resultado guarda sus primeras 200 advertencias de filas y cuenta las demás, y la demostración procesa dos listas o
+exportaciones PDF/XLSX a la vez. En pantalla, la línea de la demostración dice «Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.»; una
 segunda línea corta, bajo ella, añade que lo que escriba se envía al servidor de la demostración y que otros
 visitantes no lo ven.
 

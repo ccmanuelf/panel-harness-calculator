@@ -2,6 +2,18 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-25 — The demo hardening's review findings, fixed once** (pull request `claude/demo-hardening`)
+  - Produced: a preview that shared the 60-a-minute budget with save and export; a line cap that refused an XLSX list
+    with formatted empty rows far below it, which `main` read; a 200-warning cap and Ramp weeks bounds that applied
+    locally too; requests that waited for the heavy-job slot while holding a pooled database connection; a Spanish
+    README paragraph without the two-at-once line; "your last 50 runs" where the 5,000 cap can remove runs earlier.
+  - Wrong: a person typing quickly on the demo could be blocked; a normal list was refused; local results and settings
+    changed; a long wait could end in a pool timeout 500; the two languages and the wording said less or more than true.
+  - Caught by: the separate review of the pull request.
+  - Decision: settled by the agent: each fixed once, behaviour fixes with a test shown failing first; previews get 300
+    a minute of their own; past 100,000 lines a blank line ends the list and a filled one is refused; the bounds and the
+    warning cap apply on the demo only; the slot is taken before the session reads (an export hands its connection
+    back first). No figure changes.
 - **2026-12-25 — Hardened the public demo before it goes online** (pull request `claude/demo-hardening`)
   - Produced: a public demo that kept every visitor's saved runs and last inputs without end, took 12 MB requests
     and any number of them, ran every export and wire list side by side, and trusted the proxy for the cookie's

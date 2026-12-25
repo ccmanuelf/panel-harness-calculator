@@ -21,7 +21,8 @@ def seed_settings() -> dict:
 
 
 def bounds(key: str) -> tuple[float, float] | None:
-    """The shipped (min, max) of a numeric setting whose value sizes a loop or a list (the ramp's weeks), or None.
-    Read from the seed file, so a store saved before the bounds were added has them too."""
+    """The shipped (min, max) of a numeric setting whose value sizes a loop or a list (the ramp's weeks), or None:
+    the public demo's bounds on a one-run change. Read from the seed file, so a store saved before the bounds were
+    added has them too."""
     entry = _seed().get(key, {})
     return (entry["min"], entry["max"]) if "min" in entry and "max" in entry else None

@@ -26,8 +26,10 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost")
 MAX_BODY_BYTES = 12_000_000  # a 5 MB wire-list file arrives as about 6.7 MB of base64; the public demo takes less
 HSTS = (b"strict-transport-security", b"max-age=31536000")  # the public demo only: it is served over https alone
 TOO_MANY = "Too many requests from your address in one minute. Wait a minute and try again."
-# The routes that calculate, preview, save or export, which the public demo limits per client.
-LIMITED = re.compile(r"^/api/(preview|runs|results/[^/]+/export/[^/]+)/?$")
+# The routes the public demo limits per client: the live preview on its own budget, and those that calculate and save,
+# or export, on theirs.
+PREVIEW = re.compile(r"^/api/preview/?$")
+LIMITED = re.compile(r"^/api/(runs|results/[^/]+/export/[^/]+)/?$")
 HEADERS = [
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),
@@ -82,16 +84,21 @@ class GuardMiddleware:
 
 
 class DemoRateMiddleware:
-    """The public demo only: at most ``limits.requests_per_minute`` requests a minute per client on the routes that
-    calculate, preview, save or export (LIMITED); past that a 429 in the page's language."""
+    """The public demo only: per client, at most ``limits.previews_per_minute`` live previews a minute (PREVIEW, which
+    fires after each pause in typing) and ``limits.requests_per_minute`` requests a minute on the routes that calculate
+    and save, or export (LIMITED), each on its own budget; past either a 429 in the page's language."""
 
     def __init__(self, app, limits: DemoLimits) -> None:
         self.app = app
+        self.previews = RateLimiter(limits.previews_per_minute)
         self.limiter = RateLimiter(limits.requests_per_minute)
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] == "http" and LIMITED.match(scope["path"]) and not self.limiter.allow(client_of(scope)):
-            return await refuse(scope, send, 429, TOO_MANY, [*HEADERS, HSTS, (b"retry-after", b"60")])
+        if scope["type"] == "http":
+            path = scope["path"]
+            limiter = self.previews if PREVIEW.match(path) else self.limiter if LIMITED.match(path) else None
+            if limiter and not limiter.allow(client_of(scope)):
+                return await refuse(scope, send, 429, TOO_MANY, [*HEADERS, HSTS, (b"retry-after", b"60")])
         return await self.app(scope, receive, send)
 
 

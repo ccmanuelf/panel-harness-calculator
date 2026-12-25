@@ -1,7 +1,9 @@
 """Limits on what a wire list, a setting and a request may hold, with the demo off (they apply everywhere): a list's
-lines, blank ones included, are capped while it is read; blank lines make no rows; a count or a length is a finite
-number; a list the CSV reader can't read is a 422; stored warnings are capped; a setting that sizes a loop keeps its
-bounds; a chunked body over the limit is a 413. None of them changes a figure for a normal list."""
+lines, blank ones included, are capped while it is read (past the cap a blank line ends the list and a filled one is
+refused); blank lines make no rows; a count or a length is a finite number; a list the CSV reader can't read is a
+422; a setting holds finite numbers; a chunked body over the limit is a 413. Two apply on the public demo only, each
+checked both ways: stored row warnings are capped, and a setting that sizes a loop keeps its bounds for a one-run
+change. None of them changes a figure for a normal list."""
 
 import http.client
 import io
@@ -12,6 +14,7 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook
+from openpyxl.styles import Font
 
 from app.engine import wirelist
 from app.engine.calc import calculate
@@ -19,6 +22,7 @@ from app.engine.wirelist import WireListError, parse_text, parse_xlsx
 from app.settings_store import seed_settings
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.csv"
+SAMPLE = Path(__file__).resolve().parents[2] / "examples" / "sample-control-cabinet.csv"  # 500 wires
 HEADER = "From device,To device,Gauge,Qty,Route inside"
 MAX_LINES = 100_000  # the README's limits, as the README states them
 MAX_ROW_WARNINGS = 200
@@ -61,8 +65,8 @@ def run(rows):
 
 # ----- the wire list -------------------------------------------------------------------------------------------------
 
-def test_a_list_over_the_total_line_limit_is_refused_blank_lines_included(server):
-    text = HEADER + "\n" + "\n" * MAX_LINES + "A,B,14,1,2\n"
+def test_a_filled_line_past_the_total_line_limit_is_refused_blank_lines_counted(server):
+    text = HEADER + "\n" + "\n" * (MAX_LINES - 1) + "A,B,14,1,2\n"  # the filled line is line 100,001
     with pytest.raises(WireListError, match=r"more than 100,000 lines, blank lines included"):
         parse_text(text)
     status, body = call(server, "POST", "/api/preview?lang=es", run_body(text))
@@ -122,17 +126,42 @@ def test_text_the_csv_reader_cannot_read_is_a_422(server):
                                              "tabuladores.")
 
 
-def test_an_xlsx_cell_far_below_the_list_is_refused_without_filling_the_gap():
+def workbook(lines, *, cell=None, value=None, styled=False) -> bytes:
     book, buf = Workbook(), io.BytesIO()
-    sheet = book.active
-    sheet.append(HEADER.split(","))
-    sheet.append(["A", "B", "14", 1, 2])
-    sheet.cell(row=MAX_LINES + 20_000, column=1, value="stray")
+    for cells in lines:
+        book.active.append(cells)
+    if cell:
+        target = book.active.cell(row=cell, column=1, value=value)
+        if styled:
+            target.font = Font(bold=True)  # a formatted cell with nothing in it
     book.save(buf)
-    start = time.monotonic()
+    return buf.getvalue()
+
+
+def test_an_xlsx_filled_line_past_the_line_limit_is_refused():
+    data = workbook([HEADER.split(","), ["A", "B", "14", 1, 2]], cell=MAX_LINES + 1, value="stray")
     with pytest.raises(WireListError, match=r"more than 100,000 lines, blank lines included"):
-        parse_xlsx(buf.getvalue())
+        parse_xlsx(data)
+
+
+def test_the_first_blank_line_past_the_line_limit_ends_the_list_without_filling_the_gap():
+    data = workbook([HEADER.split(","), ["A", "B", "14", 1, 2]], cell=MAX_LINES + 20_000, value="stray")
+    start = time.monotonic()
+    rows = parse_xlsx(data)
     assert time.monotonic() - start < 10
+    assert [(r.number, r.from_device) for r in rows] == [(1, "A")]  # the list ends at line 100,001, which is blank
+
+
+def test_formatted_empty_rows_far_below_a_normal_xlsx_list_read_as_before():
+    lines = [line.split(",") for line in SAMPLE.read_text().splitlines()]
+    plain = run(parse_xlsx(workbook(lines)))
+    assert run(parse_xlsx(workbook(lines, cell=150_000, styled=True))) == plain == run(parse_text(SAMPLE.read_text()))
+
+
+def test_blank_lines_far_below_a_normal_text_list_read_as_before():
+    text = SAMPLE.read_text()
+    assert run(parse_text(text + "\n" * 150_000)) == run(parse_text(text))
+    assert run(parse_text(text + ",,,,\n" * 150_000)) == run(parse_text(text))
 
 
 def test_an_xlsx_list_reads_as_its_csv_does():
@@ -146,14 +175,34 @@ def test_an_xlsx_list_reads_as_its_csv_does():
 
 # ----- what a result stores ------------------------------------------------------------------------------------------
 
-def test_stored_row_warnings_stop_at_200_with_a_count_of_the_rest():
-    # Gauge 99 is not in the wire master and no row has a group: two warnings a row, 600 in all.
-    text = HEADER + "\n" + "".join(f"A{n},B{n},99,1,2\n" for n in range(1, 301))
-    result = run(parse_text(text))
-    named = [w for w in result["warnings"] if w["row"] is not None]
+# Gauge 99 is not in the wire master and no row has a group: two warnings a row, 600 in all.
+MANY_WARNINGS = HEADER + "\n" + "".join(f"A{n},B{n},99,1,2\n" for n in range(1, 301))
+
+
+def test_locally_a_result_keeps_every_row_warning_on_screen_and_in_its_exports(server):
+    result = run(parse_text(MANY_WARNINGS))
+    assert len([w for w in result["warnings"] if w["row"] is not None]) == 600
+    assert not any(w["message"].startswith("Row warnings not listed") for w in result["warnings"])
+    status, view = call(server, "POST", "/api/runs", run_body(MANY_WARNINGS))
+    assert status == 201 and len([w for w in view["result"]["warnings"] if w["row"] is not None]) == 600
+    status, csv_text = call(server, "GET", f"/api/results/{view['id']}/export/csv")
+    assert status == 200 and csv_text.count(b"is not in the wire master") == 300 and b"not listed" not in csv_text
+
+
+def test_on_the_demo_stored_row_warnings_stop_at_200_with_a_count_of_the_rest(site, tmp_path):
+    from conftest import serving
+    from test_public_demo import DEMO_HOST, Browser
+
+    from app.main import create_app
+
+    with serving(create_app(site, f"sqlite:///{tmp_path / 'demo.db'}", demo=True, allowed_hosts=[DEMO_HOST])) as at:
+        status, view = Browser(at).call("POST", "/api/runs", run_body(MANY_WARNINGS))
+    assert status == 201
+    warnings = view["result"]["warnings"]
+    named = [w for w in warnings if w["row"] is not None]
     assert len(named) == MAX_ROW_WARNINGS and [w["row"] for w in named] == [n for n in range(1, 101) for _ in "ab"]
-    assert {"row": None, "message": "Row warnings not listed: 400."} in result["warnings"]
-    assert any(w["message"].startswith("Shipped estimates in use") for w in result["warnings"])  # kept
+    assert {"row": None, "message": "Row warnings not listed: 400."} in warnings
+    assert any(w["message"].startswith("Shipped estimates in use") for w in warnings)  # kept
 
 
 def test_a_normal_list_keeps_every_warning():
@@ -164,12 +213,33 @@ def test_a_normal_list_keeps_every_warning():
 # ----- settings ------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("weeks", [0, 53, 1e9])
-def test_ramp_weeks_outside_their_bounds_are_refused_for_one_run_and_on_save(server, weeks):
-    status, body = call(server, "POST", "/api/preview", run_body(EXAMPLE.read_text(), overrides={
-        "method_by_product": {"standard": "formboard"}, "ramp_weeks": weeks}))
-    assert (status, body["detail"]) == (422, "Ramp weeks: the value must be from 1 to 52.")
-    status, body = call(server, "PUT", "/api/settings?lang=es", {"changes": {"ramp_weeks": {"value": weeks}}})
-    assert (status, body["detail"]) == (422, "Semanas de arranque: el valor debe estar entre 1 y 52.")
+def test_on_the_demo_ramp_weeks_outside_their_bounds_are_refused_for_one_run(site, tmp_path, weeks):
+    from conftest import serving
+    from test_public_demo import DEMO_HOST, Browser
+
+    from app.main import create_app
+
+    body = run_body(EXAMPLE.read_text(), overrides={"method_by_product": {"standard": "formboard"}, "ramp_weeks": weeks})
+    with serving(create_app(site, f"sqlite:///{tmp_path / 'demo.db'}", demo=True, allowed_hosts=[DEMO_HOST])) as at:
+        status, out = Browser(at).call("POST", "/api/preview", body)
+        assert (status, out["detail"]) == (422, "Ramp weeks: the value must be from 1 to 52.")
+        status, out = Browser(at).call("POST", "/api/runs?lang=es", body)
+        assert (status, out["detail"]) == (422, "Semanas de arranque: el valor debe estar entre 1 y 52.")
+
+
+def test_locally_ramp_weeks_past_the_demos_bounds_run_and_save(site, tmp_path):
+    from conftest import serving
+
+    from app.main import create_app
+
+    with serving(create_app(site, f"sqlite:///{tmp_path / 'local.db'}", demo=False)) as at:
+        status, view = call(at, "POST", "/api/preview", run_body(EXAMPLE.read_text(), overrides={
+            "method_by_product": {"standard": "formboard"}, "ramp_weeks": 53}))
+        assert status == 200 and len(view["result"]["ramp"]) == 53
+        status, _ = call(at, "PUT", "/api/settings", {"changes": {"ramp_weeks": {"value": 60}}})
+        assert status == 200
+        status, view = call(at, "POST", "/api/preview", run_body(EXAMPLE.read_text()))
+        assert status == 200 and len(view["result"]["ramp"]) == 60
 
 
 @pytest.mark.parametrize("weeks", [1, 5, 52])

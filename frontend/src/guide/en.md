@@ -81,7 +81,7 @@ The first line holds the headers, in any order and any case. It needs at least F
 
 ## What the list refuses or ignores
 
-Pasted text or a text file over 10,000,000 characters is refused; so is an XLSX file over 5 MB, or one that expands past 50 MB, and a list over 20,000 lines, or over 100,000 lines counting blank ones. Blank rows and rows with no gauge, no devices or a quantity of 0 or less are listed as ignored.
+Pasted text or a text file over 10,000,000 characters is refused; so is an XLSX file over 5 MB, or one that expands past 50 MB, and a list over 20,000 lines, or with a filled line past its 100,000th line, counting blank ones (past it, the first blank line ends the list). Blank rows and rows with no gauge, no devices or a quantity of 0 or less are listed as ignored.
 
 ## When the answer stops
 

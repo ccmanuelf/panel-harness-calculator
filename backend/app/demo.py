@@ -1,6 +1,8 @@
 """The public demo's limits (CALCULATOR_DEMO=1), so an anonymous visitor can't fill its disk, run it out of memory or
-keep its one CPU busy: a smaller request size, a request rate per client on the routes that calculate, save or export,
-at most a few heavy jobs at a time, and a cap on the saved results it keeps. None of them applies with the demo off.
+keep its one CPU busy: a smaller request size, a request rate per client on the routes that calculate, save or export
+(and its own for the live preview),
+at most a few heavy jobs at a time, a cap on the saved results it keeps and on the row warnings one stores, and
+bounds on the settings a one-run change may set. None of them applies with the demo off.
 """
 
 from __future__ import annotations
@@ -17,7 +19,9 @@ class DemoLimits:
     body_bytes: int = 2_000_000  # a request; the sample cabinet's list is about 23 KB
     runs_per_visitor: int = 50  # saved results kept per visitor, newest first
     runs_total: int = 5_000  # saved results kept on the demo, newest first; last inputs follow them out
-    requests_per_minute: int = 60  # per client, on the routes that calculate, preview, save or export
+    requests_per_minute: int = 60  # per client, on the routes that calculate and save, or export
+    previews_per_minute: int = 300  # per client, the live preview's own budget (it fires as the person types)
+    row_warnings: int = 200  # row warnings a result stores; the rest are counted in one line
     heavy_jobs: int = 2  # wire lists read and calculated, PDF and XLSX exports, at the same time
     distinct_codes: int = 500  # different gauges, and different terminal codes, in one wire list
     last_list_bytes: int = 200_000  # a wire list kept with a visitor's last inputs; a longer one is left out
