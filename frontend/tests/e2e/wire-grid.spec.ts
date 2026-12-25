@@ -103,7 +103,8 @@ test('a block of cells copied from a spreadsheet goes in from the focused cell a
   const block = 'TB1\tK1\t14\t2\t4\nTB2\tK2\t18\t1\t3.5\n'
   await gridCell(grid, 0, 'from_device').click()
   await page.keyboard.press('Escape')
-  const answer = previewOf(page, c => c.includes('TB2'))
+  // The grid's own text of the block, never the sample's list that the page may still be sending as it opens.
+  const answer = previewOf(page, c => c.includes('TB2\tK2\t18'))
   await pasteInto(grid, block)
   const sent = await answer
   await expect(grid).toHaveAttribute('data-rows', '2')
@@ -177,7 +178,20 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   })
   expect(seen).toBe(true)
   await page.locator('[data-testid="wire-list"] .ag-grid-viewport').evaluate((el) => { el.scrollLeft = 0 })
-  await typeInCell(grid, 0, 'gauge', '')
+  // On a phone a person moves to a cell with the keys or by scrolling: here from the pinned From device cell, two
+  // cells to the right, which the grid brings out from under the pinned columns.
+  const from = gridCell(grid, 0, 'from_device')
+  await from.evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await from.click({ timeout: 10_000 })
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(gridCell(grid, 0, 'gauge')).toHaveClass(/ag-cell-focus/)
+  await page.keyboard.press('Enter')
+  const editor = grid.locator('.ag-cell-editor input, .ag-cell-inline-editing input').first()
+  await expect(editor).toBeVisible()
+  await editor.fill('')
+  await page.keyboard.press('Enter')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
 })
 
