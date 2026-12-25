@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
@@ -42,6 +42,13 @@ function previewOf(page: Page, holds: (content: string) => boolean) {
       return false
     return holds(r.request().postDataJSON().wire_list.content)
   })
+}
+
+// The grid's first three columns, left to right, by the column number the grid gives each header.
+function firstColumns(grid: Locator) {
+  return grid.locator('.ag-header-row').first().evaluate(row => [...row.querySelectorAll('.ag-header-cell')]
+    .sort((a, b) => Number(a.getAttribute('aria-colindex')) - Number(b.getAttribute('aria-colindex')))
+    .map(c => c.getAttribute('col-id')).slice(0, 3))
 }
 
 test('a whole list pasted into the grid goes to the run as it was pasted, and shows every row', async ({ page }) => {
@@ -139,6 +146,7 @@ test('rows are added and removed, and More columns shows the other nine', async 
   await page.getByTestId('wire-grid-more').click()
   await expect(page.getByTestId('wire-grid-more')).toHaveAttribute('aria-pressed', 'true')
   await expect(grid.locator('.ag-header-cell[col-id="level"]')).toHaveCount(1)
+  await expect.poll(() => firstColumns(grid)).toEqual(['row', 'from_device', 'to_device'])
   await page.getByTestId('wire-grid-add').click()
   await typeInCell(grid, 5, 'from_device', 'TB9')
   await typeInCell(grid, 5, 'to_device', 'K9')
@@ -157,9 +165,7 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   await pasteInto(grid, EXAMPLE)
   await expect(grid).toHaveAttribute('data-rows', '5')
   // The Row number comes first and From device next, both pinned, as on a wide screen.
-  const order = () => grid.locator('.ag-header-row').first().evaluate(row => [...row.querySelectorAll('.ag-header-cell')]
-    .sort((a, b) => Number(a.getAttribute('aria-colindex')) - Number(b.getAttribute('aria-colindex')))
-    .map(c => c.getAttribute('col-id')).slice(0, 3))
+  const order = () => firstColumns(grid)
   await expect.poll(order).toEqual(['row', 'from_device', 'to_device'])
   await page.getByTestId('wire-grid-more').click()
   await expect(grid.locator('.ag-header-cell[col-id="level"]')).toHaveCount(1)

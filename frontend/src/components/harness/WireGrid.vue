@@ -106,6 +106,8 @@ const columns = computed<ColDef[]>(() => [
     headerName: t('wireGrid.row'),
     valueGetter: p => (p.data?.id ?? 0) + 1,
     pinned: 'left' as const,
+    // Locked as the first column: with both pinned and nothing else, the grid drew From device ahead of it.
+    lockPosition: 'left' as const,
     editable: false,
     width: 64,
     cellClass: 'wg-num',
