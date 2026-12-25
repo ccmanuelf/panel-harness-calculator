@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
 import copy
 import math
 import unicodedata
@@ -18,12 +19,14 @@ from sqlalchemy import select
 from . import APP_VERSION, mathview, words
 from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sign_in, password_matches, require,
                      settings_for, strip_costs, token_hash, users, who_is_asking)
-from .engine.calc import MissingSetting, calculate
+from .demo import DemoLimits, HeavyJobs
+from .engine.calc import MissingSetting, calculate, first_row_warnings
 from .engine.wirelist import WireListError, parse_text, parse_xlsx
 from .exports import EXPORTS, export
 from .sample import apply_sample
-from .settings_store import seed_settings
-from .store import LastInputs, Meta, SavedResult, SettingsVersion, SignIn, Store, User, VisitorResult, stamp
+from .settings_store import bounds, seed_settings
+from .store import (LastInputs, Meta, SavedResult, SettingsVersion, SignIn, Store, User, VisitorResult, keep_newest,
+                    stamp)
 
 # The public demo's refusals (CALCULATOR_DEMO=1): nobody can lock the app or change what every visitor shares.
 DEMO_NO_ACCOUNTS = "The public demo has no sign-in, accounts or team mode."
@@ -142,6 +145,33 @@ def shape_problem(old, new) -> str | None:
             if problem:
                 return problem
     return None
+
+
+def _finite_throughout(value) -> bool:
+    """No NaN or infinity anywhere inside the value, also under a key whose old value is blank."""
+    stack = [value]
+    while stack:
+        v = stack.pop()
+        if isinstance(v, float) and not math.isfinite(v):
+            return False
+        if isinstance(v, dict):
+            stack.extend(v.values())
+        elif isinstance(v, list):
+            stack.extend(v)
+    return True
+
+
+def check_setting(key: str, name: str, old, new, *, bounded: bool = False) -> None:
+    """Refuses (422) a value that can't replace the setting's: not finite anywhere or of another shape, everywhere;
+    and with ``bounded`` (the public demo's one-run changes), for a setting that sizes a loop (settings_store.bounds),
+    outside its shipped bounds. Locally a value past them is the person's own choice."""
+    problem = "a number must be finite" if not _finite_throughout(new) else shape_problem(old, new)
+    if problem:
+        raise HTTPException(422, f"{name}: {problem}.")
+    bound = bounds(key) if bounded else None
+    if bound and isinstance(new, (int, float)) and not isinstance(new, bool) and not bound[0] <= new <= bound[1]:
+        low, high = bound
+        raise HTTPException(422, f"{name}: the value must be from {low:g} to {high:g}.")
 
 
 def _list_template(old: list, item):
@@ -323,10 +353,19 @@ def result_view(row: SavedResult, who: Who) -> dict:
     return view
 
 
-def build_router(store: Store) -> APIRouter:
+def distinct_codes(rows) -> tuple[int, int]:
+    """How many different gauges and different terminal codes a wire list names."""
+    gauges = {r.gauge for r in rows if r.gauge}
+    codes = {c.strip() for r in rows for c in (r.from_terminal, r.to_terminal) if c.strip()}
+    return len(gauges), len(codes)
+
+
+def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
+    """The routes. ``limits`` is the public demo's (main.create_app passes it with the demo on, None otherwise)."""
     api = APIRouter(prefix="/api")
 
     guard = SignInGuard()
+    heavy = HeavyJobs(limits.heavy_jobs if limits else None)  # reading and calculating a list, a PDF or XLSX export
 
     def asking(request: Request):
         s = store.session()
@@ -492,9 +531,7 @@ def build_router(store: Store) -> APIRouter:
             for key, change in body.changes.items():
                 if key not in current:
                     raise HTTPException(422, f"No setting named {key!r}.")
-                problem = shape_problem(current[key]["value"], change.value)
-                if problem:
-                    raise HTTPException(422, f"{current[key]['name']}: {problem}.")
+                check_setting(key, current[key]["name"], current[key]["value"], change.value)
                 if change.source is not None and change.source not in SOURCE_TAGS:
                     raise HTTPException(422, f"Unknown source tag {change.source!r}.")
                 current[key]["value"] = change.value
@@ -515,18 +552,22 @@ def build_router(store: Store) -> APIRouter:
             return found.inputs if found else {}
 
     def calculated(body: RunIn, who: Who, s) -> tuple[SettingsVersion, dict, dict, list]:
-        """The run worked out on the current settings and any one-run changes; nothing is saved here."""
+        """The run worked out on the current settings and any one-run changes; nothing is saved here. On the public
+        demo the heavy-job slot is taken before the session reads anything (a demo visitor is known by its cookie, with
+        no read), so a request waiting its turn holds no pooled database connection."""
         if body.overrides and not who.configurator:
             raise HTTPException(403, "Only a PowerUser or Admin changes a setting for one run; everyday users "
                                      "pick the labeling and cutting method, the crew and the units in the job.")
+        with heavy.one():
+            return worked_out(body, s)
+
+    def worked_out(body: RunIn, s) -> tuple[SettingsVersion, dict, dict, list]:
         version = store.current_settings(s)
         settings = with_seed(copy.deepcopy(version.settings))
         for key, val in body.overrides.items():
             if key not in settings:
                 raise HTTPException(422, f"No setting named {key!r}.")
-            problem = shape_problem(settings[key]["value"], val)
-            if problem:
-                raise HTTPException(422, f"{settings[key]['name']}: {problem}.")
+            check_setting(key, settings[key]["name"], settings[key]["value"], val, bounded=limits is not None)
             settings[key]["value"] = val
             settings[key]["source"] = "entered"
         if body.sample:
@@ -539,8 +580,14 @@ def build_router(store: Store) -> APIRouter:
                 rows = parse_xlsx(data, body.length_unit)
             else:
                 rows = parse_text(body.wire_list.content, body.length_unit)
+            if limits and max(distinct_codes(rows)) > limits.distinct_codes:
+                most = limits.distinct_codes
+                raise HTTPException(422, f"The public demo takes at most {most:,} different gauges and {most:,} "
+                                         f"different terminal codes in one wire list.")
             run, used = resolve(body, settings)
             result = calculate(rows, settings, **run)
+            if limits:  # the demo stores a few row warnings per result; locally every one is kept
+                result["warnings"] = first_row_warnings(result["warnings"], limits.row_warnings)
         except (MissingSetting, WireListError) as exc:
             # The page knows a stop by its code, not its words, which come in the page's language.
             problem = getattr(exc, "problem", None)
@@ -589,10 +636,15 @@ def build_router(store: Store) -> APIRouter:
                 s.add(VisitorResult(result_id=saved.id, visitor=who.visitor))
             kept = s.get(LastInputs, who.key)
             last = body.model_dump(exclude={"overrides"})
+            if limits and len(body.wire_list.content.encode()) > limits.last_list_bytes:
+                last["wire_list"]["content"] = ""  # a long list is not kept: the page opens on the sample next time
             if kept:
                 kept.inputs = last
             else:
                 s.add(LastInputs(who=who.key, inputs=last))
+            if limits:
+                s.flush()
+                keep_newest(s, who.visitor, limits.runs_per_visitor, limits.runs_total)
             s.commit()
             return view_of(saved, who, lang, units)
 
@@ -650,7 +702,10 @@ def build_router(store: Store) -> APIRouter:
                 # it, so a type renamed after the run reads the same on the screen and in its reports.
                 current = with_seed(copy.deepcopy(store.current_settings(s).settings))
                 view["product_types"] = current["product_types"]["value"]
-            body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
+            if kind in ("pdf", "xlsx"):
+                s.commit()  # nothing was written: hands the pooled connection back before waiting for the slot
+            with heavy.one() if kind in ("pdf", "xlsx") else contextlib.nullcontext():
+                body, media, ext = export(kind, view, units=units, lang=lang, with_costs=who.configurator, tz=tz)
             return Response(body, media_type=media, headers={
                 "content-disposition": disposition(row.id, view["name"], ext, lang)})
 

@@ -394,6 +394,18 @@ def calculate(rows: list[Row], settings: dict, *, product_type: str, demand: flo
     return result
 
 
+def first_row_warnings(warnings: list[dict], most: int) -> list[dict]:
+    """The public demo's cap (api.py applies it there only): the sorted warnings with at most ``most`` of those that
+    name a row, then one line counting the rest, then every warning that names no row (a few fixed ones). A list with
+    many rows not in the catalogs would otherwise store a warning per row; locally every warning is kept."""
+    named = [w for w in warnings if w["row"] is not None]
+    if len(named) <= most:
+        return warnings
+    rest = len(named) - most
+    return named[:most] + [{"row": None, "message": f"Row warnings not listed: {rest:,}."}] + [
+        w for w in warnings if w["row"] is None]
+
+
 def differences_from_legacy(result: dict, rows: list[Row], settings: dict, **run) -> list[dict]:
     """Each place the legacy rules give another figure, with the corrected rule that causes it."""
     try:

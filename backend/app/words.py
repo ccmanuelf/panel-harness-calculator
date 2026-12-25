@@ -227,12 +227,17 @@ FIXED = {
         "Los ajustes en uso tienen un valor que este cálculo no puede usar, como un cero o una entrada que falta. Un "
         "Usuario avanzado o un Administrador revisa los ajustes distintos de los valores por defecto.",
     "The uploaded file could not be read.": "No se pudo leer el archivo subido.",
+    # main.py, the public demo's request limit per client
+    "Too many requests from your address in one minute. Wait a minute and try again.":
+        "Demasiadas solicitudes desde su dirección en un minuto. Espere un minuto y vuelva a intentarlo.",
     "No such result.": "No existe ese resultado.",
     "Export as csv, xlsx, pdf or json.": "Exporte como csv, xlsx, pdf o json.",
     # engine/wirelist.py
     "The wire list is empty.": "La lista de cables está vacía.",
     "The file is not a readable XLSX workbook.": "El archivo no es un libro XLSX que se pueda leer.",
     "The workbook expands to more than 50 MB.": "El libro se expande a más de 50 MB.",
+    "The wire list could not be read as comma- or tab-separated text.":
+        "La lista de cables no se pudo leer como texto separado por comas o por tabuladores.",
     # engine/drivers.py
     "No route length; counted as 0 ft.": "Sin largo de ruta; se cuenta como 0 ft.",
     "No elevation source: no Level column, no estimated count and no mounting layout for this product type; "
@@ -272,11 +277,21 @@ PATTERNS: list[tuple[re.Pattern, object]] = [(re.compile(p), es) for p, es in [
     # api.py
     (rf"^No setting named {_Q}\.$", "No hay ningún ajuste llamado {v}."),
     (rf"^Unknown source tag {_Q}\.$", "Etiqueta de fuente desconocida: {v}."),
+    (r"^(?P<t_n>.+): the value must be from (?P<a>[\d.,]+) to (?P<b>[\d.,]+)\.$",
+     "{t_n}: el valor debe estar entre {a} y {b}."),
+    (r"^The public demo takes at most (?P<n>[\d,]+) different gauges and (?P<m>[\d,]+) different terminal codes in "
+     r"one wire list\.$",
+     "La demostración pública admite como máximo {n} calibres distintos y {m} códigos de terminal distintos en una "
+     "lista de cables."),
+    # main.py
+    (r"^The request is over (?P<n>[\d.]+) MB\.$", "La solicitud pasa de {n} MB."),
     # engine/wirelist.py
     (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) is not a number \((?P<v>.*)\)\.$",
      "Fila {row}: la columna {c} no es un número ({v})."),
     (rf"^Unknown length unit {_Q}: use ft or m\.$", "Unidad de longitud desconocida {v}: use ft o m."),
     (r"^The wire list has more than (?P<n>[\d,]+) lines\.$", "La lista de cables tiene más de {n} líneas."),
+    (r"^The wire list has more than (?P<n>[\d,]+) lines, blank lines included\.$",
+     "La lista de cables tiene más de {n} líneas, contando las líneas en blanco."),
     (r"^The wire list has no column for: (?P<v>.+)\.$", "La lista de cables no tiene columna para: {v}."),
     # engine/drivers.py
     (r"^Tie spacing for (?P<t_m>.+) is not set\.$", "Falta el espaciado de cinchos para {t_m}."),
@@ -306,6 +321,7 @@ PATTERNS: list[tuple[re.Pattern, object]] = [(re.compile(p), es) for p, es in [
     (r"^Gauge (?P<g>.+) AWG is not in the wire master\.$", "El calibre {g} AWG no está en el catálogo de cables."),
     (r"^Terminal code (?P<v>.+) is not in the terminal lookup\.$",
      "El código de terminal {v} no está en la tabla de terminales."),
+    (r"^Row warnings not listed: (?P<n>[\d,]+)\.$", "Advertencias de filas que no se listan: {n}."),
     (r"^Shipped estimates in use, not measured values: (?P<t_l>.+)\.$",
      "Estimados de fábrica en uso, no valores medidos: {t_l}."),
     (r"^Legacy run not possible: (?P<t_x>.+)$", "No se puede hacer la corrida con reglas anteriores: {t_x}"),

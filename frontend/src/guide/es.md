@@ -81,7 +81,7 @@ La primera línea lleva los encabezados, en cualquier orden y con mayúsculas o 
 
 ## Lo que la lista rechaza o ignora
 
-Se rechaza un texto pegado o un archivo de texto de más de 10,000,000 caracteres; también un XLSX de más de 5 MB, o que se expande a más de 50 MB, y una lista de más de 20,000 líneas. Las filas vacías y las que no tienen calibre, ni dispositivos, o tienen cantidad 0 o menos aparecen como ignoradas.
+Se rechaza un texto pegado o un archivo de texto de más de 10,000,000 caracteres; también un XLSX de más de 5 MB, o que se expande a más de 50 MB, y una lista de más de 20,000 líneas, o con una línea llena después de su línea 100,000, contando las líneas en blanco (después de ella, la primera línea en blanco termina la lista). Las filas vacías y las que no tienen calibre, ni dispositivos, o tienen cantidad 0 o menos aparecen como ignoradas.
 
 ## Cuando la respuesta se detiene
 

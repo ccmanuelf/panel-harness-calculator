@@ -30,6 +30,7 @@ HOLES = {
     "exc": "Wire waste for this product type is not set.", "a['area']": "Panel area",
     "current[key]['name']": "Ramp weeks", "settings[key]['name']": "Ramp weeks", "settings[m]['name']": "Ramp weeks",
     "problem": "the new value is not the same kind as the old", "MAX_ROWS": "20000",
+    "name": "Ramp weeks", "low": "1", "high": "52", "most": "500", "rest": "1,234", "MAX_LINES": "100,000",
 }
 # Holes the engine quotes with repr(): a value the person or a setting gave, copied as it is.
 QUOTED = {"key", "change.source", "text.strip()", "length_unit", "curve", "crew", "stage", "driver", "product_type",
