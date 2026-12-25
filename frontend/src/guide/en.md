@@ -75,7 +75,7 @@ Elevations come from the list's Level column, one per distinct level; without on
 
 ## Pasting or choosing the list
 
-The first line holds the headers, in any order and any case. It needs at least From device, To device, Gauge, Qty and Route inside; the app names any that are missing. Shorter headers read too: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, and Sub bundle or Subbundle. Paste a whole list, its first line the headers, from a spreadsheet (tab-separated, read so when the first line holds a tab) or as CSV text; it goes to the run as pasted. Or press **Choose a file**: CSV, TXT or TSV, or XLSX, whose first sheet is read. **File: name** shows the file in use; **Use pasted text** goes back to an empty grid.
+The first line holds the headers, in any order and any case. It needs at least From device, To device, Gauge, Qty and Route inside; the app names any that are missing. Shorter headers read too: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, and Sub bundle or Subbundle. Paste a whole list, its first line the headers, from a spreadsheet (tab-separated, read so when the first line holds a tab) or as CSV text; it goes to the run as pasted. Or press **Choose a file**: CSV, TXT or TSV, or XLSX, whose first sheet is read. **File: name** shows the file in use; **Use pasted text** puts back the list the grid held before the file.
 
 **Route lengths in** sets the list's unit, feet or meters. A new list follows the **ft / m** switch at the top; a list already typed keeps its unit. The math runs in feet, because the time standards are per foot.
 

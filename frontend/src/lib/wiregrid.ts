@@ -64,7 +64,10 @@ export function withCell(table: WireTable, row: number, key: ColumnKey, value: s
   if (at === undefined) {
     if (!value)
       return table
-    at = header.length
+    // Past every cell a row holds: a row can have cells beyond the header (a filled column with no name), and the
+    // new column must not take theirs.
+    at = Math.max(header.length, ...table.rows.map(r => r.length))
+    header = [...header, ...Array.from({ length: at - header.length }, () => '')]
     header = [...header, capitalize(HEADERS[key][0]!)]
     columns = { ...columns, [key]: at }
   }
@@ -106,7 +109,8 @@ export function pasteBlock(table: WireTable, row: number, keys: ColumnKey[], fro
  * its first line's cells name a column (tab-separated when the line has a tab, else comma-separated). */
 export function isWholeList(text: string): boolean {
   const first = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? ''
-  const cells = first.split(first.includes('\t') ? '\t' : ',').map(norm)
+  // A CSV header may quote its names ("From device").
+  const cells = first.split(first.includes('\t') ? '\t' : ',').map(cell => norm(cell.trim().replace(/^"(.*)"$/, '$1')))
   const names = new Set(Object.values(HEADERS).flat())
   return cells.filter(cell => names.has(cell)).length >= 2
 }

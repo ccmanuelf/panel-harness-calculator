@@ -654,10 +654,9 @@ function dropFile() {
 .f label i { color: var(--warning); font-style: normal; margin-left: 2px; }
 .f input, .f select { width: 100%; height: 42px; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 0 10px; font-size: 16px; color: var(--foreground); min-width: 0; }
 .f input[inputmode] { text-align: right; }
-.f input::placeholder, .list::placeholder { color: var(--subtle-foreground); }
-.f input:hover, .f select:hover, .list:hover { border-color: var(--subtle-foreground); }
-.f input:focus, .f select:focus, .list:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
-.list { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: 9px; background: var(--card); padding: 8px 10px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--foreground); }
+.f input::placeholder { color: var(--subtle-foreground); }
+.f input:hover, .f select:hover { border-color: var(--subtle-foreground); }
+.f input:focus, .f select:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
 .f.next :deep(.wg-box) { border-left: 4px solid var(--chart-1); border-radius: 8px; }
 .flabel { font-size: 14px; font-weight: 500; color: var(--muted-foreground); margin-bottom: 4px; line-height: 1.3; }
 .flabel i { color: var(--warning); font-style: normal; margin-left: 2px; }

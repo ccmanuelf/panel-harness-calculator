@@ -596,6 +596,7 @@
     "remove": "Remove row {n}",
     "removeNone": "Remove a row",
     "failed": "The rows can't be shown until the list can be read; the answer names why.",
+    "notNow": "The grid could not read the list just now, so it shows the rows it had. A change in a cell tries again.",
     "marks": "{n} cell to check: | {n} cells to check:",
     "markLine": "Row {row}, {column}: {reason}",
     "moreMarks": "And {n} more, marked red in the grid.",

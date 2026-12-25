@@ -624,7 +624,7 @@ def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
     def wire_list(body: WireListIn, request: Request) -> dict:
         """The wire list as the page's grid shows it (wirelist.table_of): every row's cells as text, read exactly as a
         run reads them, and the cells to mark. It calculates nothing and saves nothing. On the public demo it shares
-        the live preview's budget and takes a heavy-job slot, after the session is closed, as a run does."""
+        the live preview's budget and takes a heavy-job slot, once the session that checks the role is closed."""
         s, who = asking(request)
         with s:
             require(who, run=True)
@@ -639,7 +639,8 @@ def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
                 return table_of(text_table(body.content))
             except WireListError as exc:
                 raise HTTPException(422, str(exc)) from None
-            except binascii.Error:
+            except (binascii.Error, KeyError, IndexError, TypeError, ValueError):
+                # A workbook that opens but whose cells can't be read answers as a run's reading of it does: a 422.
                 raise HTTPException(422, "The uploaded file could not be read.") from None
 
     @api.post("/runs", status_code=201)

@@ -31,7 +31,12 @@ const { t, locale } = useI18n()
 
 const table = shallowRef<WireTable>(blankTable())
 const marks = shallowRef<Mark[]>([])
-const failed = ref('')
+// Why the grid can't show the list's rows: the list itself can't be read (the run's answer names why), or the reading
+// did not come back (a busy demo, no connection), when the grid keeps the rows it had.
+const failed = ref<'' | 'unreadable' | 'notNow'>('')
+// While a pasted list can't be read the grid shows no rows and takes no edit, so a cell typed there can't replace the
+// person's list; a new paste, a file or Start my own clears it.
+const locked = computed(() => failed.value === 'unreadable')
 const reading = ref(false)
 const more = ref(false)
 const selected = ref<number | null>(null)
@@ -73,11 +78,16 @@ watch(() => props.list, (list) => {
     catch (error) {
       if (mine !== asked)
         return
-      // The run's own answer names the same stop; the grid says only that it can't show the rows.
-      failed.value = error instanceof ApiError ? error.problems.join(' ') : String(error)
       marks.value = []
-      if (list.content !== ours)
+      if (!(error instanceof ApiError && error.status === 422)) {
+        failed.value = 'notNow'
+        return
+      }
+      // The run's own answer names the same stop; the grid says only that it can't show the rows.
+      if (list.content !== ours) {
+        failed.value = 'unreadable'
         table.value = blankTable()
+      }
     }
     finally {
       if (mine === asked)
@@ -116,7 +126,7 @@ const columns = computed<ColDef[]>(() => [
     colId: key,
     field: key,
     headerName: columnName(key),
-    editable: true,
+    editable: () => !locked.value,
     ...(key === 'from_device'
       // Narrow enough that with Row it leaves a phone room to scroll; a long header wraps instead of cutting off.
       ? { pinned: 'left' as const, lockPinned: true, width: 140, wrapHeaderText: true, autoHeaderHeight: true }
@@ -140,7 +150,14 @@ const theme = gridTheme.withParams({ headerFontSize: 14 })
 const options = { ...gridDefaults, theme, defaultColDef: { sortable: false, resizable: true, suppressMovable: true }, tooltipShowDelay: 300,
   // Every column is drawn, so a column shown by More columns is there to read and type in at once.
   suppressColumnVirtualisation: true } as GridOptions
-const height = computed(() => `${36 + 32 * Math.min(Math.max(table.value.rows.length, 3), 10) + 18}px`)
+// Rows 44 px tall on a phone, where each cell is a tap target (SPEC AC24); the approved 32 px elsewhere.
+const phoneQuery = typeof matchMedia === 'function' ? matchMedia('(max-width: 599px)') : null
+const phone = ref(phoneQuery?.matches ?? false)
+const onPhone = (event: MediaQueryListEvent) => { phone.value = event.matches }
+phoneQuery?.addEventListener('change', onPhone)
+onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
+const rowHeight = computed(() => (phone.value ? 44 : 32))
+const height = computed(() => `${36 + rowHeight.value * Math.min(Math.max(table.value.rows.length, 3), 10) + 18}px`)
 
 let grid: GridApi | undefined
 function onReady(event: GridReadyEvent) {
@@ -183,10 +200,14 @@ function onPaste(event: ClipboardEvent) {
     emit('edit', text)
     return
   }
+  if (locked.value)
+    return
   const at = focused ?? { row: 0, key: shownKeys.value[0]! }
   changed(pasteBlock(table.value, at.row, shownKeys.value, at.key, text))
 }
 function add() {
+  if (locked.value)
+    return
   table.value = addRow(table.value)
 }
 function remove() {
@@ -223,7 +244,7 @@ const rowCount = computed(() => table.value.rows.filter(cells => cells.some(c =>
       <button type="button" class="obtn" data-testid="wire-grid-more" :aria-pressed="more" @click="more = !more">
         <IconColumns class="ic" aria-hidden="true" />{{ more ? t('wireGrid.fewer') : t('wireGrid.more') }}
       </button>
-      <button type="button" class="obtn" data-testid="wire-grid-add" @click="add">
+      <button type="button" class="obtn" data-testid="wire-grid-add" :disabled="locked" @click="add">
         <IconPlus class="ic" aria-hidden="true" />{{ t('wireGrid.add') }}
       </button>
       <button type="button" class="obtn" data-testid="wire-grid-remove" :disabled="selected === null" @click="remove">
@@ -238,6 +259,7 @@ const rowCount = computed(() => table.value.rows.filter(cells => cells.some(c =>
         class="wg-grid"
         :row-data="rowData"
         :column-defs="columns"
+        :row-height="rowHeight"
         :get-row-id="(p: { data: { id: number } }) => String(p.data.id)"
         :locale-text="{ noRowsToShow: t('grid.noRows') }"
         @grid-ready="onReady"
@@ -246,7 +268,7 @@ const rowCount = computed(() => table.value.rows.filter(cells => cells.some(c =>
         @cell-focused="onFocus"
       />
     </div>
-    <p v-if="failed" class="wg-failed" data-testid="wire-grid-failed">{{ t('wireGrid.failed') }}</p>
+    <p v-if="failed" class="wg-failed" data-testid="wire-grid-failed">{{ t(failed === 'unreadable' ? 'wireGrid.failed' : 'wireGrid.notNow') }}</p>
     <div v-if="marks.length" class="wg-marks" data-testid="wire-grid-marks">
       <p>{{ t('wireGrid.marks', { n: marks.length }, marks.length) }}</p>
       <ul>

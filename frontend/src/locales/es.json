@@ -596,6 +596,7 @@
     "remove": "Quitar la fila {n}",
     "removeNone": "Quitar una fila",
     "failed": "Las filas no se pueden mostrar hasta que la lista se pueda leer; la respuesta dice por qué.",
+    "notNow": "La tabla no pudo leer la lista en este momento, así que muestra las filas que tenía. Un cambio en una celda lo intenta de nuevo.",
     "marks": "{n} celda por revisar: | {n} celdas por revisar:",
     "markLine": "Fila {row}, {column}: {reason}",
     "moreMarks": "Y {n} más, marcadas en rojo en la tabla.",
