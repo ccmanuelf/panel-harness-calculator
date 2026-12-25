@@ -414,7 +414,8 @@ PRIVATE_CHECK_DIR=<folder> backend/.venv/bin/python backend/scripts/prepush_scan
 ```
 
 By default nothing is deployed: the app runs on the user's machine. A public demo build (the demo switch, README ›
-*Public demo*) runs on a free hosted web service and keeps nothing past a sleep or restart.
+*Public demo*) runs on a hosted web service; on a host whose disk does not persist (Render's free tier), saved runs last
+only until a sleep, restart or redeploy.
 
 CI is per app: this template ships no workflow. Each app adds its own GitHub Actions workflow, which runs the check
 command and the step below, with its first push; the branch rule on `main` then requires the check that workflow

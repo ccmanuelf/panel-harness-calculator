@@ -11,10 +11,11 @@ shop that builds control panels by point-to-point wiring or as a harness on a fo
 
 ## Try it online
 
-The public demo is at https://panel-harness-calculator.onrender.com. It opens on a sample order, a 500-wire control
-cabinet. The first open after a quiet spell takes about a minute while the free host wakes up. Nothing is kept: each
-browser sees only its own runs, cleared when the free host sleeps or restarts. A short second line under the demo
-line adds that what you type goes to the demo's server and other visitors don't see it.
+The public demo will be at https://panel-harness-calculator.onrender.com once it is online. It will open on a sample
+order, a 500-wire control cabinet. The first open after a quiet spell takes about a minute while the free host wakes
+up. Each browser sees only its own runs, kept only until the free host, whose disk is wiped, sleeps, restarts or
+redeploys. On screen, the demo's line reads "Public demo: nothing is kept. Run and export as many times as you like.";
+a short second line under it adds that what you type goes to the demo's server and other visitors don't see it.
 
 ## What you get
 
@@ -110,9 +111,9 @@ npm run test:e2e
 
 `npm run test:e2e` first installs the test browser inside `frontend/node_modules` if it is not there yet, then builds
 the page, starts the real backend on a fresh SQLite file and drives the page in a browser, so `npm ci` then
-`npm run test:e2e` works on a fresh clone. It needs the backend's port free: stop your own backend first. When
-LibreOffice is installed, the backend tests also recalculate an XLSX export in it and check every formula against the
-page's figure.
+`npm run test:e2e` works on a fresh clone. It needs two ports free: the backend's port (8714) and the next one (8715),
+where it starts the public demo's backend; stop your own backend first. When LibreOffice is installed, the backend
+tests also recalculate an XLSX export in it and check every formula against the page's figure.
 
 ## For developers
 
@@ -239,11 +240,13 @@ que arma tableros de control con cableado punto a punto o con un arnés en formb
 
 ### Pruébela en línea
 
-La demostración pública está en https://panel-harness-calculator.onrender.com. Abre con un pedido de muestra, un
-gabinete de control de 500 cables. La primera vez que se abre tras un rato sin uso tarda cerca de un minuto, mientras
-despierta el servidor gratuito. No se guarda nada: cada navegador ve solo sus propias corridas, que se borran cuando el
-servidor gratuito se duerme o se reinicia. Una segunda línea corta, bajo la de la
-demostración, añade que lo que escriba se envía al servidor de la demostración y que otros visitantes no lo ven.
+La demostración pública estará en https://panel-harness-calculator.onrender.com cuando esté en línea. Abrirá con un
+pedido de muestra, un gabinete de control de 500 cables. La primera vez que se abre tras un rato sin uso tarda cerca de
+un minuto, mientras despierta el servidor gratuito. Cada navegador ve solo sus propias corridas, que se guardan solo
+hasta que el servidor gratuito, cuyo disco se borra, se duerma, se reinicie o se vuelva a desplegar. En pantalla, la
+línea de la demostración dice «Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.»; una
+segunda línea corta, bajo ella, añade que lo que escriba se envía al servidor de la demostración y que otros
+visitantes no lo ven.
 
 ### Lo que ofrece
 
