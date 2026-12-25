@@ -10,12 +10,13 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     answering 500 on the grid's route; a quoted CSV header taken for a block of cells; a docstring and dead styles.
   - Wrong: a row's own cell could change meaning; a busy demo or a lost connection read as a list that can't be read,
     and the person's list could be lost; the guide and the body said what the code does not do; a phone's cells were
-    smaller than the 44 px the app holds every tap target to.
+    smaller than the 44 px AC24 holds tap targets to.
   - Caught by: the separate review of the pull request.
   - Decision: settled by the agent: each fixed once, behaviour fixes with a test pushed first; a new column goes past
     the widest row; a list that can't be read shows no rows and takes no edit until a new list, file or Start my own;
-    a reading that does not come back keeps the rows and says so in the page's words, not the server's; rows are
-    44 px tall below 600 px wide (SPEC AC24), 32 px elsewhere. No figure changes.
+    a reading that does not come back keeps the rows and says so in the page's words, not the server's. The 32 px
+    rows stay: only the approved grid theme sets row height (design system rule 4), so a taller row on phones is the
+    owner's call, asked in the pull request. No figure changes.
 - **2026-12-25 â€” The demo hardening's review findings, fixed once** (pull request `claude/demo-hardening`)
   - Produced: a preview that shared the 60-a-minute budget with save and export; a line cap that refused an XLSX list
     with formatted empty rows far below it, which `main` read; a 200-warning cap and Ramp weeks bounds that applied

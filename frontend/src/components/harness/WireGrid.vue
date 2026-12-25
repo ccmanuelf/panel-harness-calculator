@@ -150,14 +150,7 @@ const theme = gridTheme.withParams({ headerFontSize: 14 })
 const options = { ...gridDefaults, theme, defaultColDef: { sortable: false, resizable: true, suppressMovable: true }, tooltipShowDelay: 300,
   // Every column is drawn, so a column shown by More columns is there to read and type in at once.
   suppressColumnVirtualisation: true } as GridOptions
-// Rows 44 px tall on a phone, where each cell is a tap target (SPEC AC24); the approved 32 px elsewhere.
-const phoneQuery = typeof matchMedia === 'function' ? matchMedia('(max-width: 599px)') : null
-const phone = ref(phoneQuery?.matches ?? false)
-const onPhone = (event: MediaQueryListEvent) => { phone.value = event.matches }
-phoneQuery?.addEventListener('change', onPhone)
-onBeforeUnmount(() => phoneQuery?.removeEventListener('change', onPhone))
-const rowHeight = computed(() => (phone.value ? 44 : 32))
-const height = computed(() => `${36 + rowHeight.value * Math.min(Math.max(table.value.rows.length, 3), 10) + 18}px`)
+const height = computed(() => `${36 + 32 * Math.min(Math.max(table.value.rows.length, 3), 10) + 18}px`)
 
 let grid: GridApi | undefined
 function onReady(event: GridReadyEvent) {
@@ -259,7 +252,6 @@ const rowCount = computed(() => table.value.rows.filter(cells => cells.some(c =>
         class="wg-grid"
         :row-data="rowData"
         :column-defs="columns"
-        :row-height="rowHeight"
         :get-row-id="(p: { data: { id: number } }) => String(p.data.id)"
         :locale-text="{ noRowsToShow: t('grid.noRows') }"
         @grid-ready="onReady"

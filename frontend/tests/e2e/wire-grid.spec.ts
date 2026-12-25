@@ -208,8 +208,6 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   await editor.fill('')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
-  // Each cell is a tap target here, so its row is at least 44 px tall (SPEC AC24).
-  expect((await gridCell(grid, 1, 'gauge').boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
 })
 
 test('a list that can\'t be read shows no rows and takes no edit until a list that can be read is pasted', async ({ page }) => {
