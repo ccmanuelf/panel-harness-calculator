@@ -8,7 +8,9 @@ import viteConfig from '../../vite.config'
 const ports = readPorts()
 
 it('the dev proxy and the browser tests reach the backend on BACKEND_PORT, started the way the README starts it', () => {
-  const { url, command, reuseExistingServer } = playwrightConfig.webServer as { url: string, command: string, reuseExistingServer: boolean }
+  type Server = { url: string, command: string, reuseExistingServer: boolean, env: Record<string, string> }
+  const [main] = playwrightConfig.webServer as Server[] as [Server]
+  const { url, command, reuseExistingServer } = main
   const addresses = {
     proxy: new URL(viteConfig.server?.proxy?.['/api'] as string),
     waitedOn: new URL(url),
@@ -20,6 +22,20 @@ it('the dev proxy and the browser tests reach the backend on BACKEND_PORT, start
   expect(reuseExistingServer).toBe(false)
   for (const [name, address] of Object.entries(addresses))
     expect(`${address.hostname}:${address.port}`, name).toBe(`127.0.0.1:${ports.backend}`)
+  // The demo is pinned off there, whatever the shell exports.
+  expect(main.env.CALCULATOR_DEMO).toBe('')
+})
+
+it('the public demo\'s browser tests reach a second backend with the demo on, on the next port', () => {
+  type Server = { url: string, command: string, reuseExistingServer: boolean, env: Record<string, string> }
+  const demo = (playwrightConfig.webServer as Server[])[1]!
+  const project = playwrightConfig.projects?.find(p => p.name === 'public demo')
+  expect(demo.command).toBe('npm run backend')
+  expect(demo.reuseExistingServer).toBe(false)
+  expect(demo.env.CALCULATOR_DEMO).toBe('1')
+  expect(demo.env.BACKEND_PORT).toBe(String(ports.backend + 1))
+  for (const address of [new URL(demo.url), new URL(project?.use?.baseURL as string)])
+    expect(`${address.hostname}:${address.port}`).toBe(`127.0.0.1:${ports.backend + 1}`)
 })
 
 it('npm run dev serves the page on FRONTEND_PORT, and stops rather than move to another port', () => {

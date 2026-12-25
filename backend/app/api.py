@@ -23,7 +23,12 @@ from .engine.wirelist import WireListError, parse_text, parse_xlsx
 from .exports import EXPORTS, export
 from .sample import apply_sample
 from .settings_store import seed_settings
-from .store import LastInputs, Meta, SavedResult, SettingsVersion, SignIn, Store, User, stamp
+from .store import LastInputs, Meta, SavedResult, SettingsVersion, SignIn, Store, User, VisitorResult, stamp
+
+# The public demo's refusals (CALCULATOR_DEMO=1): nobody can lock the app or change what every visitor shares.
+DEMO_NO_ACCOUNTS = "The public demo has no sign-in, accounts or team mode."
+DEMO_SETTINGS_KEPT = ("The public demo keeps its settings as they are: change a value for your own run only, under "
+                      "Changes for this run only on Calculate.")
 
 SOURCE_TAGS = ("default", "entered", "table", "measured", "mapped", "derived", "estimated")
 MAX_UPLOAD_BYTES = 5_000_000
@@ -327,19 +332,31 @@ def build_router(store: Store) -> APIRouter:
         s = store.session()
         return s, who_is_asking(store, s, request)
 
+    def not_on_the_demo(message: str) -> None:
+        if store.demo:
+            raise HTTPException(403, message)
+
+    def visitors_own(s, row: SavedResult | None, who: Who) -> SavedResult | None:
+        """The saved result, or None where it is not there for this person: on the public demo, another visitor's."""
+        if row is None or not store.demo:
+            return row
+        owner = s.get(VisitorResult, row.id)
+        return row if owner is not None and owner.visitor == who.visitor else None
+
     @api.get("/me")
     def me(request: Request) -> dict:
         s, who = asking(request)
         with s:
             mode = store.mode(s)
         if who is None:
-            return {"mode": mode, "signed_in": False, "app_version": APP_VERSION}
+            return {"mode": mode, "signed_in": False, "demo": store.demo, "app_version": APP_VERSION}
         return {"mode": mode, "signed_in": True, "name": who.name, "role": who.role,
                 "configurator": who.configurator, "can_run": who.can_run, "can_manage": who.can_manage,
-                "app_version": APP_VERSION}
+                "demo": store.demo, "app_version": APP_VERSION}
 
     @api.post("/sign-in")
     def sign_in(body: SignInIn) -> dict:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         guard.check(body.username)
         with store.session() as s:
             user = s.scalar(select(User).where(User.username == body.username))
@@ -354,6 +371,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.post("/sign-out", status_code=204)
     def sign_out(request: Request) -> Response:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         header = request.headers.get("authorization", "")
         if header.lower().startswith("bearer "):
             with store.session() as s:
@@ -365,6 +383,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.post("/mode")
     def set_mode(body: ModeIn, request: Request) -> dict:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         s, who = asking(request)
         with s:
             require(who, manage=True)
@@ -390,6 +409,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.get("/users")
     def list_users(request: Request) -> list[dict]:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         s, who = asking(request)
         with s:
             require(who, manage=True)
@@ -397,6 +417,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.post("/users", status_code=201)
     def add_user(body: UserIn, request: Request) -> dict:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         s, who = asking(request)
         with s:
             require(who, manage=True)
@@ -409,6 +430,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.patch("/users/{user_id}")
     def change_user(user_id: int, body: UserChange, request: Request) -> dict:
+        not_on_the_demo(DEMO_NO_ACCOUNTS)
         s, who = asking(request)
         with s:
             require(who, manage=True)
@@ -448,7 +470,7 @@ def build_router(store: Store) -> APIRouter:
             return {"version": {"id": version.id, "created_at": stamp(version.created_at),
                                 "created_by": version.created_by, "note": version.note if who.configurator else ""},
                     "settings": settings_for(who, current), "differs_from_default": differ,
-                    "editable": who.configurator, "source_tags": SOURCE_TAGS, "roles": ROLES,
+                    "editable": who.configurator and not store.demo, "source_tags": SOURCE_TAGS, "roles": ROLES,
                     "current_year": date.today().year}
 
     @api.get("/settings/versions")
@@ -462,6 +484,7 @@ def build_router(store: Store) -> APIRouter:
 
     @api.put("/settings")
     def save_settings(body: SettingsIn, request: Request) -> dict:
+        not_on_the_demo(DEMO_SETTINGS_KEPT)
         s, who = asking(request)
         with s:
             require(who, configure=True)
@@ -488,7 +511,7 @@ def build_router(store: Store) -> APIRouter:
         s, who = asking(request)
         with s:
             require(who)
-            found = s.get(LastInputs, who.name)
+            found = s.get(LastInputs, who.key)
             return found.inputs if found else {}
 
     def calculated(body: RunIn, who: Who, s) -> tuple[SettingsVersion, dict, dict, list]:
@@ -561,12 +584,15 @@ def build_router(store: Store) -> APIRouter:
                                 differs_from_default=differs_from_default(settings, body.overrides),
                                 result=out["result"])
             s.add(saved)
-            kept = s.get(LastInputs, who.name)
+            if store.demo:
+                s.flush()
+                s.add(VisitorResult(result_id=saved.id, visitor=who.visitor))
+            kept = s.get(LastInputs, who.key)
             last = body.model_dump(exclude={"overrides"})
             if kept:
                 kept.inputs = last
             else:
-                s.add(LastInputs(who=who.name, inputs=last))
+                s.add(LastInputs(who=who.key, inputs=last))
             s.commit()
             return view_of(saved, who, lang, units)
 
@@ -575,7 +601,11 @@ def build_router(store: Store) -> APIRouter:
         s, who = asking(request)
         with s:
             require(who)
-            rows = s.scalars(select(SavedResult).order_by(SavedResult.id.desc()).limit(500))
+            query = select(SavedResult)
+            if store.demo:  # each visitor's own runs only
+                query = query.join(VisitorResult, VisitorResult.result_id == SavedResult.id).where(
+                    VisitorResult.visitor == who.visitor)
+            rows = s.scalars(query.order_by(SavedResult.id.desc()).limit(500))
             out = []
             for r in rows:
                 item = {"id": r.id, "name": r.name or NAMELESS, "created_at": stamp(r.created_at),
@@ -593,7 +623,7 @@ def build_router(store: Store) -> APIRouter:
         s, who = asking(request)
         with s:
             require(who)
-            row = s.get(SavedResult, result_id)
+            row = visitors_own(s, s.get(SavedResult, result_id), who)
             if row is None:
                 raise HTTPException(404, "No such result.")
             return view_of(row, who, lang, units)
@@ -604,7 +634,7 @@ def build_router(store: Store) -> APIRouter:
         s, who = asking(request)
         with s:
             require(who)
-            row = s.get(SavedResult, result_id)
+            row = visitors_own(s, s.get(SavedResult, result_id), who)
             if row is None:
                 raise HTTPException(404, "No such result.")
             if kind not in EXPORTS:

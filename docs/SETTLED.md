@@ -186,6 +186,16 @@ His check on his own database found four gaps that a fresh database hides or the
    ("17 %"), in the XLSX as a number with `" %"` in its format, and in the PDF. In the PDF material table every word
    reads whole on one line ("Desperdicio", "Unidad"). No figure changes.
 
+## Settled Dec 23 (the public demo, for all four calculators)
+
+1. One switch, `CALCULATOR_DEMO=1`, off by default, puts the app online as a public demo; off, the app behaves as before
+   (its existing tests pass unchanged). Each browser is its own anonymous visitor, a PowerUser, by a cookie: its saved
+   results, their exports and its last inputs are its own. No sign-in, no team mode, no saving of settings ("Own run
+   only, otherwise it would be very confusing for each user."): a value changes for that visitor's run only, the method
+   pick included. On a host whose disk does not persist (Render's free web services lose it on sleep, restart and
+   redeploy) nothing is kept past that. The line above every screen is the owner's: "Public demo: nothing is kept. Run
+   and export as many times as you like." No figure changes (`SPEC.md` D37).
+
 ## Open, not faults yet
 
 - The default minutes per wire run about 3 times what the published study measured (the sample shows a little under

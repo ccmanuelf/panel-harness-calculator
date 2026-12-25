@@ -34,6 +34,7 @@ import { shopAreas } from '@/lib/simple'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
 import { methodPickSaved, settingName } from '@/lib/settingWords'
+import { isDemo } from '@/session'
 import sampleList from '@/sample/sample-control-cabinet.csv?raw'
 
 // The Run screen in the calculator look: the answer leads and updates while the person types (nothing is saved until
@@ -260,11 +261,32 @@ async function save() {
 }
 
 // The method stop (spec S1): no product type has a default method. A PowerUser or Admin picks it here, which saves a
-// settings version; everyone else is told who sets it.
+// settings version; everyone else is told who sets it. On the public demo the settings stay as they are, so the pick
+// is a change for this run only, listed under the changes for this run and marked on the result (D37).
 const picking = ref(false)
+function pickForThisRun(productType: string, method: string) {
+  const at = changes.value.findIndex(c => c.key === 'method_by_product')
+  let base = s.value.method_by_product?.value ?? {}
+  if (at >= 0) {
+    try {
+      base = JSON.parse(changes.value[at]!.text)
+    }
+    catch {}
+  }
+  const change = { key: 'method_by_product', text: JSON.stringify({ ...(base as object), [productType]: method }, null, 2) }
+  if (at >= 0)
+    changes.value[at] = change
+  else
+    changes.value.push(change)
+  edited()
+}
 async function pickMethod(method: 'formboard' | 'point_to_point') {
   if (!stopped.value)
     return
+  if (isDemo.value) {
+    pickForThisRun(stopped.value.productType, method)
+    return
+  }
   picking.value = true
   try {
     const current = { ...(s.value.method_by_product?.value ?? {}) }
@@ -578,7 +600,7 @@ function dropFile() {
             </ul>
             <div v-if="stopped" class="pick" data-testid="method-pick">
               <template v-if="configurator">
-                <p>{{ t('run.pickMethod', { product: productTypes[stopped.productType] ?? words(stopped.productType) }) }}</p>
+                <p>{{ t(isDemo ? 'run.pickMethodDemo' : 'run.pickMethod', { product: productTypes[stopped.productType] ?? words(stopped.productType) }) }}</p>
                 <div class="acts">
                   <button type="button" class="obtn" :disabled="picking" data-method="formboard" @click="pickMethod('formboard')">{{ methodWord('formboard') }}</button>
                   <button type="button" class="obtn" :disabled="picking" data-method="point_to_point" @click="pickMethod('point_to_point')">{{ methodWord('point_to_point') }}</button>
