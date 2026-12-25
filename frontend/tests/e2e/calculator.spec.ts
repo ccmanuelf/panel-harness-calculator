@@ -84,7 +84,8 @@ test('a wire list pasted over the sample takes off its name, and the run is save
   const saving = page.waitForResponse(answer => answer.request().method() === 'POST' && answer.url().includes('/api/runs'))
   await page.getByTestId('save').click()
   const saved = await (await saving).json()
-  expect(saved.name).toBe('')
+  // A blank name is stored as "" and comes back as the page's word for a nameless run (words.UNTITLED).
+  expect(saved.name).toBe('Untitled run')
 })
 
 test('a wire list chosen as a file over the sample takes off its name too', async ({ page }) => {
