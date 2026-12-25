@@ -63,6 +63,12 @@ describe('a change in the grid', () => {
     expect(cellOf(colored, 0, 'color')).toBe('BLU')
     // An empty cell typed where there is no column leaves the list as it was.
     expect(withCell(edge, 0, 'level', '')).toBe(edge)
+    // A row holding cells past the header keeps them: the new column goes past the widest row.
+    const unnamed: WireTable = { header: ['From device', 'To device', 'Gauge', 'Qty', 'Route inside'], columns: { from_device: 0, to_device: 1, gauge: 2, qty: 3, route_inside: 4 }, rows: [['TB1', 'K1', '14', '2', '4', 'BLU'], ['TB2', 'K2', '18', '1', '3']] }
+    const added = withCell(unnamed, 1, 'color', 'RED')
+    expect(added.header).toEqual([...unnamed.header, '', 'Color'])
+    expect(added.rows[0]).toEqual(unnamed.rows[0])
+    expect(cellOf(added, 1, 'color')).toBe('RED')
   })
 
   it('places a copied block from the focused cell across the columns shown, adding rows', () => {
@@ -91,5 +97,7 @@ describe('a paste', () => {
     expect(isWholeList('\uFEFFFrom,To,AWG,Qty,Inside\nA,B,18,1,2')).toBe(true)
     expect(isWholeList('TB1\tK1\t18\t1\t2')).toBe(false)
     expect(isWholeList('Gauge')).toBe(false)
+    // A CSV header that quotes its names.
+    expect(isWholeList('"From device","To device","Gauge","Qty","Route inside"\nTB1,K1,14,2,4')).toBe(true)
   })
 })

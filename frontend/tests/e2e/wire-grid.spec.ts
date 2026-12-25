@@ -208,6 +208,41 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   await editor.fill('')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
+  // Each cell is a tap target here, so its row is at least 44 px tall (SPEC AC24).
+  expect((await gridCell(grid, 1, 'gauge').boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
+})
+
+test('a list that can\'t be read shows no rows and takes no edit until a list that can be read is pasted', async ({ page }) => {
+  const grid = await planner(page)
+  // More filled lines than a list may hold: the server can't read it, and the run's answer says so.
+  const tooLong = `From device,To device,Gauge,Qty,Route inside\n${'TB1,K1,14,1,2\n'.repeat(20_001)}`
+  await pasteInto(grid, tooLong)
+  await expect(page.getByTestId('wire-grid-failed')).toHaveText('The rows can\'t be shown until the list can be read; the answer names why.')
+  await expect(grid).toHaveAttribute('data-rows', '0')
+  await expect(page.getByTestId('wire-grid-add')).toBeDisabled()
+  await gridCell(grid, 0, 'from_device').click()
+  await page.keyboard.type('TB9')
+  await page.keyboard.press('Enter')
+  await expect(grid.locator('.ag-cell-editor input, .ag-cell-inline-editing input')).toHaveCount(0)
+  await expect(grid).toHaveAttribute('data-rows', '0')
+  // A whole list pasted again is read as usual.
+  await pasteInto(grid, EXAMPLE)
+  await expect(grid).toHaveAttribute('data-rows', '5')
+  await expect(page.getByTestId('wire-grid-failed')).toHaveCount(0)
+})
+
+test('when the reading does not come back the grid keeps its rows and says so', async ({ page }) => {
+  const grid = await planner(page)
+  await pasteInto(grid, EXAMPLE)
+  await expect(grid).toHaveAttribute('data-rows', '5')
+  await page.route('**/api/wire-list', route => route.fulfill({ status: 503, contentType: 'application/json', body: '{"detail":"Busy"}' }))
+  await typeInCell(grid, 0, 'qty', '3')
+  await expect(page.getByTestId('wire-grid-failed')).toHaveText('The grid could not read the list just now, so it shows the rows it had. A change in a cell tries again.')
+  await expect(grid).toHaveAttribute('data-rows', '5')
+  await expect(gridCell(grid, 0, 'qty')).toHaveText('3')
+  await page.unroute('**/api/wire-list')
+  await typeInCell(grid, 1, 'qty', '2')
+  await expect(page.getByTestId('wire-grid-failed')).toHaveCount(0)
 })
 
 test('This week takes a list pasted into its grid as the planner does', async ({ page }) => {

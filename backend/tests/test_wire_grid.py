@@ -175,3 +175,26 @@ def test_the_route_reads_the_list_for_the_grid(server):
     status, body = call(server, "POST", "/api/wire-list?lang=es", {"format": "xlsx", "content": base64.b64encode(
         b"not a workbook").decode()})
     assert (status, body["detail"]) == (422, "El archivo no es un libro XLSX que se pueda leer.")
+
+
+def test_a_workbook_that_opens_but_cannot_be_read_answers_422_as_a_run_does(server, monkeypatch):
+    import contextlib
+
+    import app.api
+
+    @contextlib.contextmanager
+    def unreadable(data):
+        raise KeyError("a sheet part the workbook names but does not hold")
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(app.api, "xlsx_table", unreadable)
+    status, body = call(server, "POST", "/api/wire-list", {"format": "xlsx", "content": base64.b64encode(
+        b"a workbook").decode()})
+    assert (status, body["detail"]) == (422, "The uploaded file could not be read.")
+
+
+def test_a_row_keeps_its_cells_past_a_header_with_no_name_for_them():
+    # The grid adds a new column past such cells (wiregrid.ts withCell), so they keep their place.
+    table = table_of(text_table("From device,To device,Gauge,Qty,Route inside,\nTB1,K1,14,2,4,BLU\n"))
+    assert table["header"] == ["From device", "To device", "Gauge", "Qty", "Route inside"]
+    assert table["rows"][0] == ["TB1", "K1", "14", "2", "4", "BLU"]
