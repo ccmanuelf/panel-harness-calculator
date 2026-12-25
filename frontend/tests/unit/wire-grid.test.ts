@@ -8,7 +8,8 @@ import fixture from '../fixtures/wire-grid.json'
 
 // The wire-list grid's page side (SPEC AC27). The server's reading of each list is in the fixture (backend/tests/
 // test_wire_grid.py holds it equal to the server's own); here the page writes each table back as text, and the server's
-// test reads that text as a run does. So both sides are checked against one file and neither holds the other's rules.
+// test reads that text as a run does. So both sides are checked against one file, and neither holds the other's reading rules beyond the header list the fixture
+// keeps equal.
 
 type Case = { name: string, table?: WireTable, from?: string | null, edits?: [number, ColumnKey, string][], text?: string, text_sha256?: string }
 const cases = fixture.cases as unknown as Case[]

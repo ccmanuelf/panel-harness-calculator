@@ -440,17 +440,20 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   the demo off (`backend/tests/test_public_demo.py`, `frontend/tests/unit/public-demo.test.ts`,
   `frontend/tests/e2e/public-demo.spec.ts`).
 
-- D39 (Dec 25, 2026, AC27) How the grid keeps every figure: the server is the grid's only reader. Its reading for the
-  grid (`wirelist.table_of`) and a run's (`rows_from_table`) share the line reading, the header match, the row build
-  and the left-out rule (`wirelist.left_out`, which the count now calls), so the grid cannot show a row the run reads
-  another way. The page holds no reading rules: it writes a changed table as tab-separated text (header first, a cell
-  with a tab, quote or line break quoted, a blank row as an empty line), and a fixture both sides check holds that the
-  server reads that text back as the rows it read before. An unedited list, pasted or chosen as a file, reaches the run
-  unchanged; after a cell edit the list goes as typed text with no file name. A paste whose first line names two
-  columns or more is a whole list; any other paste is a block of cells. The grid marks only what the run itself
-  refuses or leaves out; the run's warnings (an unknown gauge or terminal, no route length, no group) stay in the
-  result's warning list. The agent's choices, not the owner's: the empty grid's three blank rows, the first eight marks
-  listed with a count of the rest, the row count's words, and the marks' wording in both languages.
+- D39 (Dec 25, 2026, AC27) How the grid keeps every figure: the server alone reads the list's rows and cells, with the
+  steps a run uses; the page reads a paste only to tell a whole list from a block of cells and to split a block into
+  cells. Its reading for the grid (`wirelist.table_of`) and a run's (`rows_from_table`) share the line reading, the
+  header match, the row build and the left-out rule (`wirelist.left_out`, which the count now calls), so the grid
+  cannot show a row the run reads another way. Past that, the page holds no reading rules: it writes a changed table
+  as tab-separated text (header first, a cell with a tab, quote or line break quoted, a blank row as an empty line),
+  and a fixture both sides check holds that the server reads that text back as the rows it read before. An unedited
+  list, pasted or chosen as a file, reaches the run unchanged; after a cell edit the list goes as typed text with no
+  file name. A paste whose first line names two columns or more is a whole list; any other paste is a block of cells.
+  The grid marks only what the run itself refuses or leaves out; the run's warnings (an unknown gauge or terminal, no
+  route length, no group) stay in the result's warning list. The agent's choices, not the owner's: the empty grid's
+  three blank rows, the first eight marks listed with a count of the rest, the row count's words, and the marks'
+  wording in both languages.
+
 ## Open questions
 
 - [x] D38 — When the person's own wire list replaces the sample's on Calculate, the sample's name, product and
