@@ -70,6 +70,39 @@ test('a new person meets the sample with its note, and any change makes it their
   await expect(page.getByTestId('load-sample')).toBeVisible()
 })
 
+// A wire list of the person's own takes off the sample's name, product and description, so the run is not saved or
+// exported as the sample; a name they typed stays.
+test('a wire list pasted over the sample takes off its name, and the run is saved under no sample name', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  await expect(page.getByLabel('Name of this run')).toHaveValue('Sample control cabinet')
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await expect(page.getByLabel('Name of this run')).toHaveValue('')
+  await expect(page.locator('#run-what')).toHaveValue('')
+  await expect(page.locator('#run-description')).toHaveValue('')
+  await expect(page.getByTestId('answer-value')).toBeVisible()
+  const saving = page.waitForResponse(answer => answer.request().method() === 'POST' && answer.url().includes('/api/runs'))
+  await page.getByTestId('save').click()
+  const saved = await (await saving).json()
+  expect(saved.name).toBe('')
+})
+
+test('a wire list chosen as a file over the sample takes off its name too', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  await page.getByTestId('wire-file').setInputFiles(fileURLToPath(new URL('../../../examples/example-wire-list.csv', import.meta.url)))
+  await expect(page.getByTestId('file-chosen')).toBeVisible()
+  await expect(page.getByLabel('Name of this run')).toHaveValue('')
+})
+
+test('a name typed over the sample\'s stays when the wire list is replaced', async ({ page }) => {
+  await open(page)
+  await toSample(page)
+  await page.getByLabel('Name of this run').fill('Pump skid order')
+  await page.getByTestId('wire-list').fill(EXAMPLE)
+  await expect(page.getByLabel('Name of this run')).toHaveValue('Pump skid order')
+})
+
 test('a product type with no method stops the run; the Admin picks the method right there', async ({ page }) => {
   await open(page)
   await startEmpty(page)
