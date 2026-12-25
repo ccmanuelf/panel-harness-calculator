@@ -29,7 +29,7 @@ import { useUndoNote } from '@/composables/useUndoNote'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
 import { areaName, productNames } from '@/lib/names'
-import { areasFor, blankFields, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
+import { areasFor, blankFields, dropSampleWords, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
 import { shopAreas } from '@/lib/simple'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
@@ -329,6 +329,12 @@ function edited() {
   sample.value = false
   undoNote.edited()
 }
+// A new wire list is no longer the sample's, so the sample's name, product and description go with it (lib/run.ts
+// dropSampleWords); words the person typed stay.
+function listEdited() {
+  fields.value = dropSampleWords(fields.value)
+  edited()
+}
 function snapshot() {
   return { fields: JSON.parse(JSON.stringify(fields.value)) as RunFields, changes: changes.value.map(c => ({ ...c })), sample: sample.value, pendingPeople: pendingPeople.value }
 }
@@ -396,7 +402,7 @@ async function onFile(event: Event) {
   const xlsx = /\.xlsx$/i.test(chosen.name)
   fields.value.file = { name: chosen.name, format: xlsx ? 'xlsx' : 'text', content: xlsx ? await readAsBase64(chosen) : await chosen.text() }
   input.value = ''
-  edited()
+  listEdited()
 }
 function dropFile() {
   fields.value.file = null
@@ -473,7 +479,7 @@ function dropFile() {
               :placeholder="listPlaceholder"
               :aria-describedby="listIsNext ? 'run-guide' : 'run-list-hint'"
               data-testid="wire-list"
-              @input="edited"
+              @input="listEdited"
             />
             <span id="run-list-hint" class="hintline">{{ t('run.wireListHint') }}</span>
             <div class="listbar">

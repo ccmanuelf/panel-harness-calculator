@@ -65,7 +65,7 @@ Bajo la lista van **Nombre de esta corrida**, **Tablero o producto** y **Descrip
 
 ## Nombrar la corrida
 
-**Nombre de esta corrida** (en blanco se lee "Corrida sin nombre", hasta 200 caracteres) nombra el resultado en **Resultados guardados**. **Tablero o producto** (su indicación en gris dice "Para qué son los números") y **Descripción**, una línea corta cada uno (hasta 120 y 240 caracteres), dicen para qué son los números: la respuesta y cada informe los nombran, o dicen que la corrida no nombra ninguno; no toman valor por defecto y nunca cambian un número.
+**Nombre de esta corrida** (en blanco se lee "Corrida sin nombre", hasta 200 caracteres) nombra el resultado en **Resultados guardados**. **Tablero o producto** (su indicación en gris dice "Para qué son los números") y **Descripción**, una línea corta cada uno (hasta 120 y 240 caracteres), dicen para qué son los números: la respuesta y cada informe los nombran, o dicen que la corrida no nombra ninguno; no toman valor por defecto y nunca cambian un número. La muestra llena los suyos; al pegar, escribir o elegir una lista de cables propia se borran los que aún tienen las palabras de la muestra, y se quedan los que usted escribió.
 
 ## La lista de cables
 

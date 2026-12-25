@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { areasFor, blankFields, fromInputs, hasList, numberOf, toInputs, unreadable } from '@/lib/run'
+import { areasFor, blankFields, dropSampleWords, fromInputs, hasList, numberOf, toInputs, unreadable } from '@/lib/run'
 import { leafChanges, mathSum, mathValue, pluralOf } from '@/lib/view'
 import { words } from '@/lib/words'
 import preview from '../fixtures/preview-example.json'
@@ -61,6 +61,38 @@ describe('the Run screen inputs', () => {
     }
     expect(areasFor(settings, 'standard')).toEqual(['Engineering', 'Formboard area', 'Panel area'])
     expect(areasFor(settings, 'back')).toEqual([])
+  })
+})
+
+// The sample's name, product and description stay only while the list is the sample's: a list of the person's own
+// takes them off, in whichever language the sample was loaded, so the run is not saved or exported as the sample.
+describe('a wire list that replaces the sample\'s', () => {
+  const ownList = { ...blankFields('ft'), pasted: 'a,b\n1,2', demand: '3', headcount: { 'Panel area': '2' }, crew: 'experienced' }
+
+  it('blanks the sample\'s English words', () => {
+    const f = dropSampleWords({ ...ownList, name: 'Sample control cabinet', product: 'Control cabinet, model CC-500', description: 'Made-up product for the published sample cabinet' })
+    expect(f.name).toBe('')
+    expect(f.product).toBe('')
+    expect(f.description).toBe('')
+  })
+
+  it('blanks the sample\'s Spanish words', () => {
+    const f = dropSampleWords({ ...ownList, name: 'Gabinete de control de muestra', product: 'Gabinete de control, modelo CC-500', description: 'Producto inventado para el gabinete de muestra publicado' })
+    expect(f.name).toBe('')
+    expect(f.product).toBe('')
+    expect(f.description).toBe('')
+  })
+
+  it('keeps words the person typed, beside the sample\'s', () => {
+    const f = dropSampleWords({ ...ownList, name: 'Pump skid order', product: 'Control cabinet, model CC-500', description: 'Line 4 retrofit' })
+    expect(f.name).toBe('Pump skid order')
+    expect(f.product).toBe('')
+    expect(f.description).toBe('Line 4 retrofit')
+  })
+
+  it('leaves every other field as it was', () => {
+    const f = dropSampleWords({ ...ownList, name: 'Sample control cabinet' })
+    expect({ ...f, name: 'x' }).toEqual({ ...ownList, name: 'x' })
   })
 })
 

@@ -1,4 +1,6 @@
 import type { RunInputs, Setting } from '@/api'
+import en from '@/locales/en.json'
+import es from '@/locales/es.json'
 
 type Settings = Record<string, Setting>
 
@@ -57,6 +59,28 @@ export function unreadable(f: RunFields): string[] {
 }
 
 export const hasList = (f: RunFields) => !!(f.file?.content || f.pasted.trim())
+
+// The words the sample fills in, in either language (filled in the language of the page it was loaded on).
+const sampleWords = {
+  name: [en.sample.name, es.sample.name],
+  product: [en.sample.product, es.sample.product],
+  description: [en.sample.description, es.sample.description],
+}
+
+/**
+ * The fields once the wire list is replaced, typed, pasted or from a file: a name, product or description that still
+ * holds the sample's own words goes blank, since the list is no longer the sample's and a run saved or exported under
+ * its name would say it is. Words the person typed stay, and so does every other field.
+ */
+export function dropSampleWords(f: RunFields): RunFields {
+  const keys = (['name', 'product', 'description'] as const).filter(key => sampleWords[key].includes(f[key]))
+  if (!keys.length)
+    return f
+  const out = { ...f }
+  for (const key of keys)
+    out[key] = ''
+  return out
+}
 
 const num = (text: string) => (text.trim() ? numberOf(text) : null)
 const oneLine = (text: string) => text.replace(/[\u0000-\u001F\u007F]+/g, ' ').trim()

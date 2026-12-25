@@ -441,6 +441,13 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 
 ## Open questions
 
+- [x] D38 — When the person's own wire list replaces the sample's on Calculate, the sample's name, product and
+  description · options: A) go blank when the wire list is typed, pasted or chosen as a file; words the person typed
+  stay (this pull request) B) go blank on any change, as This week does C) stay, as before · recommended: A · waits
+  on it: the run-name fix in `frontend/src/lib/run.ts` and `RunScreen.vue`, its tests in
+  `frontend/tests/unit/run-inputs.test.ts` and `frontend/tests/e2e/calculator.spec.ts`, and the guide's sentence.
+  Answered A (2026-12-25): "Sample fields" (when his own wire list replaces the sample's, the sample's name,
+  product and description are cleared; anything he typed stays).
 - [x] D8 — The repository's licence · options: A) AGPL-3.0 (a capacity piece that could become a product) B) MIT (a
   small one-off app) · recommended: A · waits on it: the LICENSE file. Answered B (2026-12-17): "Yes, MIT for all
   four". `LICENSE` is MIT, copyright Manuel Campos.
