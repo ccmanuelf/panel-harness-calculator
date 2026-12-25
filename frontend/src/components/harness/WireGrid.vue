@@ -132,7 +132,9 @@ const rowData = computed(() => table.value.rows.map((_, i) => ({
 
 // The approved grid theme with its header at 14 px, the smallest text a phone shows (SPEC AC24).
 const theme = gridTheme.withParams({ headerFontSize: 14 })
-const options = { ...gridDefaults, theme, defaultColDef: { sortable: false, resizable: true, suppressMovable: true }, tooltipShowDelay: 300 } as GridOptions
+const options = { ...gridDefaults, theme, defaultColDef: { sortable: false, resizable: true, suppressMovable: true }, tooltipShowDelay: 300,
+  // Every column is drawn, so a column shown by More columns is there to read and type in at once.
+  suppressColumnVirtualisation: true } as GridOptions
 const height = computed(() => `${36 + 32 * Math.min(Math.max(table.value.rows.length, 3), 10) + 18}px`)
 
 let grid: GridApi | undefined

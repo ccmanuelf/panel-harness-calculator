@@ -108,7 +108,9 @@ test('a block of cells copied from a spreadsheet goes in from the focused cell a
   const sent = await answer
   await expect(grid).toHaveAttribute('data-rows', '2')
   await expect(gridCell(grid, 1, 'route_inside')).toHaveText('3.5')
-  const asCsv = await (await page.request.post('/api/preview', { data: { ...sent.request().postDataJSON(), wire_list: { format: 'text', filename: '', content: 'From device,To device,Gauge,Qty,Route inside\nTB1,K1,14,2,4\nTB2,K2,18,1,3.5\n' } } })).json()
+  const csv = await page.request.post('/api/preview', { data: { ...sent.request().postDataJSON(), wire_list: { format: 'text', filename: '', content: 'From device,To device,Gauge,Qty,Route inside\nTB1,K1,14,2,4\nTB2,K2,18,1,3.5\n' } } })
+  expect(csv.status(), await csv.text()).toBe(200)
+  const asCsv = await csv.json()
   expect((await sent.json()).result.total_minutes).toBe(asCsv.result.total_minutes)
   expect((await sent.json()).result.drivers).toEqual(asCsv.result.drivers)
 })
@@ -154,17 +156,26 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   await pasteInto(grid, EXAMPLE)
   await expect(grid).toHaveAttribute('data-rows', '5')
   await page.getByTestId('wire-grid-more').click()
-  await expect(grid.locator('.ag-pinned-left-header .ag-header-cell[col-id="from_device"]')).toContainText('Dispositivo de origen')
+  // AG Grid draws pinned columns in their own block of each row, header row included.
+  await expect(grid.locator('.ag-header-row .ag-grid-pinned-left-cells .ag-header-cell[col-id="from_device"]')).toContainText('Dispositivo de origen')
   await expect(grid.locator('.ag-header-cell[col-id="gauge"]')).toContainText('Calibre')
   const widths = await page.evaluate(() => {
-    const view = document.querySelector('[data-testid="wire-list"] .ag-center-cols-viewport') as HTMLElement
+    const view = document.querySelector('[data-testid="wire-list"] .ag-grid-viewport') as HTMLElement
     return { page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth, view: view.clientWidth, inside: view.scrollWidth }
   })
   expect(widths.page).toBeLessThanOrEqual(widths.screen)
   expect(widths.inside).toBeGreaterThan(widths.view)
-  // Scrolled to the far right, the From device column still shows.
-  await page.locator('[data-testid="wire-list"] .ag-body-horizontal-scroll-viewport').evaluate((el) => { el.scrollLeft = el.scrollWidth })
-  await expect(grid.locator('.ag-pinned-left-cols-container [col-id="from_device"]').first()).toBeVisible()
+  // Scrolled to the far right, the From device column still shows inside the grid.
+  await page.locator('[data-testid="wire-list"] .ag-grid-viewport').evaluate((el) => { el.scrollLeft = el.scrollWidth })
+  await expect.poll(() => page.locator('[data-testid="wire-list"] .ag-grid-viewport').evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
+  const pinned = grid.locator('.ag-row[row-index="0"] .ag-grid-pinned-left-cells [col-id="from_device"]')
+  await expect(pinned).toBeVisible()
+  const seen = await page.evaluate(() => {
+    const view = document.querySelector('[data-testid="wire-list"] .ag-grid-viewport')!.getBoundingClientRect()
+    const cell = document.querySelector('[data-testid="wire-list"] .ag-row[row-index="0"] .ag-grid-pinned-left-cells [col-id="from_device"]')!.getBoundingClientRect()
+    return cell.left >= view.left - 1 && cell.right <= view.right + 1
+  })
+  expect(seen).toBe(true)
   await typeInCell(grid, 0, 'gauge', '')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
 })

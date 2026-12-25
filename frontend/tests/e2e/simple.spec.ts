@@ -158,9 +158,17 @@ async function overflowing(page: Page) {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
     const over = document.documentElement.scrollWidth - width
+    // A table inside its own scroll box scrolls in that box, by design (the wire-list grid); the page itself does not.
+    const inScrollBox = (el: Element) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (['auto', 'scroll'].includes(getComputedStyle(p).overflowX))
+          return true
+      }
+      return false
+    }
     const wide = [...document.querySelectorAll('body *')]
       // The toast list waits off the screen's edge until a toast shows; it never widens the page.
-      .filter(el => !el.closest('[data-sonner-toaster]') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
+      .filter(el => !el.closest('[data-sonner-toaster]') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5 && !inScrollBox(el))
       .map(el => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).slice(0, 40)}[${el.textContent?.trim().slice(0, 20)}]`)
     return { over, wide }
   })
