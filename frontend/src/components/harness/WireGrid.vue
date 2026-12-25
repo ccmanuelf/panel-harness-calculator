@@ -106,8 +106,8 @@ const columns = computed<ColDef[]>(() => [
     headerName: t('wireGrid.row'),
     valueGetter: p => (p.data?.id ?? 0) + 1,
     pinned: 'left' as const,
-    // Locked as the first column: with both pinned and nothing else, the grid drew From device ahead of it.
-    lockPosition: 'left' as const,
+    // The grid unpins columns that leave a phone too little room to scroll; these two stay pinned (SPEC AC27).
+    lockPinned: true,
     editable: false,
     width: 64,
     cellClass: 'wg-num',
@@ -117,7 +117,10 @@ const columns = computed<ColDef[]>(() => [
     field: key,
     headerName: columnName(key),
     editable: true,
-    pinned: key === 'from_device' ? 'left' as const : undefined,
+    ...(key === 'from_device'
+      // Narrow enough that with Row it leaves a phone room to scroll; a long header wraps instead of cutting off.
+      ? { pinned: 'left' as const, lockPinned: true, width: 140, wrapHeaderText: true, autoHeaderHeight: true }
+      : {}),
     minWidth: 112,
     cellClass: ['qty', 'route_inside', 'route_outside', 'gauge'].includes(key) ? 'wg-numeric' : undefined,
     cellClassRules: { 'wg-bad': p => markOf.value.has(`${p.node?.rowIndex}:${key}`) },
