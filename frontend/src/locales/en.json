@@ -8,6 +8,7 @@
     "loadFailed": "The calculator could not reach its backend. Check that it is running, then reload the page.",
     "footer": "Made by Manuel Campos for the manufacturing industry",
     "demo": "Public demo: nothing is kept. Run and export as many times as you like.",
+    "demoServer": "What you type goes to this demo's server; other visitors don't see it.",
     "visitor": "Visitor"
   },
   "shell": {

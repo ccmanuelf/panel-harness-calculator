@@ -52,15 +52,18 @@ test('two visitors: A saves a run, and B does not see it in Saved results', asyn
   }
 })
 
-test('the demo line shows above every screen, with no Accounts tab and Settings that cannot be saved', async ({ browser }) => {
+test('the demo line and its second line show above every screen, with no Accounts tab and Settings that cannot be saved', async ({ browser }) => {
   const { context, page } = await visitor(browser)
   try {
     const line = page.getByTestId('demo-line')
+    const second = page.getByTestId('demo-line-2')
     await expect(page.getByTestId('who')).toHaveText(/^Visitor, /)
     for (const tab of ['This week', 'Calculate', 'Saved results', 'Settings', 'Guide']) {
       await page.getByRole('tab', { name: tab, exact: true }).click()
       await expect(line).toHaveText('Public demo: nothing is kept. Run and export as many times as you like.')
       await expect(line).toBeVisible()
+      await expect(second).toHaveText('What you type goes to this demo\'s server; other visitors don\'t see it.')
+      await expect(second).toBeVisible()
     }
     await expect(page.getByRole('tab', { name: 'Accounts' })).toHaveCount(0)
 
@@ -75,10 +78,11 @@ test('the demo line shows above every screen, with no Accounts tab and Settings 
   }
 })
 
-test('on the Spanish page the demo line reads in Spanish', async ({ browser }) => {
+test('on the Spanish page both demo lines read in Spanish', async ({ browser }) => {
   const { context, page } = await visitor(browser, 'es')
   try {
     await expect(page.getByTestId('demo-line')).toHaveText('Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.')
+    await expect(page.getByTestId('demo-line-2')).toHaveText('Lo que escriba se envía al servidor de esta demostración; otros visitantes no lo ven.')
     await expect(page.getByTestId('who')).toHaveText(/^Visitante, /)
     await expect(page.getByRole('tab', { name: 'Cuentas' })).toHaveCount(0)
   }

@@ -13,7 +13,8 @@ shop that builds control panels by point-to-point wiring or as a harness on a fo
 
 The public demo is at https://panel-harness-calculator.onrender.com. It opens on a sample order, a 500-wire control
 cabinet. The first open after a quiet spell takes about a minute while the free host wakes up. Nothing is kept: each
-browser sees only its own runs, cleared when the free host sleeps or restarts.
+browser sees only its own runs, cleared when the free host sleeps or restarts. A short second line under the demo
+line adds that what you type goes to the demo's server and other visitors don't see it.
 
 ## What you get
 
@@ -241,7 +242,8 @@ que arma tableros de control con cableado punto a punto o con un arnés en formb
 La demostración pública está en https://panel-harness-calculator.onrender.com. Abre con un pedido de muestra, un
 gabinete de control de 500 cables. La primera vez que se abre tras un rato sin uso tarda cerca de un minuto, mientras
 despierta el servidor gratuito. No se guarda nada: cada navegador ve solo sus propias corridas, que se borran cuando el
-servidor gratuito se duerme o se reinicia.
+servidor gratuito se duerme o se reinicia. Una segunda línea corta, bajo la de la
+demostración, añade que lo que escriba se envía al servidor de la demostración y que otros visitantes no lo ven.
 
 ### Lo que ofrece
 
