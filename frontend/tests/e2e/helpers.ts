@@ -170,8 +170,15 @@ export function gridCell(grid: Locator, row: number, column: string) {
 export async function typeInCell(grid: Locator, row: number, column: string, value: string) {
   const page = grid.page()
   const cell = gridCell(grid, row, column)
-  // Centred on the page, so a bar fixed to the screen's edge (the phone's answer bar) does not cover it.
-  await cell.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+  // Brought into view as a person scrolls to it: sideways in the grid to just past the pinned columns, which stay on
+  // top of what scrolls under them, and on the page to the middle of the screen, clear of the phone's answer bar.
+  await cell.evaluate((el) => {
+    el.scrollIntoView({ block: 'center', inline: 'nearest' })
+    const view = el.closest('.ag-grid-viewport') as HTMLElement | null
+    const pinned = el.closest('.ag-row')?.querySelector('.ag-grid-pinned-left-cells')
+    if (view && pinned && !pinned.contains(el))
+      view.scrollLeft += el.getBoundingClientRect().left - pinned.getBoundingClientRect().right
+  })
   await cell.click()
   const editor = grid.locator('.ag-cell-editor input, .ag-cell-inline-editing input').first()
   await expect(editor).toBeVisible()
