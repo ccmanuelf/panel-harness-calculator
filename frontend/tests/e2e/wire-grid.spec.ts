@@ -156,7 +156,14 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   const grid = await planner(page, 'es')
   await pasteInto(grid, EXAMPLE)
   await expect(grid).toHaveAttribute('data-rows', '5')
+  // The Row number comes first and From device next, both pinned, as on a wide screen.
+  const order = () => grid.locator('.ag-header-row').first().evaluate(row => [...row.querySelectorAll('.ag-header-cell')]
+    .sort((a, b) => Number(a.getAttribute('aria-colindex')) - Number(b.getAttribute('aria-colindex')))
+    .map(c => c.getAttribute('col-id')).slice(0, 3))
+  await expect.poll(order).toEqual(['row', 'from_device', 'to_device'])
   await page.getByTestId('wire-grid-more').click()
+  await expect(grid.locator('.ag-header-cell[col-id="level"]')).toHaveCount(1)
+  await expect.poll(order).toEqual(['row', 'from_device', 'to_device'])
   // AG Grid draws pinned columns in their own block of each row, header row included.
   await expect(grid.locator('.ag-header-row .ag-grid-pinned-left-cells .ag-header-cell[col-id="from_device"]')).toContainText('Dispositivo de origen')
   await expect(grid.locator('.ag-header-cell[col-id="gauge"]')).toContainText('Calibre')
