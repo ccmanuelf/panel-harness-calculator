@@ -169,7 +169,10 @@ export function gridCell(grid: Locator, row: number, column: string) {
 // Types a value over a cell's own, as a person does: a click opens it, the old value is selected and replaced.
 export async function typeInCell(grid: Locator, row: number, column: string, value: string) {
   const page = grid.page()
-  await gridCell(grid, row, column).click()
+  const cell = gridCell(grid, row, column)
+  // Centred on the page, so a bar fixed to the screen's edge (the phone's answer bar) does not cover it.
+  await cell.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
+  await cell.click()
   const editor = grid.locator('.ag-cell-editor input, .ag-cell-inline-editing input').first()
   await expect(editor).toBeVisible()
   await editor.fill(value)

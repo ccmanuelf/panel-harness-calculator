@@ -176,6 +176,7 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
     return cell.left >= view.left - 1 && cell.right <= view.right + 1
   })
   expect(seen).toBe(true)
+  await page.locator('[data-testid="wire-list"] .ag-grid-viewport').evaluate((el) => { el.scrollLeft = 0 })
   await typeInCell(grid, 0, 'gauge', '')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
 })
