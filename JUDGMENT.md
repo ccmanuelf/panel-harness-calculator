@@ -14,9 +14,9 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
   - Caught by: the separate review of the pull request.
   - Decision: settled by the agent: each fixed once, behaviour fixes with a test pushed first; a new column goes past
     the widest row; a list that can't be read shows no rows and takes no edit until a new list, file or Start my own;
-    a reading that does not come back keeps the rows and says so in the page's words, not the server's. The 32 px
-    rows stay: only the approved grid theme sets row height (design system rule 4), so a taller row on phones is the
-    owner's call, asked in the pull request. No figure changes.
+    a reading that does not come back keeps the rows and says so in the page's words, not the server's. Row height
+    on phones was the owner's call, since only the approved grid theme sets it (design system rule 4): "Yes, 44 px"
+    (2026-12-25), so the theme gives every grid 44 px rows under 600 px wide and 32 px elsewhere. No figure changes.
 - **2026-12-25 â€” The demo hardening's review findings, fixed once** (pull request `claude/demo-hardening`)
   - Produced: a preview that shared the 60-a-minute budget with save and export; a line cap that refused an XLSX list
     with formatted empty rows far below it, which `main` read; a 200-warning cap and Ramp weeks bounds that applied

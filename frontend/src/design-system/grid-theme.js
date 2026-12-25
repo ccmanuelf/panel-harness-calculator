@@ -1,7 +1,9 @@
 // Visual standard, batch 3: AG Grid theme. Approved by Manuel, 2026-11-03.
 // Its colors come from the batch 1 tokens (tokens.css), so light and dark follow the .dark class with no
-// second theme. For AG Grid Community 36 (Theming API). Rows are fixed at 32px (rule 4).
+// second theme. For AG Grid Community 36 (Theming API). Rows are fixed at 32px (rule 4), 44px on a phone (Manuel,
+// 2026-12-25: "Yes, 44 px"), where every row and cell is a tap target (SPEC AC24).
 import { themeQuartz } from 'ag-grid-community'
+import { computed, ref } from 'vue'
 
 export const gridTheme = themeQuartz.withParams({
   // Type: Source Sans 3 at 14px in cells, 13px semibold headers (since 2026-12-19, the calculator look). AG Grid
@@ -52,6 +54,14 @@ export const gridDefaults = {
   stopEditingWhenCellsLoseFocus: true,
   animateRows: false,
 }
+
+// On a phone (under 600px wide) rows are 44px, the size of every other tap target there; elsewhere 32px. A grid binds
+// gridOptionsNow, which follows the screen's width as it changes.
+const phoneQuery = typeof matchMedia === 'function' ? matchMedia('(max-width: 599px)') : null
+const onPhone = ref(phoneQuery?.matches ?? false)
+phoneQuery?.addEventListener('change', (event) => { onPhone.value = event.matches })
+export const gridRowPx = computed(() => (onPhone.value ? 44 : 32))
+export const gridOptionsNow = computed(() => ({ ...gridDefaults, rowHeight: gridRowPx.value }))
 
 // Rule 5: size every column to its content except the one flexible text column (marked flex: 1).
 export function autoSizeFor(columnDefs) {

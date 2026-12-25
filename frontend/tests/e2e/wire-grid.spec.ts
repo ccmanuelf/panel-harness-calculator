@@ -147,6 +147,8 @@ test('rows are added and removed, and More columns shows the other nine', async 
   await expect(page.getByTestId('wire-grid-more')).toHaveAttribute('aria-pressed', 'true')
   await expect(grid.locator('.ag-header-cell[col-id="level"]')).toHaveCount(1)
   await expect.poll(() => firstColumns(grid)).toEqual(['row', 'from_device', 'to_device'])
+  // On a wide screen rows keep the approved 32 px.
+  expect((await grid.locator('.ag-row[row-index="0"]').first().boundingBox())!.height).toBeLessThan(33)
   await page.getByTestId('wire-grid-add').click()
   await typeInCell(grid, 5, 'from_device', 'TB9')
   await typeInCell(grid, 5, 'to_device', 'K9')
@@ -208,6 +210,8 @@ test('on a phone the grid scrolls sideways in its own box with From device pinne
   await editor.fill('')
   await page.keyboard.press('Enter')
   await expect(page.getByTestId('wire-grid-mark')).toHaveText('Fila 1, Calibre: sin calibre, así que la fila queda fuera')
+  // Each cell is a tap target on a phone, so its row is 44 px tall (SPEC AC27, the owner's answer of Dec 25).
+  expect((await grid.locator('.ag-row[row-index="1"]').first().boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
 })
 
 test('a list that can\'t be read shows no rows and takes no edit until a list that can be read is pasted', async ({ page }) => {
