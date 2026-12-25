@@ -11,12 +11,14 @@ shop that builds control panels by point-to-point wiring or as a harness on a fo
 
 ## Try it online
 
-The public demo will be at https://panel-harness-calculator.onrender.com once it is online. It will open on a sample
+The public demo is live at https://panel-harness-calculator.onrender.com. It opens on a sample
 order, a 500-wire control cabinet. The first open after a quiet spell takes about a minute while the free host wakes
 up. Each browser sees only its own runs, kept only until the free host, whose disk is wiped, sleeps, restarts or
 redeploys, and the demo keeps up to your last 50 runs. On screen, the demo's line reads
 "Public demo: nothing is kept. Run and export as many times as you like.";
 a short second line under it adds that what you type goes to the demo's server and other visitors don't see it.
+
+![The "This week" screen of the public demo, with its sample order](docs/screenshots/demo-this-week-en.png)
 
 ## What you get
 
@@ -246,7 +248,7 @@ que arma tableros de control con cableado punto a punto o con un arnés en formb
 
 ### Pruébela en línea
 
-La demostración pública estará en https://panel-harness-calculator.onrender.com cuando esté en línea. Abrirá con un
+La demostración pública está en línea en https://panel-harness-calculator.onrender.com. Abre con un
 pedido de muestra, un gabinete de control de 500 cables. La primera vez que se abre tras un rato sin uso tarda cerca de
 un minuto, mientras despierta el servidor gratuito. Cada navegador ve solo sus propias corridas, que se guardan solo
 hasta que el servidor gratuito, cuyo disco se borra, se duerma, se reinicie o se vuelva a desplegar, y la demostración
@@ -257,6 +259,8 @@ resultado guarda sus primeras 200 advertencias de filas y cuenta las demás, y l
 exportaciones PDF/XLSX a la vez. En pantalla, la línea de la demostración dice «Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.»; una
 segunda línea corta, bajo ella, añade que lo que escriba se envía al servidor de la demostración y que otros
 visitantes no lo ven.
+
+![La pantalla "Esta semana" de la demostración pública, con su orden de muestra](docs/screenshots/demo-this-week-es.png)
 
 ### Lo que ofrece
 
