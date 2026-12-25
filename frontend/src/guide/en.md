@@ -65,7 +65,7 @@ Under the list come **Name of this run**, **Panel or product** and **Description
 
 ## Naming the run
 
-**Name of this run** (blank reads "Untitled run", up to 200 characters) names the result in **Saved results**. **Panel or product** (its grey hint reads "What the numbers are for") and **Description**, one short line each (up to 120 and 240 characters), say what the numbers are for: the answer and every report name them, or say the run names none; they take no default and never change a number.
+**Name of this run** (blank reads "Untitled run", up to 200 characters) names the result in **Saved results**. **Panel or product** (its grey hint reads "What the numbers are for") and **Description**, one short line each (up to 120 and 240 characters), say what the numbers are for: the answer and every report name them, or say the run names none; they take no default and never change a number. The sample fills in its own three; pasting, typing or choosing a wire list of your own blanks the ones still holding the sample's words, and keeps the ones you typed.
 
 ## The wire list
 

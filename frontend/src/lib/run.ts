@@ -73,8 +73,13 @@ const sampleWords = {
  * its name would say it is. Words the person typed stay, and so does every other field.
  */
 export function dropSampleWords(f: RunFields): RunFields {
-  const own = (key: keyof typeof sampleWords) => (sampleWords[key].includes(f[key]) ? '' : f[key])
-  return { ...f, name: own('name'), product: own('product'), description: own('description') }
+  const keys = (['name', 'product', 'description'] as const).filter(key => sampleWords[key].includes(f[key]))
+  if (!keys.length)
+    return f
+  const out = { ...f }
+  for (const key of keys)
+    out[key] = ''
+  return out
 }
 
 const num = (text: string) => (text.trim() ? numberOf(text) : null)

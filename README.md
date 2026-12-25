@@ -260,7 +260,7 @@ exportaciones PDF/XLSX a la vez. En pantalla, la línea de la demostración dice
 segunda línea corta, bajo ella, añade que lo que escriba se envía al servidor de la demostración y que otros
 visitantes no lo ven.
 
-![La pantalla "Esta semana" de la demostración pública, con su orden de muestra](docs/screenshots/demo-this-week-es.png)
+![La pantalla "Esta semana" de la demostración pública, con su pedido de muestra](docs/screenshots/demo-this-week-es.png)
 
 ### Lo que ofrece
 
