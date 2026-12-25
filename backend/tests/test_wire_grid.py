@@ -160,7 +160,8 @@ def test_the_grid_reads_an_xlsx_file_as_the_run_does():
     book.save(buf)
     with xlsx_table(buf.getvalue()) as sheet:
         read = table_of(sheet)
-    assert read["rows"][0][8] == "2.0"  # a number cell as Python writes it, as the run's raw cell holds it
+    # The workbook's number as Python writes it (the workbook keeps 2.0 as 2), as the run's raw cell holds it.
+    assert read["rows"][0][8] == "2"
     assert fields(parse_text(joined(read))) == fields(parse_xlsx(buf.getvalue()))
 
 
