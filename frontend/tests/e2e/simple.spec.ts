@@ -102,8 +102,9 @@ test('a person\'s own wire list starts empty and asks for the list; the sample c
   const s = screen(page)
   await expect(s.getByTestId('answer-value')).toBeVisible()
   await s.getByTestId('simple-start-own').click()
-  await expect(s.getByTestId('simple-wire-list')).toHaveValue('')
-  await expect(s.getByTestId('simple-wire-list')).toBeFocused()
+  await expect(s.getByTestId('simple-wire-list')).toHaveAttribute('data-rows', '0')
+  // The focus goes to the grid's first cell, as it went to the text box the grid replaced.
+  await expect(s.getByTestId('simple-wire-list').locator('[role="gridcell"]:focus')).toHaveCount(1)
   await expect(s.getByTestId('answer-empty')).toHaveText('Paste a wire list to see the units a week')
   await expect(s.getByTestId('sample-note')).toHaveText('The system is configurable to be adapted to your custom requirements and shop conditions.')
   await s.getByTestId('simple-sample-back').click()
@@ -157,9 +158,17 @@ async function overflowing(page: Page) {
   return page.evaluate(() => {
     const width = document.documentElement.clientWidth
     const over = document.documentElement.scrollWidth - width
+    // A table inside its own scroll box scrolls in that box, by design (the wire-list grid); the page itself does not.
+    const inScrollBox = (el: Element) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (['auto', 'scroll'].includes(getComputedStyle(p).overflowX))
+          return true
+      }
+      return false
+    }
     const wide = [...document.querySelectorAll('body *')]
       // The toast list waits off the screen's edge until a toast shows; it never widens the page.
-      .filter(el => !el.closest('[data-sonner-toaster]') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5)
+      .filter(el => !el.closest('[data-sonner-toaster]') && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().right > width + 0.5 && !inScrollBox(el))
       .map(el => `${el.tagName.toLowerCase()}.${String((el as HTMLElement).className).slice(0, 40)}[${el.textContent?.trim().slice(0, 20)}]`)
     return { over, wide }
   })

@@ -3,6 +3,7 @@
 // is kept for this browser tab only and sent as a Bearer header.
 
 import { i18n, language } from '@/i18n'
+import type { WireTableAnswer } from '@/lib/wiregrid'
 import { areaName } from '@/lib/names'
 
 export type Role = 'Reader' | 'Creator' | 'PowerUser' | 'Admin'
@@ -356,6 +357,9 @@ export const api = {
   // The live answer while the person types: worked out, never saved.
   preview: (inputs: RunInputs, lang: Lang, units: Units) =>
     call<SavedView>('POST', `/api/preview?${query({ lang, units })}`, inputs),
+  // The wire list as the grid shows it: every row's cells, read as a run reads them, and the cells to check.
+  wireList: (list: { format: 'text' | 'xlsx', content: string }) =>
+    call<WireTableAnswer>('POST', '/api/wire-list', { format: list.format, content: list.content }),
   run: (inputs: RunInputs, lang: Lang, units: Units) =>
     call<SavedView>('POST', `/api/runs?${query({ lang, units })}`, inputs),
   results: () => call<SavedSummary[]>('GET', '/api/results'),

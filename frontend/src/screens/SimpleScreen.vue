@@ -9,6 +9,7 @@ import AnswerCard from '@/components/calc/AnswerCard.vue'
 import FormulaLine from '@/components/calc/FormulaLine.vue'
 import MathStep from '@/components/calc/MathStep.vue'
 import SampleNote from '@/components/calc/SampleNote.vue'
+import WireGrid from '@/components/harness/WireGrid.vue'
 import { api, ApiError, readAsBase64 } from '@/api'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
@@ -53,7 +54,18 @@ function edited() {
 }
 function startOwn() {
   order.value = blankOrder(lengthUnit(units.value))
-  nextTick(() => document.getElementById('simple-list')?.focus())
+  nextTick(() => grid.value?.focus())
+}
+// The grid sends the list it now holds as text (a cell changed, a block pasted, a whole list pasted), as the planner's
+// does: a file chosen before gives way to it.
+const grid = ref<InstanceType<typeof WireGrid> | null>(null)
+const gridList = computed(() => (order.value.file
+  ? { format: order.value.file.format, content: order.value.file.content }
+  : order.value.pasted ? { format: 'text' as const, content: order.value.pasted } : null))
+function gridEdited(text: string) {
+  order.value.file = null
+  order.value.pasted = text
+  edited()
 }
 function sampleBack() {
   order.value = sampleOrder(sampleList)
@@ -260,22 +272,19 @@ function openPlanner() {
       <div v-else class="grid">
         <section class="panel" aria-labelledby="simple-ask" data-testid="simple-inputs">
           <div class="block">
-            <p class="step"><span class="n" aria-hidden="true">1</span><label for="simple-list">{{ t('simple.listHead') }}</label></p>
+            <p class="step"><span class="n" aria-hidden="true">1</span><span id="simple-list-label">{{ t('simple.listHead') }}</span></p>
             <p id="simple-list-help" class="help">{{ t('simple.listHelp') }}</p>
             <p v-if="order.file" class="filel" data-testid="simple-file-chosen">
               <IconFileUpload class="ic" aria-hidden="true" />{{ t('run.fileChosen', { name: order.file.name }) }}
               <button type="button" class="obtn" @click="dropFile">{{ t('run.clearFile') }}</button>
             </p>
-            <textarea
-              v-else
-              id="simple-list"
-              v-model="order.pasted"
-              rows="5"
-              class="list"
-              spellcheck="false"
-              aria-describedby="simple-list-help"
+            <WireGrid
+              ref="grid"
+              :list="gridList"
+              labelled-by="simple-list-label"
+              described-by="simple-list-help"
               data-testid="simple-wire-list"
-              @input="edited"
+              @edit="gridEdited"
             />
             <div class="listbar">
               <label class="obtn file">
@@ -410,12 +419,11 @@ function openPlanner() {
 .step label { cursor: pointer; }
 .step .n { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--secondary); border: 1px solid var(--border-strong); font: 700 14px/1 var(--font-sans); }
 .help { margin: 0 0 10px; font-size: 15px; color: var(--subtle-foreground); }
-.t, .list, select { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--card); color: var(--foreground); }
+.t, select { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius-md); background: var(--card); color: var(--foreground); }
 .t { min-height: 46px; padding: 0 12px; font-size: 17px; }
 .t.num { text-align: right; }
-.list { padding: 8px 10px; font: 14px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
-.t::placeholder, .list::placeholder { color: var(--subtle-foreground); }
-.t:focus, .list:focus, select:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
+.t::placeholder { color: var(--subtle-foreground); }
+.t:focus, select:focus { outline: 2px solid var(--ring); outline-offset: 2px; border-color: var(--ring); }
 .listbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 8px; }
 .file { position: relative; }
 .inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted-foreground); }

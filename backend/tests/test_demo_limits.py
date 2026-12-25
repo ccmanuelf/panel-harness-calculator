@@ -318,3 +318,20 @@ def test_a_request_waiting_for_a_heavy_job_holds_no_pooled_connection(site: Path
         for job in jobs:
             job.join()
     assert sorted(statuses) == [200] * 5 + [201] * 2
+
+
+def test_the_wire_list_grids_reading_shares_the_previews_budget(site: Path, tmp_path: Path):
+    """The grid reads the list as the person types, as the live preview works it out: both count against the
+    preview's budget, and past it either one waits with the same message."""
+    url = f"sqlite:///{tmp_path / 'grid.db'}"
+    with serving(create_app(site, url, demo=True, allowed_hosts=[DEMO_HOST],
+                            demo_limits=DemoLimits(previews_per_minute=3))) as address:
+        a = Browser(address)
+        small = run_body(wire_list={"format": "text", "content": "From device,To device,Gauge,Qty,Route inside\n"
+                                                                 "A,B,14,1,2\n", "filename": ""})
+        assert a.call("POST", "/api/preview", small)[0] == 200
+        assert a.call("POST", "/api/wire-list", small["wire_list"])[0] == 200
+        assert a.call("POST", "/api/preview", small)[0] == 200
+        status, body = a.call("POST", "/api/wire-list", small["wire_list"])
+        assert (status, body["detail"]) == (429, "Too many requests from your address in one minute. Wait a minute "
+                                                 "and try again.")

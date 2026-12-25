@@ -145,6 +145,9 @@ device, To point, To terminal type, Gauge (required), Color, Qty (default 1), Ro
 meters with the run's length switch), Group, Sub-bundle, Level. To device `JUMPER` marks a jumper, `GND` a ground;
 terminal type `BARE` draws no terminal. In corrected mode, blank rows and rows with no gauge, no devices or a Qty of 0
 are listed as ignored, not counted; a blank Qty counts as 1. The legacy switch counts them as the old workbooks did.
+On both screens the list shows as an editable grid: paste a whole list or a block of cells copied from a spreadsheet,
+type in any cell, add or remove rows. A cell the run can't read, or that leaves its row out, shows red and is named
+under the grid; a changed list goes to the run as the grid's text, the same rows with the changed cells changed.
 
 ### Exports and the JSON hand-off file
 

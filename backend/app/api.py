@@ -21,7 +21,7 @@ from .access import (DUMMY_HASH, ROLES, SignInGuard, Who, hash_password, new_sig
                      settings_for, strip_costs, token_hash, users, who_is_asking)
 from .demo import DemoLimits, HeavyJobs
 from .engine.calc import MissingSetting, calculate, first_row_warnings
-from .engine.wirelist import WireListError, parse_text, parse_xlsx
+from .engine.wirelist import WireListError, parse_text, parse_xlsx, table_of, text_table, xlsx_table
 from .exports import EXPORTS, export
 from .sample import apply_sample
 from .settings_store import bounds, seed_settings
@@ -619,6 +619,29 @@ def build_router(store: Store, limits: DemoLimits | None = None) -> APIRouter:
                 "inputs": out["inputs"], "one_run_changes": body.overrides,
                 "differs_from_default": differs_from_default(settings, body.overrides), "result": out["result"],
                 "app_version": APP_VERSION})
+
+    @api.post("/wire-list")
+    def wire_list(body: WireListIn, request: Request) -> dict:
+        """The wire list as the page's grid shows it (wirelist.table_of): every row's cells as text, read exactly as a
+        run reads them, and the cells to mark. It calculates nothing and saves nothing. On the public demo it shares
+        the live preview's budget and takes a heavy-job slot, once the session that checks the role is closed."""
+        s, who = asking(request)
+        with s:
+            require(who, run=True)
+        with heavy.one():
+            try:
+                if body.format == "xlsx":
+                    data = base64.b64decode(body.content, validate=True)
+                    if len(data) > MAX_UPLOAD_BYTES:
+                        raise HTTPException(413, "The file is over 5 MB.")
+                    with xlsx_table(data) as table:
+                        return table_of(table)
+                return table_of(text_table(body.content))
+            except WireListError as exc:
+                raise HTTPException(422, str(exc)) from None
+            except (binascii.Error, KeyError, IndexError, TypeError, ValueError):
+                # A workbook that opens but whose cells can't be read answers as a run's reading of it does: a 422.
+                raise HTTPException(422, "The uploaded file could not be read.") from None
 
     @api.post("/runs", status_code=201)
     def run(body: RunIn, request: Request, lang: LANGS = "en", units: UNITS = "us") -> dict:

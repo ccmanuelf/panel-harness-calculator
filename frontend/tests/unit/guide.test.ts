@@ -55,6 +55,8 @@ const SHOWN = [
   'calc.guide.off', 'run.title', 'run.wireList', 'run.name', 'run.what', 'run.description', 'run.productType',
   'run.demand', 'run.planYear', 'run.elevations', 'run.jumpers', 'run.labeling', 'run.cutting', 'run.crew',
   'run.jobUnits', 'run.save', 'run.savedButton',
+  // the wire-list grid
+  'wireGrid.more', 'wireGrid.fewer', 'wireGrid.add', 'wireGrid.removeNone',
   // the answer, the Areas panel and the detail under it
   'answer.label', 'calc.seeTheMath', 'side.title', 'side.limit', 'side.perUnit', 'calc.fold.showMath', 'calc.fold.show',
   'calc.fold.hide', 'defaults.title', 'result.warnings', 'result.capacity', 'result.ramp', 'result.material',

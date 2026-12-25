@@ -47,9 +47,7 @@
     "title": "The panel",
     "legend": "Only the wire list is needed (marked *). A blank field takes the default shown in grey, and the result lists it.",
     "wireList": "Wire list",
-    "wireListHint": "Paste rows from a spreadsheet or CSV text with a header row, or choose a CSV or XLSX file. Columns: from device, point and terminal; to device, point and terminal; gauge, color, quantity, route inside and outside, group, sub-bundle, level.",
-    "listExampleFt": "From device,From point,From terminal type,To device,To point,To terminal type,Gauge,Color,Qty,Route inside,Route outside,Group,Sub-bundle,Level\nTB1,1,FERR-18,K1,A2,FERR-18,18,BLU,1,5,1,G1,,",
-    "listExampleM": "From device,From point,From terminal type,To device,To point,To terminal type,Gauge,Color,Qty,Route inside,Route outside,Group,Sub-bundle,Level\nTB1,1,FERR-18,K1,A2,FERR-18,18,BLU,1,1.5,0.3,G1,,",
+    "wireListHint": "Paste a whole list with its header row, or a block of cells copied from a spreadsheet, into the grid; type in any cell; or choose a CSV or XLSX file. A cell to check shows red, with its reason under the grid.",
     "file": "Choose a file",
     "fileChosen": "File: {name}",
     "clearFile": "Use pasted text",
@@ -120,7 +118,7 @@
     "ask": "Can my crew build {n} unit this week? | Can my crew build {n} units this week?",
     "askBlank": "Can my crew build this week's units?",
     "listHead": "The job's wire list",
-    "listHelp": "Paste it, or choose a CSV or XLSX file.",
+    "listHelp": "Paste it into the grid, type it in, or choose a CSV or XLSX file.",
     "demandHead": "Units this week",
     "demandHelp": "How many units the week asks for.",
     "peopleHead": "People in each shop area",
@@ -587,5 +585,42 @@
   },
   "errors": {
     "requestFailed": "The request failed ({status})"
+  },
+  "wireGrid": {
+    "row": "Row",
+    "rows": "{n} row with data | {n} rows with data",
+    "reading": "Reading the wire list…",
+    "more": "More columns",
+    "fewer": "Fewer columns",
+    "add": "Add a row",
+    "remove": "Remove row {n}",
+    "removeNone": "Remove a row",
+    "failed": "The rows can't be shown until the list can be read; the answer names why.",
+    "notNow": "The grid could not read the list just now, so it shows the rows it had. A change in a cell tries again.",
+    "marks": "{n} cell to check: | {n} cells to check:",
+    "markLine": "Row {row}, {column}: {reason}",
+    "moreMarks": "And {n} more, marked red in the grid.",
+    "problem": {
+      "not_a_number": "not a number, so the list can't be read until it is fixed",
+      "no_gauge": "no gauge, so the row is left out",
+      "no_devices": "no device at either end, so the row is left out",
+      "qty_zero": "a quantity of 0 or less, so the row is left out"
+    },
+    "columns": {
+      "from_device": "From device",
+      "from_point": "From point",
+      "from_terminal": "From terminal type",
+      "to_device": "To device",
+      "to_point": "To point",
+      "to_terminal": "To terminal type",
+      "gauge": "Gauge",
+      "color": "Color",
+      "qty": "Qty",
+      "route_inside": "Route inside",
+      "route_outside": "Route outside",
+      "group": "Group",
+      "sub_bundle": "Sub-bundle",
+      "level": "Level"
+    }
   }
 }

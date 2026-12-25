@@ -2,6 +2,21 @@
 
 What reviews changed, newest first. The rules for this file are in `CLAUDE.md` › *Judgment log*.
 
+- **2026-12-25 — The wire-list grid's review findings, fixed once** (pull request `claude/wire-list-grid`)
+  - Produced: a pull request body that said the page reads a paste "only" to tell a list from a block; a column typed
+    where the list had none placed over a row's cells under a blank header; a failed reading that emptied the grid
+    for any cause and then let a typed cell replace the pasted list; a guide line that said **Use pasted text** goes
+    back to an empty grid; 32 px rows, each a tap target, on a 360 px phone; an XLSX that opens but can't be read
+    answering 500 on the grid's route; a quoted CSV header taken for a block of cells; a docstring and dead styles.
+  - Wrong: a row's own cell could change meaning; a busy demo or a lost connection read as a list that can't be read,
+    and the person's list could be lost; the guide and the body said what the code does not do; a phone's cells were
+    smaller than the 44 px AC24 holds tap targets to.
+  - Caught by: the separate review of the pull request.
+  - Decision: settled by the agent: each fixed once, behaviour fixes with a test pushed first; a new column goes past
+    the widest row; a list that can't be read shows no rows and takes no edit until a new list, file or Start my own;
+    a reading that does not come back keeps the rows and says so in the page's words, not the server's. Row height
+    on phones was the owner's call, since only the approved grid theme sets it (design system rule 4): "Yes, 44 px"
+    (2026-12-25), so the theme gives every grid 44 px rows under 600 px wide and 32 px elsewhere. No figure changes.
 - **2026-12-25 — The demo hardening's review findings, fixed once** (pull request `claude/demo-hardening`)
   - Produced: a preview that shared the 60-a-minute budget with save and export; a line cap that refused an XLSX list
     with formatted empty rows far below it, which `main` read; a 200-warning cap and Ramp weeks bounds that applied

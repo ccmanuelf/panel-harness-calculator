@@ -6,7 +6,7 @@ import math
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from .wirelist import Row
+from .wirelist import Row, left_out
 
 
 class MissingSetting(ValueError):
@@ -65,18 +65,15 @@ def count(rows: list[Row], *, method: str, product_type: str, tie_spacing_in: di
             # The sheets counted every row inside the list range, blank template rows included.
             data.append((row, row.qty or 0.0))
             continue
-        if row.is_empty():
+        reason = left_out(row)
+        if reason == "blank row":
             last = ignored[-1] if ignored else None
             if last and last["reason"] == "blank row" and last.get("to_row", last["row"]) == row.number - 1:
                 last["to_row"] = row.number  # a run of blank rows is listed once
             else:
                 ignored.append({"row": row.number, "reason": "blank row"})
-        elif not row.gauge:
-            ignored.append({"row": row.number, "reason": "no gauge"})
-        elif not row.from_device and not row.to_device:
-            ignored.append({"row": row.number, "reason": "no devices"})
-        elif row.qty is not None and row.qty <= 0:
-            ignored.append({"row": row.number, "reason": "Qty is 0"})
+        elif reason:
+            ignored.append({"row": row.number, "reason": reason})
         else:
             data.append((row, 1.0 if row.qty is None else row.qty))
     if not legacy:

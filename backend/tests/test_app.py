@@ -56,7 +56,8 @@ def test_the_app_has_exactly_these_routes(site: Path, tmp_path: Path) -> None:
     routes = sorted((route.path, sorted(route.methods)) for route in found)
     assert routes == sorted([
         ("/api/health", ["GET"]), ("/api/me", ["GET"]), ("/api/sign-in", ["POST"]), ("/api/sign-out", ["POST"]),
-        ("/api/mode", ["POST"]), ("/api/preview", ["POST"]), ("/api/users", ["GET"]), ("/api/users", ["POST"]),
+        ("/api/mode", ["POST"]), ("/api/preview", ["POST"]), ("/api/wire-list", ["POST"]), ("/api/users", ["GET"]),
+        ("/api/users", ["POST"]),
         ("/api/users/{user_id}", ["PATCH"]), ("/api/settings", ["GET"]), ("/api/settings", ["PUT"]),
         ("/api/settings/versions", ["GET"]), ("/api/last-inputs", ["GET"]), ("/api/runs", ["POST"]),
         ("/api/results", ["GET"]), ("/api/results/{result_id}", ["GET"]),

@@ -59,7 +59,7 @@ El interruptor **Guía paso a paso**, que en una pantalla angosta dice **Guía**
 
 ## Los campos de Calcular
 
-En **El tablero**, solo se necesita la **Lista de cables**, marcada con una estrella; vacía, muestra en gris una fila de ejemplo, en la unidad de la lista. El tipo de producto, la demanda, el año del plan, las personas, los métodos de etiquetado y de corte, la cuadrilla y las unidades del trabajo muestran su valor por defecto en gris (una lista lo muestra como su primera opción, "Por defecto (…)"), y uno en blanco lo toma; el resultado los lista en **Con valores por defecto**. Las elevaciones y los puentes estimados dicen "De la lista de cables" y no toman valor por defecto: en blanco, salen de la lista, como se explica abajo.
+En **El tablero**, solo se necesita la **Lista de cables**, marcada con una estrella; es una tabla de celdas (abajo). El tipo de producto, la demanda, el año del plan, las personas, los métodos de etiquetado y de corte, la cuadrilla y las unidades del trabajo muestran su valor por defecto en gris (una lista lo muestra como su primera opción, "Por defecto (…)"), y uno en blanco lo toma; el resultado los lista en **Con valores por defecto**. Las elevaciones y los puentes estimados dicen "De la lista de cables" y no toman valor por defecto: en blanco, salen de la lista, como se explica abajo.
 
 Bajo la lista van **Nombre de esta corrida**, **Tablero o producto** y **Descripción** (siguiente sección), luego **Tipo de producto**, **Demanda, unidades por semana**, **Año del plan** (en blanco toma el año en curso), un campo **Personas** por cada área del método del tipo de producto, **Elevaciones estimadas**, **Puentes estimados**, **Método de etiquetado**, **Método de corte**, **Cuadrilla** y **Unidades en este trabajo**.
 
@@ -75,9 +75,13 @@ Las elevaciones salen de la columna Level de la lista, una por cada nivel distin
 
 ## Pegar o elegir la lista
 
-La primera línea lleva los encabezados, en cualquier orden y con mayúsculas o minúsculas. Necesita al menos From device, To device, Gauge, Qty y Route inside; la aplicación nombra los que falten. También se leen encabezados más cortos: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, y Sub bundle o Subbundle. Pegue filas de una hoja de cálculo (separadas por tabuladores, leídas así cuando la primera línea tiene un tabulador) o texto CSV, o pulse **Elegir un archivo**: CSV, TXT o TSV, o XLSX, del que se lee la primera hoja. **Archivo: nombre** muestra el archivo en uso; **Usar texto pegado** regresa al cuadro.
+La primera línea lleva los encabezados, en cualquier orden y con mayúsculas o minúsculas. Necesita al menos From device, To device, Gauge, Qty y Route inside; la aplicación nombra los que falten. También se leen encabezados más cortos: From, To, From terminal, To terminal, AWG, Quantity, Inside, Outside, y Sub bundle o Subbundle. Pegue una lista completa, con los encabezados en su primera línea, desde una hoja de cálculo (separada por tabuladores, leída así cuando la primera línea tiene un tabulador) o como texto CSV; va a la corrida tal como se pegó. O pulse **Elegir un archivo**: CSV, TXT o TSV, o XLSX, del que se lee la primera hoja. **Archivo: nombre** muestra el archivo en uso; **Usar texto pegado** regresa a la lista que tenía la tabla antes del archivo.
 
 **Longitudes de ruta en** fija la unidad de la lista, pies o metros. Una lista nueva sigue el interruptor **ft / m** de arriba; una lista ya escrita conserva su unidad. El cálculo corre en pies, porque los estándares de tiempo son por pie.
+
+## Trabajar en la tabla
+
+La tabla muestra cada fila de la lista como la lee la corrida: Dispositivo de origen, Dispositivo de destino, Calibre, Cantidad y Ruta dentro, y las otras nueve en **Más columnas** (**Menos columnas** las oculta). El número de fila y el Dispositivo de origen se quedan a la izquierda cuando la tabla se desplaza de lado, también en un teléfono. Escriba en cualquier celda, o pegue en la celda con el foco un bloque de celdas copiado sin encabezados; se agregan las filas que hagan falta. **Agregar una fila** agrega una; seleccione una fila por su número y **Quitar una fila** la quita. Una celda cambiada hace suya la lista: la corrida lee la tabla como texto, las mismas filas con esa sola celda cambiada. Una celda por revisar se ve en rojo, y la lista bajo la tabla nombra su fila, su columna y el motivo: un número que no se puede leer, que detiene la respuesta, o sin calibre, sin dispositivo en ningún extremo o una cantidad de 0 o menos, que dejan la fila fuera.
 
 ## Lo que la lista rechaza o ignora
 

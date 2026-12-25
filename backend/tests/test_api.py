@@ -359,6 +359,10 @@ def test_everyday_users_change_only_the_run_choices(server):
     assert status == 201 and view["created_by"] == "creator1"
     status, _ = call(server, "POST", "/api/runs", run_body(), reader)
     assert status == 403
+    # The wire-list grid reads a list for those who run one: a Creator, not a Reader.
+    grid_list = {"format": "text", "content": EXAMPLE.read_text()}
+    assert call(server, "POST", "/api/wire-list", grid_list, creator)[0] == 200
+    assert call(server, "POST", "/api/wire-list", grid_list, reader)[0] == 403
     status, _ = call(server, "POST", "/api/users", {"username": "x", "password": "example-pass-1",
                                                     "role": "Admin"}, TOKENS["PowerUser"])
     assert status == 403

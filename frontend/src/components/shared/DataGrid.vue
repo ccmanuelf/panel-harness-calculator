@@ -2,9 +2,9 @@
 import type { AutoSizeStrategy, CellValueChangedEvent, ColDef, GridApi, GridOptions, GridReadyEvent, SelectionChangedEvent } from 'ag-grid-community'
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community'
 import { AgGridVue } from 'ag-grid-vue3'
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { autoSizeFor, gridDefaults } from '@/design-system/grid-theme.js'
+import { autoSizeFor, gridOptionsNow } from '@/design-system/grid-theme.js'
 
 ModuleRegistry.registerModules([AllCommunityModule])
 
@@ -43,7 +43,7 @@ function syncSelection() {
 
 // grid-theme.js is plain JavaScript, so TypeScript reads its fixed strings (the row selection mode, the sizing
 // strategy) as any string. These two lines give its values AG Grid's types; the approved file stays as it is.
-const defaults = gridDefaults as GridOptions<Row>
+const defaults = computed(() => gridOptionsNow.value as GridOptions<Row>)
 const autoSizeStrategy = (columns: ColDef[]) => autoSizeFor(columns) as AutoSizeStrategy<Row>
 
 // Rule 5: columns fit their content. The font loads after the first paint, so measure again once it has.
