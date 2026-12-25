@@ -65,10 +65,11 @@ describe('the public demo on the page', () => {
     me.value = null
   })
 
-  it.each([['en', enWords], ['es', esWords]] as const)('shows the demo line in %s, hides Accounts and keeps settings to one run', async (lang, words) => {
+  it.each([['en', enWords], ['es', esWords]] as const)('shows the demo line and its second line in %s, hides Accounts and keeps settings to one run', async (lang, words) => {
     stubBackend(true, 'PowerUser')
     const host = await mountApp(lang)
     expect(host.querySelector('[data-testid=demo-line]')?.textContent?.trim()).toBe(words.app.demo)
+    expect(host.querySelector('[data-testid=demo-line-2]')?.textContent?.trim()).toBe(words.app.demoServer)
     const tabs = [...host.querySelectorAll('[role=tab]')].map(t => t.textContent?.trim())
     expect(tabs).not.toContain(words.tabs.accounts)
     expect(tabs).toContain(words.tabs.settings)
@@ -77,10 +78,11 @@ describe('the public demo on the page', () => {
     await vi.waitFor(() => expect(host.querySelector('[data-testid=settings-editable]')?.textContent).toBe(words.settings.demo))
   })
 
-  it('shows no demo line with the flag off, and Accounts for the solo Admin as before', async () => {
+  it('shows no demo lines with the flag off, and Accounts for the solo Admin as before', async () => {
     stubBackend(false, 'Admin')
     const host = await mountApp('en')
     expect(host.querySelector('[data-testid=demo-line]')).toBeNull()
+    expect(host.querySelector('[data-testid=demo-line-2]')).toBeNull()
     const tabs = [...host.querySelectorAll('[role=tab]')].map(t => t.textContent?.trim())
     expect(tabs).toContain(enWords.tabs.accounts)
     expect(host.querySelector('[data-testid=who]')?.textContent).toBe(enWords.app.solo)

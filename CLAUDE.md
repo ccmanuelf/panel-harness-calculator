@@ -7,8 +7,9 @@ This repository is public. Everything committed here is published.
 Turns a control panel's wire list into work minutes, capacity per area (units per week and per hour, the limiting
 area, headcount needed through the ramp-up) and material per panel (wire per gauge, terminals, tie wraps,
 consumables), in two tiers (Creator and Reader never see a rate or cost; PowerUser and Admin set everything) and two
-modes (solo, team). Results are saved add-only and export as CSV, XLSX, PDF and a JSON hand-off file with no rate or
-cost. `SPEC.md` holds the rules and acceptance criteria and names the conventions note it follows (v1.1, the rules
+modes (solo, team); a third way, the public demo, is off by default (the demo switch, README › *Public demo*). Results
+are saved add-only and export as CSV, XLSX, PDF and a JSON hand-off file with no rate or cost. `SPEC.md` holds
+the rules and acceptance criteria and names the conventions note it follows (v1.1, the rules
 shared with three sibling calculators). Real rates, the owner's workbooks and his known-answer figures never enter this repository: the private
 check and the pre-push scan read them by path from a folder outside it (README › *The private check*).
 
@@ -412,7 +413,9 @@ PRIVATE_CHECK_DIR=<folder> backend/.venv/bin/python backend/scripts/private_chec
 PRIVATE_CHECK_DIR=<folder> backend/.venv/bin/python backend/scripts/prepush_scan.py --commits origin/main..HEAD --text <pr text>
 ```
 
-Nothing is deployed: the app runs on the user's machine.
+By default nothing is deployed: the app runs on the user's machine. A public demo build (the demo switch, README ›
+*Public demo*) runs on a hosted web service; on a host whose disk does not persist (Render's free tier), saved runs last
+only until a sleep, restart or redeploy.
 
 CI is per app: this template ships no workflow. Each app adds its own GitHub Actions workflow, which runs the check
 command and the step below, with its first push; the branch rule on `main` then requires the check that workflow

@@ -8,6 +8,7 @@
     "loadFailed": "La calculadora no pudo conectarse con su backend. Revise que esté en marcha y vuelva a cargar la página.",
     "footer": "Hecho por Manuel Campos para la industria manufacturera",
     "demo": "Demostración pública: no se guarda nada. Calcule y exporte cuantas veces quiera.",
+    "demoServer": "Lo que escriba se envía al servidor de esta demostración; otros visitantes no lo ven.",
     "visitor": "Visitante"
   },
   "shell": {

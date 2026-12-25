@@ -101,6 +101,8 @@ const who = computed(() => {
     <Tabs v-else-if="me && settings" v-model="tab" :unmount-on-hide="false">
       <!-- The public demo's line, above every screen (the owner's words, Dec 23). -->
       <p v-if="isDemo" class="shell-wrap demo" role="note" data-testid="demo-line">{{ t('app.demo') }}</p>
+      <!-- Its short second line, under it (the owner's "Add a short second line", Dec 25). -->
+      <p v-if="isDemo" class="shell-wrap demo-second" role="note" data-testid="demo-line-2">{{ t('app.demoServer') }}</p>
       <div class="shell-wrap tabbar">
         <TabsList class="max-w-full flex-wrap justify-start group-data-horizontal/tabs:h-auto">
           <TabsTrigger class="@max-[700px]:min-h-11" value="simple">{{ t('tabs.simple') }}</TabsTrigger>
@@ -156,5 +158,6 @@ const who = computed(() => {
 <style scoped>
 .tabbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 14px; }
 .demo { padding-top: 12px; font-size: 14px; font-weight: 600; }
+.demo-second { padding-top: 2px; font-size: 14px; color: var(--muted-foreground); }
 .who { margin-left: auto; font-size: 14px; color: var(--muted-foreground); }
 </style>
