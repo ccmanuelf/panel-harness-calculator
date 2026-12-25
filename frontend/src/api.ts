@@ -18,7 +18,7 @@ export interface Me {
   configurator?: boolean
   can_run?: boolean
   can_manage?: boolean
-  // The public demo (CALCULATOR_DEMO=1): nothing kept for long, no accounts, shared settings read-only.
+  // The public demo (CALCULATOR_DEMO=1): each browser its own visitor, no accounts, shared settings read-only.
   demo?: boolean
   app_version: string
 }

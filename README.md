@@ -105,9 +105,10 @@ them, copy `.env.example` to `.env` at the repository's top and edit it. A varia
 
 ## Security
 
-The server listens on 127.0.0.1 only and answers only to the names `127.0.0.1` and `localhost`, so a web page that
-points another name at your machine is refused (the public demo, below, also answers its own host names). In solo mode there is no sign-in, so run solo mode only on a machine
-you alone use. In team mode, five failed sign-ins for one username in 15 minutes make that username wait, and a
+Started as the Run section starts it, the server listens on 127.0.0.1 only and answers only to the names `127.0.0.1`
+and `localhost`, so a web page that points another name at your machine is refused. The public demo's start command
+(below) binds every address (0.0.0.0) behind the host's HTTPS proxy and also answers the demo's own host names. In solo
+mode there is no sign-in, so run solo mode only on a machine you alone use. In team mode, five failed sign-ins for one username in 15 minutes make that username wait, and a
 sign-in lasts 12 hours. Requests over 12 MB, wire lists over 20,000 lines and XLSX files that expand past 50 MB are
 refused. Change notes on settings versions are shown only to PowerUser and Admin, since a note may name a rate.
 
@@ -115,8 +116,9 @@ refused. Change notes on settings versions are shown only to PowerUser and Admin
 
 One switch puts the app online as a public demo, for example as a Render web service. It is off unless
 `CALCULATOR_DEMO=1`. On, each browser is its own anonymous visitor, a PowerUser, by a cookie; there is no sign-in, no
-team mode and no saving of settings (a value changes for that visitor's run only); what a visitor types is kept only
-until the server sleeps or restarts and is not shown to other visitors. `SPEC.md` D37 has the whole list.
+team mode and no saving of settings (a value changes for that visitor's run only); what a visitor types is not shown
+to other visitors, and on a host whose disk does not persist it is kept only until that disk is lost (Render's free
+web services lose it on sleep, restart and redeploy). `SPEC.md` D37 has the whole list.
 
 | Variable | Value |
 |---|---|

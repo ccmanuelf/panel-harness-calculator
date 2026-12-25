@@ -6,14 +6,13 @@ one-run change gives the same figures as with the demo off. With the demo off ev
 import hashlib
 import http.client
 import json
-import socket
-import threading
-import time
-from contextlib import contextmanager
+from io import BytesIO
 from pathlib import Path
 
 import pytest
-import uvicorn
+from conftest import serving
+from openpyxl import load_workbook
+from pdftext import pdf_text
 
 from app.main import create_app
 from app.store import Meta, Store
@@ -22,26 +21,6 @@ EXAMPLE = Path(__file__).resolve().parents[2] / "examples" / "example-wire-list.
 DEMO_HOST = "harness-demo.example.test"
 METHODS = {"standard": "formboard", "back": "point_to_point", "swing_door": "point_to_point",
            "side": "point_to_point", "other": None}
-
-
-@contextmanager
-def serving(app):
-    listener = socket.socket()
-    listener.bind(("127.0.0.1", 0))
-    running = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
-    thread = threading.Thread(target=running.run, kwargs={"sockets": [listener]}, daemon=True)
-    thread.start()
-    deadline = time.monotonic() + 10
-    while not running.started:
-        if not thread.is_alive() or time.monotonic() > deadline:
-            raise RuntimeError("The demo server did not start")
-        time.sleep(0.01)
-    try:
-        yield "127.0.0.1", listener.getsockname()[1]
-    finally:
-        running.should_exit = True
-        thread.join(timeout=10)
-        listener.close()
 
 
 @pytest.fixture(scope="module")
@@ -140,6 +119,24 @@ def test_each_visitor_sees_only_its_own_results_and_last_inputs(demo):
     assert b_saved["id"] not in [r["id"] for r in a.call("GET", "/api/results")[1]]
 
 
+def export_texts(browser: Browser, rid: int, lang: str) -> dict[str, str]:
+    """A saved run's four exports as the text they carry: the CSV and JSON as written, every workbook cell, and the
+    strings the PDF draws."""
+    out = {}
+    for kind in ("csv", "xlsx", "pdf", "json"):
+        status, body = browser.call("GET", f"/api/results/{rid}/export/{kind}?lang={lang}")
+        assert status == 200, (kind, lang)
+        if kind == "xlsx":
+            book = load_workbook(BytesIO(body))
+            out[kind] = "\n".join(str(c) for ws in book for row in ws.iter_rows(values_only=True) for c in row
+                                  if c is not None)
+        elif kind == "pdf":
+            out[kind] = pdf_text(body)
+        else:
+            out[kind] = body.decode("utf-8-sig") if isinstance(body, bytes) else json.dumps(body)
+    return out
+
+
 def test_the_visitor_id_shows_nowhere_and_the_reports_name_the_public_demo(demo):
     a = Browser(demo)
     a.call("GET", "/api/me")
@@ -147,16 +144,21 @@ def test_the_visitor_id_shows_nowhere_and_the_reports_name_the_public_demo(demo)
     assert status == 201
     visitor = a.cookie.split("=", 1)[1]
     hashed = hashlib.sha256(visitor.encode()).hexdigest()
-    shown = [json.dumps(saved), json.dumps(a.call("GET", "/api/results")[1]), json.dumps(a.call("GET", "/api/me")[1])]
-    for kind in ("csv", "json"):
-        body = a.call("GET", f"/api/results/{saved['id']}/export/{kind}")[1]
-        shown.append(body.decode() if isinstance(body, bytes) else json.dumps(body))
-    for text in shown:
-        assert visitor not in text and hashed not in text
-    csv_en = a.call("GET", f"/api/results/{saved['id']}/export/csv")[1].decode()
-    csv_es = a.call("GET", f"/api/results/{saved['id']}/export/csv?lang=es")[1].decode()
-    assert "Run on the public demo" in csv_en and "this computer" not in csv_en
-    assert "calculado en la demostración pública" in csv_es and "esta computadora" not in csv_es
+    shown = {"saved": json.dumps(saved), "list": json.dumps(a.call("GET", "/api/results")[1]),
+             "result": json.dumps(a.call("GET", f"/api/results/{saved['id']}")[1]),
+             "me": json.dumps(a.call("GET", "/api/me")[1])}
+    english, spanish = export_texts(a, saved["id"], "en"), export_texts(a, saved["id"], "es")
+    shown |= {f"{kind} en": text for kind, text in english.items()} | {f"{kind} es": text for kind, text in spanish.items()}
+    for where, text in shown.items():
+        assert visitor not in text and hashed not in text, where
+    # The CSV, the workbook and the PDF (its meta line too) say where the run was made, in the page's language.
+    for kind in ("csv", "xlsx", "pdf"):
+        assert "Run on the public demo" in english[kind] and "this computer" not in english[kind], kind
+        assert "calculado en la demostración pública" in spanish[kind], kind
+        assert "esta computadora" not in spanish[kind], kind
+    assert any(line.startswith(f"{saved['name']} · Run on the public demo, ") for line in english["pdf"].splitlines())
+    assert any(line.startswith(f"{saved['name']} · calculado en la demostración pública, ")
+               for line in spanish["pdf"].splitlines())
 
 
 def test_nobody_can_lock_the_demo_or_change_its_shared_settings(demo):
