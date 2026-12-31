@@ -1,4 +1,4 @@
-"""The math behind every number (visual standard rule 16; conventions note v1.3, section 8).
+"""The math behind every number (visual standard rule 16; conventions note v1.4, section 8).
 
 Every result of a run is written as a named formula whose groups are all wrapped in parentheses (the outer and the
 redundant ones too, every name and number in its own), so a reader never has to remember operator order. Each formula

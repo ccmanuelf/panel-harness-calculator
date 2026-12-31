@@ -1,4 +1,4 @@
-"""Exports of a saved result: the PDF report, the workbook, CSV and the JSON hand-off file (conventions note 1.3,
+"""Exports of a saved result: the PDF report, the workbook, CSV and the JSON hand-off file (conventions note 1.4,
 section 6).
 
 An export is a copy of a saved result, never a new calculation, already cut to what the asking role may see. Every
@@ -1592,7 +1592,8 @@ def to_xlsx(view: dict, units: str, lang: str, with_costs: bool, tz: str | None 
 
 # ----------------------------------------------------------------------------------------------- the hand-off file
 def handoff(view: dict) -> dict:
-    """The JSON hand-off file, shape set by the conventions note v1.3, section 6. Minutes and quantities only."""
+    """The JSON hand-off file, shape set by the conventions note v1.4, section 6: minutes, quantities and the run's
+    capacity answer, never a rate or a cost."""
     r = view["result"]
     work = []
     for line in r["lines"]:
@@ -1613,21 +1614,37 @@ def handoff(view: dict) -> dict:
     if r.get("crew") == "experienced":
         flags.append(f"Experienced crew: the steps with a learning cushion at {r['crew_percent']:g} % of the table "
                      "minutes.")
-    # Format version 1 has no field for these, so they ride in the flags (conventions note, section 6).
-    flags.append(f"Engineering is done once per job: {r.get('engineering_job_minutes', 0):.4f} min for the job, "
-                 f"shared by its {r.get('job_units', 1):g} unit(s).")
     if view.get("one_run_changes"):
         flags.append("One-run setting changes: " + ", ".join(sorted(view["one_run_changes"])))
     for d in r.get("defaults_used", []):
         flags.append(f"Default used: {d['key']} = {d['value']}")
     out = {
-        "format_version": 1, "conventions_version": "1.3", "calculator": "panel-harness-calculator",
+        "format_version": 2, "conventions_version": "1.4", "calculator": "panel-harness-calculator",
         "app_version": view.get("app_version", APP_VERSION), "purpose": "crp", "created_at": view["created_at"],
         "settings_version": view["settings_version"],
         "order": {"name": view["name"], "quantity": r["demand"], "unit": "panels per week"},
-        "work_lines": work, "material_lines": material, "flags": flags,
+        "work_lines": work, "material_lines": material, "capacity": _capacity(r), "flags": flags,
     }
     return strip_costs(out)
+
+
+def _capacity(r: dict) -> dict:
+    """The run's capacity answer as the result holds it and the page shows it (conventions note v1.4, section 6):
+    copied, never worked out again. A figure the run has no people for stays null."""
+    limit = next((a for a in r["areas"] if a["area"] == r["limit_area"]), None)
+    return {
+        "unit": "panels",
+        "units_per_week": limit["units_per_week"] if limit else None,
+        "limiting_area": r["limit_area"],
+        "limiting_area_people": limit["headcount"] if limit else None,
+        "limiting_area_people_needed": limit["headcount_needed"] if limit else None,
+        "target_efficiency_percent": r["ramp_settings"]["target_percent"],
+        "areas": [{"area": a["area"], "people": a["headcount"], "hours_per_person_week": a["hours_per_week"],
+                   "units_per_week": a["units_per_week"],
+                   "people_needed": a["headcount_needed"]} for a in r["areas"]],
+        "engineering_minutes_per_job": r.get("engineering_job_minutes", 0.0),
+        "units_in_job": r.get("job_units", 1),
+    }
 
 
 def export(kind: str, view: dict, units: str = "us", lang: str = "en", with_costs: bool = False,

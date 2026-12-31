@@ -398,7 +398,11 @@ test('a run is saved once, listed, opens again from Saved results and exports co
   expect(downloads.xlsx!.subarray(0, 2).toString()).toBe('PK')
   expect(downloads.csv!.toString('utf8')).toContain('Saved once')
   const handoff = JSON.parse(downloads.json!.toString('utf8'))
-  expect(handoff.conventions_version).toBe('1.3')
+  expect(handoff.conventions_version).toBe('1.4')
+  expect(handoff.format_version).toBe(2)
+  // The capacity block carries the answer the page showed: 29.81 units a week, limited by the Formboard area.
+  expect(handoff.capacity.limiting_area).toBe('Formboard area')
+  expect(handoff.capacity.units_per_week.toFixed(2)).toBe('29.81')
   // The hand-off file carries no rate or cost, whoever saved the run.
   expect(JSON.stringify(handoff)).not.toMatch(/"(?:[a-z]+_)*(?:cost|costs|price|rate|rates)(?:_[a-z]+)*":/i)
 

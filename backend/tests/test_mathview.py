@@ -1,6 +1,6 @@
 """The math behind every number: each formula, worked from its named values, lands on the figure the calculation
 produced, at full precision, so the math, the tables and the exports never differ in the last digit (visual standard
-rule 16; conventions note v1.3, section 8)."""
+rule 16; conventions note v1.4, section 8)."""
 
 import itertools
 import math

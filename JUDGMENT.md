@@ -265,3 +265,13 @@ What reviews changed, newest first. The rules for this file are in `CLAUDE.md` â
     "8,460.6". This is a guide text change, separator only: both lines now read "8,460.6", the example's parser reads
     the grouped value, and a test holds every guide number of 1,000 or more to its separator (years excepted), shown
     failing on the branch first. The math numbers test now also runs metric and without costs. No figure changes.
+
+- **2026-12-31 â€” The README says what the capacity figures mean and that a core app runs without them** (this pull request)
+  - Produced: the README's hand-off section naming ALB-SAM as the reader of the capacity block, without saying a core
+    app runs without it, and without saying the units a week are at the target efficiency after the ramp.
+  - Wrong: it narrowed the owner's Dec 31 rule to one app and left two field meanings out.
+  - Caught by: the reviewer agent.
+  - Decision: settled by the agent: both READMEs (English and Spanish) now say a core app, such as ALB-SAM, compares
+    its plan with the block, runs without it, and the calculator stays an optional add-on; `units_per_week` is at the
+    target efficiency after the ramp and people needed are rounded up to a tenth. One test now finds the engineering
+    flag by its own opening words.

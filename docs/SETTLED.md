@@ -2,8 +2,8 @@
 
 The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
 finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
-exact words. No private values live here. Follows the calculator conventions note v1.3 (docs/CONVENTIONS.md). Updated
-Dec 24, 2026.
+exact words. No private values live here. Follows the calculator conventions note v1.4 (docs/CONVENTIONS.md). Updated
+Dec 31, 2026.
 
 ## Method and values
 
@@ -195,6 +195,15 @@ His check on his own database found four gaps that a fresh database hides or the
    pick included. On a host whose disk does not persist (Render's free web services lose it on sleep, restart and
    redeploy) nothing is kept past that. The line above every screen is the owner's: "Public demo: nothing is kept. Run
    and export as many times as you like." No figure changes (`SPEC.md` D37).
+
+## Settled Dec 31 (the capacity answer in the hand-off file)
+
+1. The hand-off file sends the calculator's capacity answer in an optional `capacity` block, copied from the saved
+   result, never worked out again, with no rate or cost; a file with it is format version 2, under the conventions
+   note v1.4. The owner's "Yes, that is fine." (Dec 31). The page and the reports are unchanged (`SPEC.md` D40).
+2. Once a core app has taken in a calculator's data, the core app's answer takes precedence, and it may differ from
+   the calculator's with variables or cases the calculator does not have; that does not make the calculator wrong
+   (the owner, Dec 31). The core apps run without the calculators, which stay optional add-ons.
 
 ## Open, not faults yet
 
