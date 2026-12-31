@@ -376,10 +376,24 @@ def test_configurators_see_costs_but_the_hand_off_file_never_does(server):
         assert "Rate per hour" in body.decode() and "Price per unit" in body.decode()
         status, handoff = call(server, "GET", "/api/results/1/export/json", token=TOKENS[role])
         assert not {k for k in keys(handoff) if any(w in k for w in COST_WORDS)}
-        assert handoff["conventions_version"] == "1.3" and handoff["calculator"] == "panel-harness-calculator"
+        assert (handoff["format_version"], handoff["conventions_version"]) == (2, "1.4")
+        assert handoff["calculator"] == "panel-harness-calculator"
         assert sum(x["minutes"] for x in handoff["work_lines"]) == pytest.approx(224.994441)
         assert {"area", "step", "resource", "driver", "count", "minutes_per_unit", "minutes", "source"} == set(
             handoff["work_lines"][0])
+        # The capacity block is the saved result's own answer, figure for figure, and the answer card's 29.81.
+        r, cap = view["result"], handoff["capacity"]
+        limit = next(a for a in r["areas"] if a["area"] == r["limit_area"])
+        assert cap["limiting_area"] == r["limit_area"] == "Formboard area"
+        assert cap["units_per_week"] == limit["units_per_week"] == pytest.approx(29.80756586, abs=1e-8)
+        assert (cap["limiting_area_people"], cap["limiting_area_people_needed"]) == (limit["headcount"],
+                                                                                     limit["headcount_needed"])
+        assert cap["target_efficiency_percent"] == r["ramp_settings"]["target_percent"] == 85
+        assert cap["areas"] == [{"area": a["area"], "people": a["headcount"], "hours_per_person_week":
+                                 a["hours_per_week"], "units_per_week": a["units_per_week"],
+                                 "people_needed": a["headcount_needed"]} for a in r["areas"]]
+        assert (cap["engineering_minutes_per_job"], cap["units_in_job"]) == (r["engineering_job_minutes"], 1)
+        assert not [f for f in handoff["flags"] if f.startswith("Engineering is done once per job")]
 
 
 def test_metric_switch_shows_wire_in_meters(server):

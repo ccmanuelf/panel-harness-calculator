@@ -53,7 +53,7 @@ for a run are the labeling and cutting method.
 
 ### S5 — Exports
 Given any saved result, when exported, then CSV, XLSX and PDF are for people, and the JSON hand-off file carries
-minutes and quantities only, never a rate or cost, whoever exports it.
+minutes, quantities and the result's capacity answer (D40), never a rate or cost, whoever exports it.
 
 ### S6 — Errors
 A missing required input stops the run and names it; it is never read as 0. A wire list with no usable rows stops the
@@ -113,7 +113,7 @@ time for the same inputs and settings version.
 | AC2 | A setting change makes a new version with who and when; results record the version | `test_a_configurator_saves_a_new_settings_version` |
 | AC3 | The example list gives its known answer through the API and the page | `test_engine.py`, `test_api.py`, e2e `calculator.spec.ts` |
 | AC4 | Creator and Reader see no rate or cost, on screen or in any export, and change only labeling and cutting | `test_api.py` team-mode tests |
-| AC5 | The hand-off file carries no rate or cost for any role | `test_api.py`; e2e export check |
+| AC5 | The hand-off file carries no rate or cost for any role; from D40 (Dec 31) it is format version 2 and its `capacity` block holds the saved result's own capacity figures (units a week per area, the limiting area and its people, the target efficiency, the hours per person-week, the job's engineering minutes), figure for figure | `test_api.py::test_configurators_see_costs_but_the_hand_off_file_never_does`, `test_report.py::test_the_example_hand_off_file_has_the_exporters_shape_and_no_rate_or_cost`; e2e export check |
 | AC6 | Saved results are add-only; a rerun makes a new one | `test_api.py` |
 | AC7 | Warnings name their row; blank template rows are listed as ignored | `test_engine.py`, `test_api.py` |
 | AC8 | A list in meters gives the same answer as the same list in feet; the metric switch shows wire in meters | `test_engine.py` (meters read as feet × 0.3048), `test_metric_switch_shows_wire_in_meters`; e2e |
@@ -175,7 +175,7 @@ the formboard method; live links to other apps (version 1 links are files); one 
 
 ## Stack and deployment
 
-Follows Calculator conventions note v1.3 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
+Follows Calculator conventions note v1.4 (`docs/CONVENTIONS.md`); the settled decisions are in `docs/SETTLED.md`.
 Delivery rung: 1 user space, no admin.
 Licence: MIT (D8).
 Interface language: English and Spanish, switchable on screen. Since Dec 22 the backend writes the messages the app
@@ -454,6 +454,20 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
   three blank rows, the first eight marks listed with a count of the rest, the row count's words, and the marks'
   wording in both languages.
 
+- D40 (Dec 31, 2026, the owner's "Yes, that is fine." to the calculators sending their capacity answer in the hand-off
+  file, and his rule that day: "once the data from the calculators is imported or pulled into the CORE apps, then the
+  CORE apps take priority and precedence ... there might be cases where the CORE app may have access to additional
+  variables, cases or scenarios not contemplated originally on the Calculators and therefore is possible to have
+  different results from the CORE app when compared directly with the calculator. That doesn't make the calculator as
+  incorrect or defective, and must be clear on that.") The hand-off file is format version 2 under the conventions
+  note v1.4 and gains one block, `capacity`, copied from the saved result with no arithmetic of its own: the units a
+  week the limiting area can build, the limiting area with its people assigned and needed, the target efficiency,
+  each area's people, hours per person-week, units a week and people needed, and the job's engineering minutes with
+  the units in the job. The engineering line that rode in the flags in format 1 moves into the block. No rate or cost
+  goes in it (`strip_costs` still runs on the whole file). The page, the CSV, XLSX and PDF and every figure are
+  unchanged. The agent's choices, not the owner's: the field names, the people needed beside the people assigned, and
+  the per-area hours per person-week, since the hours are set per area.
+
 ## Open questions
 
 - [x] D38 — When the person's own wire list replaces the sample's on Calculate, the sample's name, product and
@@ -493,4 +507,5 @@ audit's findings fixed; the limits' values and the refusals' wording are the age
 on them, fixed once the same day: the preview's own budget, the line rule, and the demo-only bounds and warning cap.
 AC27 and D39, added on 2026-12-25 on the owner's answers that day on the grid evaluation (the grid stays on phones,
 scrolling sideways with From device pinned; the full grid, for typing the list in and for checking it) and his "Start
-the harness grid"; D39's choices are the agent's, as it says.
+the harness grid"; D39's choices are the agent's, as it says. D40 and AC5's capacity block, added on 2026-12-31 on
+the owner's words of that day quoted in D40; its choices are the agent's, as it says.

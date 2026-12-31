@@ -3,6 +3,7 @@ then the full tables; the XLSX math is live on named cells and lands on the same
 import copy
 import csv
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -247,9 +248,13 @@ def test_the_reports_name_the_crew_and_mark_engineering_once_per_job() -> None:
     es = pdf_text(export("pdf", lang="es", view=view))
     assert "Ritmo de la cuadrilla con experiencia" in es and "(una vez por trabajo)" in es
     hand = __import__("json").loads(export("json", view=view))
-    assert hand["format_version"] == 1 and set(hand["order"]) == {"name", "quantity", "unit"}
-    job = next(f for f in hand["flags"] if f.startswith("Engineering is done once per job"))
-    assert f"{view['result']['engineering_job_minutes']:.4f} min" in job and "its 3 unit(s)" in job
+    assert hand["format_version"] == 2 and set(hand["order"]) == {"name", "quantity", "unit"}
+    # Format 2 has a field for the job's engineering minutes, so they no longer ride in the flags.
+    assert hand["capacity"]["engineering_minutes_per_job"] == view["result"]["engineering_job_minutes"]
+    assert hand["capacity"]["engineering_minutes_per_job"] == pytest.approx(
+        3 * sum(line["minutes"] for line in view["result"]["lines"] if line["stage"] == "engineering"))
+    assert hand["capacity"]["units_in_job"] == 3
+    assert not [f for f in hand["flags"] if f.startswith("Engineering is done once per job")]
     assert any(f.startswith("Experienced crew: ") and "33 %" in f for f in hand["flags"])
 
 
@@ -586,3 +591,32 @@ def test_the_math_numbers_lines_print_the_thousands_as_the_screen_does(lang: str
             if code in lines and isinstance(numbers_cell, str):
                 written[code] = numbers_cell
     assert written == lines
+
+
+def _shape(value):
+    """A JSON value's shape: each key with its own shape, a list by its first item's, a number as a number."""
+    if isinstance(value, dict):
+        return {k: _shape(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_shape(value[0])] if value else []
+    if isinstance(value, bool) or value is None:
+        return type(value).__name__
+    return "number" if isinstance(value, (int, float)) else type(value).__name__
+
+
+def test_the_example_hand_off_file_has_the_exporters_shape_and_no_rate_or_cost() -> None:
+    example = json.loads((EXAMPLE.parent / "example-handoff.json").read_text())
+    made = json.loads(export("json"))
+    assert _shape(example) == _shape(made)
+    assert (example["format_version"], example["conventions_version"]) == (2, "1.4")
+    assert set(example["capacity"]) == {"unit", "units_per_week", "limiting_area", "limiting_area_people",
+                                        "limiting_area_people_needed", "target_efficiency_percent", "areas",
+                                        "engineering_minutes_per_job", "units_in_job"}
+    # The example is the worked example's run: its capacity answer is the result's, as the exporter writes it.
+    assert example["capacity"] == made["capacity"]
+
+    def keys(v):
+        if isinstance(v, dict):
+            return set(v) | set().union(*(keys(x) for x in v.values()))
+        return set().union(set(), *(keys(x) for x in v)) if isinstance(v, list) else set()
+    assert not {k for k in keys(example) | keys(made) if "rate" in k or "cost" in k or "price" in k}

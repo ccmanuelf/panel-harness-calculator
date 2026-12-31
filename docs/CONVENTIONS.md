@@ -1,4 +1,4 @@
-# Calculator conventions note v1.3
+# Calculator conventions note v1.4
 
 *Public copy of the master note. Five changes from the master: the foundation repository is not named, where the private check is kept is written as "a private place outside every repository", the review the word list came from is not named, where the settled lists live is written as "a project folder outside the repositories", and the byline matches the README's author line.*
 
@@ -24,14 +24,14 @@ Not covered here: the sharing model you brainstormed on Dec 15 (owners, shared d
 
 ## 2. Note version, and how a repo says which one it follows
 
-- 【C】 The note’s version is two numbers, major.minor. This is 1.3; 1.0 was approved on Dec 16.
+- 【C】 The note’s version is two numbers, major.minor. This is 1.4; 1.0 was approved on Dec 16.
 - 【C】 A minor step adds or re-words a rule without making any repo wrong. A major step makes a repo out of date, for example a renamed field in the hand-off file (section 6).
 - 【C】 The master copy lives in the owner's foundation repository, next to the app template, so a new calculator starts from the latest one. Each calculator repo keeps a word-for-word copy as `docs/CONVENTIONS.md`.
-- 【C】 A repo names the version it follows in three places: the first line of its copy, its SPEC’s *Stack and deployment* section (“Follows Calculator conventions note v1.3”), and the `conventions_version` field of every hand-off file it writes.
+- 【C】 A repo names the version it follows in three places: the first line of its copy, its SPEC’s *Stack and deployment* section (“Follows Calculator conventions note v1.4”), and the `conventions_version` field of every hand-off file it writes.
 - 【C】 A repo that needs to differ from the note lists the difference in its SPEC’s *Open questions*, in the template’s line format, until you decide.
 - 【C】 Changes go to the note first, then to each repo’s copy in that repo’s own pull request. No repo copy runs ahead of the master.
 
-Changes: v0.2 (Dec 16) recorded your answers to questions 1 to 10 and 12 to 14. v0.3 (Dec 16) records question 11 (units), closes all 14 questions, and moves where the specs differ and what each spec must change to the second tab, which the repos do not copy. 1.0 (Dec 16): approved, with every 【C】 proposal accepted. 1.1 (Dec 16): the private check moves to a private place outside every repository. 1.2 (Dec 18): adds section 9, settled decisions. 1.3 (Dec 19): adds how results show their logic, in section 8.
+Changes: v0.2 (Dec 16) recorded your answers to questions 1 to 10 and 12 to 14. v0.3 (Dec 16) records question 11 (units), closes all 14 questions, and moves where the specs differ and what each spec must change to the second tab, which the repos do not copy. 1.0 (Dec 16): approved, with every 【C】 proposal accepted. 1.1 (Dec 16): the private check moves to a private place outside every repository. 1.2 (Dec 18): adds section 9, settled decisions. 1.3 (Dec 19): adds how results show their logic, in section 8. 1.4 (Dec 31): adds the optional `capacity` block to the hand-off file and the rule on which answer takes precedence once a core app reads it, in section 6.
 
 ## 3. Roles
 
@@ -111,7 +111,7 @@ An example, with made-up values:
 ```json
 {
   "format_version": 1,
-  "conventions_version": "1.3",
+  "conventions_version": "1.4",
   "calculator": "cutting-room",
   "app_version": "0.3.0",
   "purpose": "crp",
@@ -136,6 +136,16 @@ An example, with made-up values:
 - 【M】 Later, rates reach the core app in two ways: the core owns its own rate card and applies it to the minutes it receives, and a calculator connected live to the core sends its local rates in the background over that connection, never shown to everyday users (Dec 16).
 - 【M】 Every calculator stays fully functional if it is never connected to the core, and keeps its own local rates, shown only to PowerUser and Admin. When connected, the calculators defer to the core (Dec 16).
 - 【C】 Each calculator documents its file in its README, with one example file under `examples/`.
+
+**The capacity block**
+
+- 【M】 A hand-off file may carry one optional block, `capacity`: the calculator’s own capacity answer, so a core app can compare its own plan with it (Dec 31: “Yes, that is fine.”).
+- 【C】 A calculator puts in it its own capacity answer, in its own units, copied from the result it already computed and shows; nothing is worked out again for the file. Each field’s name says its unit.
+- 【C】 A file with the block is `format_version` 2. A file without it stays `format_version` 1, as in the example above.
+- 【C】 The block carries no rate or cost, whoever exports it, like the rest of the file.
+- 【C】 What each calculator puts in it: the panel harness calculator, units a week per area with each area’s people, hours per person-week and people needed, the limiting area with its people, the target efficiency, and the job’s engineering minutes with the units in the job that share them; the cutting-room calculator, pieces and plies a week, its limiting resource and its efficiency. Each calculator’s README names its fields.
+- 【C】 The block is for comparing, not for running: a core app runs on its own without it, and a calculator stays an optional add-on.
+- 【M】 Which answer takes precedence: “once the data from the calculators is imported or pulled into the CORE apps, then the CORE apps take priority and precedence ... there might be cases where the CORE app may have access to additional variables, cases or scenarios not contemplated originally on the Calculators and therefore is possible to have different results from the CORE app when compared directly with the calculator. That doesn’t make the calculator as incorrect or defective, and must be clear on that.” (Dec 31). A core app that reads the block may give a different answer with its own variables; that does not make the calculator wrong.
 
 ## 7. Naming
 

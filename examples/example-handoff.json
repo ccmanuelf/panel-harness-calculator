@@ -1,10 +1,10 @@
 {
-  "format_version": 1,
-  "conventions_version": "1.1",
+  "format_version": 2,
+  "conventions_version": "1.4",
   "calculator": "panel-harness-calculator",
-  "app_version": "1.0.0",
+  "app_version": "1.1.0",
   "purpose": "crp",
-  "created_at": "2026-12-16T22:57:17.565720+00:00",
+  "created_at": "2026-12-31T20:43:49.440581+00:00",
   "settings_version": 2,
   "order": {
     "name": "Example order 1",
@@ -403,7 +403,43 @@
       "source": "default"
     }
   ],
+  "capacity": {
+    "unit": "panels",
+    "units_per_week": 29.80756586157016,
+    "limiting_area": "Formboard area",
+    "limiting_area_people": 1.0,
+    "limiting_area_people_needed": 0.2,
+    "target_efficiency_percent": 85,
+    "areas": [
+      {
+        "area": "Engineering",
+        "people": 1.0,
+        "hours_per_person_week": 46,
+        "units_per_week": 31.140521603736868,
+        "people_needed": 0.2
+      },
+      {
+        "area": "Formboard area",
+        "people": 1.0,
+        "hours_per_person_week": 46,
+        "units_per_week": 29.80756586157016,
+        "people_needed": 0.2
+      },
+      {
+        "area": "Panel area",
+        "people": 1.0,
+        "hours_per_person_week": 46,
+        "units_per_week": 40.68742602966114,
+        "people_needed": 0.1
+      }
+    ],
+    "engineering_minutes_per_job": 88.63049999999998,
+    "units_in_job": 1
+  },
   "flags": [
-    "Elevations is an estimate (estimated count)."
+    "Shipped estimates in use, not measured values: Allowance (PF&D), Target efficiency, Ramp weeks, Wire waste and service loop, Tie spacing, Tie waste, Tie-wrap size split, Consumables per unit.",
+    "Elevations is an estimate (estimated count).",
+    "Default used: crew = learning",
+    "Default used: job_units = 1"
   ]
 }

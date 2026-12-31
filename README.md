@@ -27,7 +27,7 @@ a short second line under it adds that what you type goes to the demo's server a
 - **The full planner, Calculate**, one tap away (**Open the full planner**): material, work lines, ramp-up by week,
   warnings, saving and exports.
 - **Exports** of a saved result: a PDF report, an XLSX workbook with live formulas, a CSV, and a JSON hand-off file for
-  another app, which carries minutes and quantities only, never a rate or a cost.
+  another app, which carries minutes, quantities and the capacity answer, never a rate or a cost.
 - **English and Spanish**, switchable on screen, reports included.
 - **Solo or team mode.** Solo needs no sign-in (you are Admin). Team mode signs in with four roles: Reader, Creator,
   PowerUser and Admin; Creator and Reader never see a rate or a cost, on screen or in an export.
@@ -121,7 +121,7 @@ tests also recalculate an XLSX export in it and check every formula against the 
 ## For developers
 
 What it does, the rules behind each number and the acceptance criteria are in [`SPEC.md`](SPEC.md). It follows the
-calculator conventions note v1.3 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), shared with three sibling calculators;
+calculator conventions note v1.4 ([`docs/CONVENTIONS.md`](docs/CONVENTIONS.md)), shared with three sibling calculators;
 the decisions it is built on are in [`docs/SETTLED.md`](docs/SETTLED.md).
 
 ### Where data is kept, solo and team, host names
@@ -153,13 +153,26 @@ under the grid; a changed list goes to the run as the grid's text, the same rows
 
 The PDF has a cover with one line per answer, linked to sections that each stand alone with their question,
 conditions, answer, chart and math, then the full tables; the XLSX's math, sentences, chart data and tables are live
-formulas on named cells. The hand-off file (shape set by the conventions note, format version 1) carries minutes and
-quantities only, never a rate or a cost, whoever exports it: `format_version`, `conventions_version`, `calculator`,
-`app_version`, `purpose`, `created_at`, `settings_version`; `order` (the run's name, the demand and its unit);
-`work_lines` (`area`, `step`, `resource`, `driver`, `count`, `minutes_per_unit`, `minutes`, `source`);
-`material_lines` (`item`, `unit`, `quantity`, `waste_percent`, `source`); and `flags` (the run's warnings by row, the
-values that are estimates, the legacy switch when on, any one-run setting changes, the experienced crew when picked,
-and the job's engineering minutes with the units that share them).
+formulas on named cells. The hand-off file (shape set by the conventions note v1.4, format version 2) carries
+minutes, quantities and the run's capacity answer, never a rate or a cost, whoever exports it: `format_version`,
+`conventions_version`, `calculator`, `app_version`, `purpose`, `created_at`, `settings_version`; `order` (the run's
+name, the demand and its unit); `work_lines` (`area`, `step`, `resource`, `driver`, `count`, `minutes_per_unit`,
+`minutes`, `source`); `material_lines` (`item`, `unit`, `quantity`, `waste_percent`, `source`); `capacity` (below);
+and `flags` (the run's warnings by row, the values that are estimates, the legacy switch when on, any one-run setting
+changes, the experienced crew when picked, and each default used).
+
+The `capacity` block is the answer the result already shows, copied, not worked out again: `unit` (panels);
+`units_per_week`, the units a week the limiting area can build at the target efficiency, after the ramp (the answer
+card's figure); `limiting_area`,
+`limiting_area_people` (people assigned there) and `limiting_area_people_needed` (people the demand needs there at the
+target efficiency, rounded up to a tenth); `target_efficiency_percent` (the shop areas' efficiency; Engineering works at its standard,
+100 %); `areas`, one entry per area with `area`, `people`, `hours_per_person_week`, `units_per_week` and
+`people_needed`; `engineering_minutes_per_job` (the job's engineering minutes, done once) and `units_in_job` (the units
+that share them). A figure the run has no people for is `null`. The block is there for a core app, such as ALB-SAM, to compare its plan
+with; a core app runs without it, and the calculator stays an optional add-on. Once a core app has taken in a
+calculator's data, its own answer takes precedence, and with variables or cases the calculator does not have it may
+differ from this one; that does not make the calculator wrong (the owner's rule of
+Dec 31, conventions note section 6).
 [`examples/example-handoff.json`](examples/example-handoff.json) is the file for the worked example.
 
 ### The private check and the pre-push scan
@@ -273,7 +286,8 @@ visitantes no lo ven.
 - **El planeador completo, Calcular**, a un toque (**Abrir el planeador completo**): material, líneas de trabajo,
   arranque por semana, advertencias, guardado y exportaciones.
 - **Exportaciones** de un resultado guardado: un informe PDF, un libro XLSX con fórmulas vivas, un CSV y un archivo de
-  entrega JSON para otra aplicación, que lleva solo minutos y cantidades, nunca una tarifa ni un costo.
+  entrega JSON para otra aplicación, que lleva minutos, cantidades y la respuesta de capacidad, nunca una tarifa ni un
+  costo.
 - **Inglés y español**, a elegir en pantalla, informes incluidos.
 - **Modo individual o de equipo.** El individual no pide inicio de sesión (usted es Administrador). El de equipo inicia
   sesión con cuatro roles: Lector, Creador, Usuario avanzado y Administrador; Creador y Lector nunca ven una tarifa ni
@@ -303,6 +317,21 @@ http://127.0.0.1:8714. Abre en **Esta semana** con la muestra, que responde de i
 el método de su tipo de producto en el planeador completo. Los detalles técnicos (dónde se guardan los datos, los
 nombres de host, el archivo de entrega, la demostración pública y sus comandos para Render) están en
 [For developers](#for-developers).
+
+### El archivo de entrega
+
+El archivo de entrega JSON (nota de convenciones v1.4, formato 2) lleva, además de las líneas de trabajo y de
+material, el bloque `capacity`: la respuesta de capacidad que el resultado ya muestra, copiada y no calculada de nuevo.
+Lleva las unidades por semana del área que limita (`units_per_week`, la cifra de la tarjeta de respuesta), esa área
+(`limiting_area`) con sus personas asignadas y las que pide la demanda, la eficiencia meta, cada área con sus personas,
+sus horas por persona a la semana, sus unidades por semana y las personas que necesita, y los minutos de ingeniería
+del trabajo (una sola vez) con las unidades que los comparten. No lleva tarifas ni costos. Los nombres de los campos
+están en [Exports and the JSON hand-off file](#exports-and-the-json-hand-off-file). El bloque es para que una aplicación
+central, como ALB-SAM, compare su plan con él; una aplicación central funciona sin él, y la calculadora sigue siendo
+un complemento opcional. Una vez que una aplicación central toma los datos de una calculadora, su propia respuesta
+tiene prioridad, y con variables o casos que la calculadora no tiene puede dar otro resultado; eso no hace que la
+calculadora esté mal
+(la regla del autor, del 31 de diciembre, en la sección 6 de la nota de convenciones).
 
 ### Licencia y autor
 
