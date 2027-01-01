@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import re
 import zipfile
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
@@ -13,22 +14,23 @@ from types import MappingProxyType
 
 FT_PER_M = 1 / 0.3048
 
-# Column keys and the headers accepted for each (case and spacing ignored).
+# Column keys and the headers accepted for each (case and spacing ignored): the English names, then the Spanish the
+# Spanish page shows (and short forms), so a list headed in either language reads the same.
 COLUMNS: dict[str, tuple[str, ...]] = {
-    "from_device": ("from device", "from"),
-    "from_point": ("from point",),
-    "from_terminal": ("from terminal type", "from terminal"),
-    "to_device": ("to device", "to"),
-    "to_point": ("to point",),
-    "to_terminal": ("to terminal type", "to terminal"),
-    "gauge": ("gauge", "awg"),
+    "from_device": ("from device", "from", "dispositivo de origen", "origen"),
+    "from_point": ("from point", "punto de origen"),
+    "from_terminal": ("from terminal type", "from terminal", "terminal de origen", "tipo de terminal de origen"),
+    "to_device": ("to device", "to", "dispositivo de destino", "destino"),
+    "to_point": ("to point", "punto de destino"),
+    "to_terminal": ("to terminal type", "to terminal", "terminal de destino", "tipo de terminal de destino"),
+    "gauge": ("gauge", "awg", "calibre"),
     "color": ("color",),
-    "qty": ("qty", "quantity"),
-    "route_inside": ("route inside", "inside"),
-    "route_outside": ("route outside", "outside"),
-    "group": ("group",),
-    "sub_bundle": ("sub-bundle", "sub bundle", "subbundle"),
-    "level": ("level",),
+    "qty": ("qty", "quantity", "cantidad", "cant"),
+    "route_inside": ("route inside", "inside", "ruta dentro", "ruta interior"),
+    "route_outside": ("route outside", "outside", "ruta fuera", "ruta exterior"),
+    "group": ("group", "grupo"),
+    "sub_bundle": ("sub-bundle", "sub bundle", "subbundle", "submazo", "sub-mazo", "ramal"),
+    "level": ("level", "nivel"),
 }
 TEXT_KEYS = ("from_device", "from_point", "from_terminal", "to_device", "to_point", "to_terminal", "gauge", "color",
              "group", "sub_bundle", "level")
@@ -81,16 +83,37 @@ def _gauge(text: str) -> str:
     return t
 
 
-def _number(text: str, column: str, row: int) -> float | None:
-    t = text.strip().replace(",", "")
+# "2,5" is a decimal comma and "1,234,567" thousands, but "1,200" could be either, so it is never guessed: the row is
+# refused until it is written with a point (the page's own number fields follow the same rule, lib/run.ts numberOf).
+_AMBIGUOUS = re.compile(r"^-?\d{1,3},\d{3}$")
+_DECIMAL_COMMA = re.compile(r"^-?\d+,\d+$")
+_THOUSANDS = re.compile(r",(?=\d{3}(\D|$))")
+
+
+class NumberError(WireListError):
+    """A number cell the list can't be read with; ``problem`` says why: not_a_number, ambiguous or negative."""
+
+    def __init__(self, message: str, problem: str) -> None:
+        super().__init__(message)
+        self.problem = problem
+
+
+def _number(text: str, column: str, row: int, *, negative: bool = True) -> float | None:
+    t = "".join(text.split())
     if t == "":
         return None
+    if _AMBIGUOUS.match(t):
+        raise NumberError(f"Row {row}: {column} {text.strip()!r} could be thousands or a decimal comma; write it with a "
+                          f"point.", "ambiguous")
+    t = t.replace(",", ".") if _DECIMAL_COMMA.match(t) else _THOUSANDS.sub("", t)
     try:
         number = float(t)
     except ValueError:
         number = math.nan
     if not math.isfinite(number):  # "nan", "inf" and "infinity" read as floats, and no count or length is either
-        raise WireListError(f"Row {row}: {column} is not a number ({text.strip()!r}).")
+        raise NumberError(f"Row {row}: {column} is not a number ({text.strip()!r}).", "not_a_number")
+    if number < 0 and not negative:
+        raise NumberError(f"Row {row}: {column} is below zero ({text.strip()!r}).", "negative")
     return number
 
 
@@ -148,8 +171,9 @@ REQUIRED = ("from_device", "to_device", "gauge", "qty", "route_inside")
 
 
 def _row(n: int, cells: Sequence, index: dict[str, int], factor: float, bad=None) -> Row:
-    """One filled line as a row. A number cell that is not a number raises, or, with ``bad``, is passed to it
-    (``bad(key, error)``) and read as blank."""
+    """One filled line as a row. A number cell the list can't be read with (not a number, a comma that could be
+    thousands or a decimal mark, a route below zero) raises, or, with ``bad``, is passed to it (``bad(key, error)``) and
+    read as blank."""
     raw = {k: ("" if i >= len(cells) or cells[i] is None else str(cells[i])) for k, i in index.items()}
     row = Row(number=n, raw=raw)
     for key in TEXT_KEYS:
@@ -157,7 +181,8 @@ def _row(n: int, cells: Sequence, index: dict[str, int], factor: float, bad=None
     row.gauge = _gauge(row.gauge)
     for key, label in (("qty", "Qty"), ("route_inside", "Route inside"), ("route_outside", "Route outside")):
         try:
-            value = _number(raw.get(key, ""), label, n)
+            # A Qty of 0 or less leaves its row out (left_out); a route below zero would take wire away, so it stops.
+            value = _number(raw.get(key, ""), label, n, negative=key == "qty")
         except WireListError as error:
             if bad is None:
                 raise
@@ -219,7 +244,8 @@ def table_of(table: Iterable[Sequence]) -> dict:
     """The wire list as the grid on the page shows it, read the way rows_from_table reads it: the header's cells, each
     known column's place, every data line's cells as text (row n is line n under the header, a blank line inside the
     list as no cells, blank lines at the end left off), the required columns the header lacks, and the cells to mark:
-    a number cell that is not a number (the list can't be read until it is fixed), and the cell that leaves a row out
+    a number cell the list can't be read with (not a number, a comma that could be thousands or a decimal mark, a
+    route below zero: the list can't be read until it is fixed), and the cell that leaves a row out
     of the count (no gauge, no devices, a Qty of 0 or less). With a required column missing no row is counted, so only
     the missing columns are named. The line limits raise as rows_from_table's do."""
     header, filled = _lines(table)
@@ -231,8 +257,8 @@ def table_of(table: Iterable[Sequence]) -> dict:
         rows.extend([] for _ in range(len(rows) + 1, n))
         rows.append(_trimmed(cells))
         found: list[str] = []
-        row = _row(n, cells, index, 1.0, bad=lambda key, _error: found.append(key))
-        marks.extend({"row": n, "column": key, "problem": "not_a_number"} for key in found)
+        row = _row(n, cells, index, 1.0, bad=lambda key, error: found.append((key, error.problem)))
+        marks.extend({"row": n, "column": key, "problem": problem} for key, problem in found)
         if missing:
             continue
         reason = left_out(row)

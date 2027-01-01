@@ -114,7 +114,7 @@ def test_a_quantity_that_is_not_a_finite_number_is_refused(server, qty):
     with pytest.raises(WireListError, match=r"Row 1: Qty is not a number"):
         parse_text(text)
     status, body = call(server, "POST", "/api/preview?lang=es", run_body(text))
-    assert (status, body["detail"]) == (422, f"Fila 1: la columna Qty no es un número ('{qty}').")
+    assert (status, body["detail"]) == (422, f"Fila 1: la columna Cantidad no es un número ('{qty}').")
 
 
 def test_text_the_csv_reader_cannot_read_is_a_422(server):

@@ -10,26 +10,27 @@ export const OPTIONAL = ['from_point', 'from_terminal', 'to_point', 'to_terminal
 export type ColumnKey = typeof REQUIRED[number] | typeof OPTIONAL[number]
 export const COLUMN_KEYS: ColumnKey[] = [...REQUIRED, ...OPTIONAL]
 
-/** The headers the server takes for each column (wirelist.COLUMNS; the fixture holds both equal). The first is the
- * one the grid writes when a typed cell needs a column the list did not have. */
+/** The headers the server takes for each column (wirelist.COLUMNS; the fixture holds both equal): the English names,
+ * then the Spanish the Spanish page shows. The first is the one the grid writes when a typed cell needs a column the
+ * list did not have. */
 export const HEADERS: Record<ColumnKey, string[]> = {
-  from_device: ['from device', 'from'],
-  from_point: ['from point'],
-  from_terminal: ['from terminal type', 'from terminal'],
-  to_device: ['to device', 'to'],
-  to_point: ['to point'],
-  to_terminal: ['to terminal type', 'to terminal'],
-  gauge: ['gauge', 'awg'],
+  from_device: ['from device', 'from', 'dispositivo de origen', 'origen'],
+  from_point: ['from point', 'punto de origen'],
+  from_terminal: ['from terminal type', 'from terminal', 'terminal de origen', 'tipo de terminal de origen'],
+  to_device: ['to device', 'to', 'dispositivo de destino', 'destino'],
+  to_point: ['to point', 'punto de destino'],
+  to_terminal: ['to terminal type', 'to terminal', 'terminal de destino', 'tipo de terminal de destino'],
+  gauge: ['gauge', 'awg', 'calibre'],
   color: ['color'],
-  qty: ['qty', 'quantity'],
-  route_inside: ['route inside', 'inside'],
-  route_outside: ['route outside', 'outside'],
-  group: ['group'],
-  sub_bundle: ['sub-bundle', 'sub bundle', 'subbundle'],
-  level: ['level'],
+  qty: ['qty', 'quantity', 'cantidad', 'cant'],
+  route_inside: ['route inside', 'inside', 'ruta dentro', 'ruta interior'],
+  route_outside: ['route outside', 'outside', 'ruta fuera', 'ruta exterior'],
+  group: ['group', 'grupo'],
+  sub_bundle: ['sub-bundle', 'sub bundle', 'subbundle', 'submazo', 'sub-mazo', 'ramal'],
+  level: ['level', 'nivel'],
 }
 
-export type Problem = 'not_a_number' | 'no_gauge' | 'no_devices' | 'qty_zero'
+export type Problem = 'not_a_number' | 'ambiguous' | 'negative' | 'no_gauge' | 'no_devices' | 'qty_zero'
 /** A cell to check: its row as the server numbers it (1 is the first line under the header), its column and why. */
 export interface Mark { row: number, column: ColumnKey, problem: Problem }
 

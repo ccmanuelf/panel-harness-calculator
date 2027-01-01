@@ -15,7 +15,9 @@ from openpyxl import Workbook
 from test_api import call
 
 from app.engine.calc import calculate
-from app.engine.wirelist import COLUMNS, WireListError, parse_text, parse_xlsx, table_of, text_table, xlsx_table
+from app import words
+from app.engine.wirelist import (COLUMNS, WireListError, _norm, left_out, parse_text, parse_xlsx, table_of, text_table,
+                                xlsx_table)
 from app.settings_store import seed_settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -198,3 +200,63 @@ def test_a_row_keeps_its_cells_past_a_header_with_no_name_for_them():
     table = table_of(text_table("From device,To device,Gauge,Qty,Route inside,\nTB1,K1,14,2,4,BLU\n"))
     assert table["header"] == ["From device", "To device", "Gauge", "Qty", "Route inside"]
     assert table["rows"][0] == ["TB1", "K1", "14", "2", "4", "BLU"]
+
+
+HEAD = "From device\tTo device\tGauge\tQty\tRoute inside\tRoute outside\n"
+
+
+def test_a_decimal_comma_reads_as_a_decimal_and_thousands_as_thousands():
+    """The audit of Jan 1, 2027: "2,5" was read as 25 ft with no word. Known answers, exact: "2,5" is 2.5 ft, "0,75"
+    0.75, "1,234,567" 1,234,567 and "1,250.5" 1,250.5, as the page's own number fields read them (lib/run.ts numberOf);
+    a point still reads as before."""
+    text = HEAD + "A\tB\t14\t1\t2,5\t0,75\nA\tB\t14\t1\t1,234,567\t1,250.5\nA\tB\t14\t2\t3.5\t\n"
+    rows = parse_text(text)
+    assert [(r.route_inside, r.route_outside, r.qty) for r in rows] == [(2.5, 0.75, 1), (1234567, 1250.5, 1),
+                                                                         (3.5, None, 2)]
+    assert table_of(text_table(text))["marks"] == []
+
+
+def test_a_comma_that_could_be_thousands_or_a_decimal_is_refused_and_marked():
+    """ "1,200" could be 1,200 or 1.2, so it is never guessed: the run names the row and column, in the page's language
+    too, and the grid marks that cell."""
+    text = HEAD + "A\tB\t14\t1\t2\t\nA\tB\t14\t1,200\t2\t\n"
+    with pytest.raises(WireListError, match=r"^Row 2: Qty '1,200' could be thousands or a decimal comma; write it with"
+                                            r" a point\.$") as error:
+        parse_text(text)
+    assert words.say(str(error.value), "es") == ("Fila 2: la columna Cantidad '1,200' puede ser miles o una coma "
+                                                 "decimal; escríbala con punto.")
+    assert table_of(text_table(text))["marks"] == [{"row": 2, "column": "qty", "problem": "ambiguous"}]
+
+
+def test_a_route_below_zero_is_refused_and_a_qty_below_zero_still_leaves_its_row_out():
+    """A negative route took wire away from the total; it now stops the run, named, and is marked in the grid. A Qty
+    of 0 or less still leaves its row out, as before."""
+    text = HEAD + "A\tB\t14\t1\t2\t-1\nA\tB\t14\t-1\t2\t\n"
+    with pytest.raises(WireListError, match=r"^Row 1: Route outside is below zero \('-1'\)\.$") as error:
+        parse_text(text)
+    assert words.say(str(error.value), "es") == "Fila 1: la columna Ruta fuera es menor que cero ('-1')."
+    assert table_of(text_table(text))["marks"] == [{"row": 1, "column": "route_outside", "problem": "negative"},
+                                                   {"row": 2, "column": "qty", "problem": "qty_zero"}]
+    (row,) = parse_text(HEAD + "A\tB\t14\t-1\t2\t\n")
+    assert left_out(row) == "Qty is 0"
+
+
+def test_a_list_headed_in_the_spanish_pages_words_reads_as_the_english_one():
+    """The Spanish page names the columns "Dispositivo de origen", "Calibre", "Cantidad"...; a list headed with those
+    names reads the same as one headed in English, figure for figure, and a missing column is named in Spanish."""
+    es = json.loads((ROOT / "frontend" / "src" / "locales" / "es.json").read_text(encoding="utf-8"))["wireGrid"]["columns"]
+    english = source_of(CASES[SAMPLE])
+    header, rest = english.split("\n", 1)
+    keys = list(COLUMNS)
+    spanish = ",".join(es[k] for k in keys) + "\n" + rest
+    assert header.lower().replace("_", " ").split(",") == [COLUMNS[k][0] for k in keys]
+    assert fields(parse_text(spanish)) == fields(parse_text(english))
+    for key, name in es.items():
+        assert _norm(name) in COLUMNS[key], key
+    with pytest.raises(WireListError) as error:
+        parse_text("Dispositivo de origen,Calibre,Cantidad\nA,14,1\n")
+    assert words.say(str(error.value), "es") == ("La lista de cables no tiene columna para: Dispositivo de destino, "
+                                                 "Ruta dentro.")
+    assert {en: es_name for en, es_name in words.COLUMNS_ES.items()} == {
+        COLUMNS[k][0].capitalize(): es[k] for k in ("from_device", "to_device", "gauge", "qty", "route_inside",
+                                                    "route_outside")}

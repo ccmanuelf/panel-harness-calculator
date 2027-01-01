@@ -603,6 +603,8 @@
     "moreMarks": "And {n} more, marked red in the grid.",
     "problem": {
       "not_a_number": "not a number, so the list can't be read until it is fixed",
+      "ambiguous": "a comma that could be thousands or a decimal mark, so the list can't be read until it is written with a point",
+      "negative": "a route below zero, so the list can't be read until it is fixed",
       "no_gauge": "no gauge, so the row is left out",
       "no_devices": "no device at either end, so the row is left out",
       "qty_zero": "a quantity of 0 or less, so the row is left out"
