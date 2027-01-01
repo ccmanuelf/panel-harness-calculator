@@ -304,7 +304,7 @@ N = {
     "people_needed": ("People needed", "Personas necesarias"),
     "limit_units": ("Units per week, limiting area", "Unidades por semana, área que limita"),
     "weeks": ("Ramp weeks", "Semanas de arranque"),
-    "ramp_l": ("Share of the way to target", "Parte del camino a la meta"),
+    "ramp_l": ("Straight-line ramp efficiency, as a fraction", "Eficiencia de rampa lineal, como fracción"),
     "ramp_eff": ("Efficiency (%)", "Eficiencia (%)"),
     "ramp_h": ("Hours per unit", "Horas por unidad"),
     "ramp_units": ("Units per week", "Unidades por semana"),

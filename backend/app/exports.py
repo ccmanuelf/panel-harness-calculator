@@ -774,7 +774,7 @@ PRODUCTS_ES = {"Standard panel": "Tablero estándar", "Back panel": "Panel trase
 SOURCES_ES = {"counted": "contado", "default": "por defecto", "derived": "derivado", "table": "tabla",
               "entered": "capturado", "measured": "medido", "mapped": "asignado", "estimated": "estimado",
               "estimated count": "conteo estimado", "level column": "columna de nivel",
-              "mounting layout": "distribución de montaje", "none": "ninguna", "derived (legacy)": "derivado (legado)"}
+              "mounting layout": "distribución de montaje", "none": "ninguna", "derived (legacy)": "derivado (reglas anteriores)"}
 
 
 def source_name(tag: str, lang: str) -> str:

@@ -458,7 +458,7 @@ def field_problem(error: dict, lang: str) -> str:
 # Spanish when they are the seed file's shipped names (mathview.MATERIALS_ES); a name that is not word for word a
 # shipped one stays as typed.
 PARTS = [
-    (re.compile(r"^Wire, (?P<g>.+) AWG \(not in the wire master\)$"), "Cable, {g} AWG (no está en el maestro de cables)"),
+    (re.compile(r"^Wire, (?P<g>.+) AWG \(not in the wire master\)$"), "Cable, {g} AWG (no está en el catálogo de cables)"),
     (re.compile(r"^Terminal (?P<c>.+) \(not in the lookup\)$"), "Terminal {c} (no está en la tabla de terminales)"),
 ]
 

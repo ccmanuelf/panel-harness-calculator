@@ -129,3 +129,10 @@ def test_the_crew_and_the_units_in_a_job_land_too(method, crew, units):
     assert job.exact == pytest.approx(r["engineering_job_minutes"])
     paced = [f for f in formulas if "Experienced crew pace" in mathview.as_text(f.parts("en")["formula"])]
     assert bool(paced) == (crew == "experienced")
+
+
+def test_the_ramp_line_names_what_it_computes():
+    # (target ÷ 100) × (week ÷ ramp weeks) is the straight-line ramp's efficiency that week, not the share of the way
+    # to target (the Jan 1 audit): 0.17 in week 1 of 5 at 85 %, where the share of the way would be 0.2.
+    assert mathview.N["ramp_l"] == ("Straight-line ramp efficiency, as a fraction",
+                                    "Eficiencia de rampa lineal, como fracción")
