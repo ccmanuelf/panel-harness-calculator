@@ -220,11 +220,11 @@ def test_a_comma_that_could_be_thousands_or_a_decimal_is_refused_and_marked():
     """ "1,200" could be 1,200 or 1.2, so it is never guessed: the run names the row and column, in the page's language
     too, and the grid marks that cell."""
     text = HEAD + "A\tB\t14\t1\t2\t\nA\tB\t14\t1,200\t2\t\n"
-    with pytest.raises(WireListError, match=r"^Row 2: Qty '1,200' could be thousands or a decimal comma; write it with"
-                                            r" a point\.$") as error:
+    with pytest.raises(WireListError, match=r"^Row 2: Qty '1,200' could be thousands or a decimal: write 1200 for "
+                                            r"thousands or 1\.200 for a decimal\.$") as error:
         parse_text(text)
-    assert words.say(str(error.value), "es") == ("Fila 2: la columna Cantidad '1,200' puede ser miles o una coma "
-                                                 "decimal; escríbala con punto.")
+    assert words.say(str(error.value), "es") == ("Fila 2: en la columna Cantidad, '1,200' puede ser separador de miles "
+                                                 "o coma decimal: escriba 1200 si son miles o 1.200 si es decimal.")
     assert table_of(text_table(text))["marks"] == [{"row": 2, "column": "qty", "problem": "ambiguous"}]
 
 
@@ -260,3 +260,26 @@ def test_a_list_headed_in_the_spanish_pages_words_reads_as_the_english_one():
     assert {en: es_name for en, es_name in words.COLUMNS_ES.items()} == {
         COLUMNS[k][0].capitalize(): es[k] for k in ("from_device", "to_device", "gauge", "qty", "route_inside",
                                                     "route_outside")}
+
+
+def test_an_english_headed_list_reads_by_the_english_names_alone():
+    """A list headed in English that also carries a column headed "Nivel", "Grupo" or "Destino" reads as it did before
+    the Spanish names were added: those columns stay unread, and "Destino" before "To device" does not take its place."""
+    text = ("Destino,From device,To device,Gauge,Qty,Route inside,Nivel,Grupo\n"
+            "Dock 2,TB1,K1,14,1,2,Rack 3,Pallet 7\n")
+    (row,) = parse_text(text)
+    assert (row.to_device, row.level, row.group) == ("K1", "", "")
+    plain = "From device,To device,Gauge,Qty,Route inside\nTB1,K1,14,1,2\n"
+    assert fields(parse_text(text)) == fields(parse_text(plain))
+    # A header with no required column in English is read by the Spanish names.
+    (row,) = parse_text("Dispositivo de origen,Destino,Calibre,Cant,Ruta dentro,Nivel\nTB1,K1,14,1,2,3\n")
+    assert (row.from_device, row.to_device, row.qty, row.level) == ("TB1", "K1", 1, "3")
+
+
+def test_the_route_marks_an_ambiguous_comma_and_a_route_below_zero(server):
+    """The grid's reading through the app: the two new marks come back from POST /api/wire-list as a run reads them."""
+    body = {"format": "text", "content": HEAD + "A\tB\t14\t1,200\t2\t-1\n"}
+    status, read = call(server, "POST", "/api/wire-list", body)[:2]
+    assert status == 200, read
+    assert read["marks"] == [{"row": 1, "column": "qty", "problem": "ambiguous"},
+                             {"row": 1, "column": "route_outside", "problem": "negative"}]

@@ -268,14 +268,14 @@ def _minutes(groups: dict) -> str:
     return "minuto" if groups["n"] == "1" else "minutos"
 
 
-# Messages with values, most specific first. A group named t_… is a setting, step, area, product type, method or
-# stage name and is translated too; every other group is copied as it is. A Spanish text may be a function of the
-# groups where a word depends on a value.
 # The wire list's columns as the Spanish page names them (frontend/src/locales/es.json wireGrid.columns, which a test
 # holds equal), for the messages that name a column.
 COLUMNS_ES = {"From device": "Dispositivo de origen", "To device": "Dispositivo de destino", "Gauge": "Calibre",
               "Qty": "Cantidad", "Route inside": "Ruta dentro", "Route outside": "Ruta fuera"}
 
+# Messages with values, most specific first. A group named t_… is a setting, step, area, product type, method or
+# stage name and is translated too; every other group is copied as it is. A Spanish text may be a function of the
+# groups where a word depends on a value.
 PATTERNS: list[tuple[re.Pattern, object]] = [(re.compile(p), es) for p, es in [
     # access.py
     (r"^Too many failed sign-ins for this username\. Try again in (?P<n>\d+) minutes\.$",
@@ -294,10 +294,10 @@ PATTERNS: list[tuple[re.Pattern, object]] = [(re.compile(p), es) for p, es in [
     # engine/wirelist.py
     (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) is not a number \((?P<v>.*)\)\.$",
      lambda g: f"Fila {g['row']}: la columna {COLUMNS_ES[g['c']]} no es un número ({g['v']})."),
-    (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) (?P<v>'.*') could be thousands or a decimal comma; "
-     r"write it with a point\.$",
-     lambda g: f"Fila {g['row']}: la columna {COLUMNS_ES[g['c']]} {g['v']} puede ser miles o una coma decimal; "
-               f"escríbala con punto."),
+    (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) (?P<v>'.*') could be thousands or a decimal: write "
+     r"(?P<a>\S+) for thousands or (?P<b>\S+) for a decimal\.$",
+     lambda g: f"Fila {g['row']}: en la columna {COLUMNS_ES[g['c']]}, {g['v']} puede ser separador de miles o coma "
+               f"decimal: escriba {g['a']} si son miles o {g['b']} si es decimal."),
     (r"^Row (?P<row>\d+): (?P<c>Route inside|Route outside) is below zero \((?P<v>.*)\)\.$",
      lambda g: f"Fila {g['row']}: la columna {COLUMNS_ES[g['c']]} es menor que cero ({g['v']})."),
     (rf"^Unknown length unit {_Q}: use ft or m\.$", "Unidad de longitud desconocida {v}: use ft o m."),

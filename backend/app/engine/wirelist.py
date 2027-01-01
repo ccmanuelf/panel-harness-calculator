@@ -14,24 +14,42 @@ from types import MappingProxyType
 
 FT_PER_M = 1 / 0.3048
 
-# Column keys and the headers accepted for each (case and spacing ignored): the English names, then the Spanish the
-# Spanish page shows (and short forms), so a list headed in either language reads the same.
-COLUMNS: dict[str, tuple[str, ...]] = {
-    "from_device": ("from device", "from", "dispositivo de origen", "origen"),
-    "from_point": ("from point", "punto de origen"),
-    "from_terminal": ("from terminal type", "from terminal", "terminal de origen", "tipo de terminal de origen"),
-    "to_device": ("to device", "to", "dispositivo de destino", "destino"),
-    "to_point": ("to point", "punto de destino"),
-    "to_terminal": ("to terminal type", "to terminal", "terminal de destino", "tipo de terminal de destino"),
-    "gauge": ("gauge", "awg", "calibre"),
+# Column keys and the headers accepted for each (case and spacing ignored), in English, then the Spanish the Spanish
+# page shows (and short forms). A header that names any required column in English is read by the English names alone,
+# as before the Spanish ones were added, so a column of an English list headed "Nivel" or "Destino" stays unread;
+# a header that names none in English is read by both (_index).
+ENGLISH_COLUMNS: dict[str, tuple[str, ...]] = {
+    "from_device": ("from device", "from"),
+    "from_point": ("from point",),
+    "from_terminal": ("from terminal type", "from terminal"),
+    "to_device": ("to device", "to"),
+    "to_point": ("to point",),
+    "to_terminal": ("to terminal type", "to terminal"),
+    "gauge": ("gauge", "awg"),
     "color": ("color",),
-    "qty": ("qty", "quantity", "cantidad", "cant"),
-    "route_inside": ("route inside", "inside", "ruta dentro", "ruta interior"),
-    "route_outside": ("route outside", "outside", "ruta fuera", "ruta exterior"),
-    "group": ("group", "grupo"),
-    "sub_bundle": ("sub-bundle", "sub bundle", "subbundle", "submazo", "sub-mazo", "ramal"),
-    "level": ("level", "nivel"),
+    "qty": ("qty", "quantity"),
+    "route_inside": ("route inside", "inside"),
+    "route_outside": ("route outside", "outside"),
+    "group": ("group",),
+    "sub_bundle": ("sub-bundle", "sub bundle", "subbundle"),
+    "level": ("level",),
 }
+SPANISH_COLUMNS: dict[str, tuple[str, ...]] = {
+    "from_device": ("dispositivo de origen", "origen"),
+    "from_point": ("punto de origen",),
+    "from_terminal": ("terminal de origen", "tipo de terminal de origen"),
+    "to_device": ("dispositivo de destino", "destino"),
+    "to_point": ("punto de destino",),
+    "to_terminal": ("terminal de destino", "tipo de terminal de destino"),
+    "gauge": ("calibre",),
+    "qty": ("cantidad", "cant"),
+    "route_inside": ("ruta dentro", "ruta interior"),
+    "route_outside": ("ruta fuera", "ruta exterior"),
+    "group": ("grupo",),
+    "sub_bundle": ("submazo", "sub-mazo", "ramal"),
+    "level": ("nivel",),
+}
+COLUMNS: dict[str, tuple[str, ...]] = {k: v + SPANISH_COLUMNS.get(k, ()) for k, v in ENGLISH_COLUMNS.items()}
 TEXT_KEYS = ("from_device", "from_point", "from_terminal", "to_device", "to_point", "to_terminal", "gauge", "color",
              "group", "sub_bundle", "level")
 
@@ -84,7 +102,8 @@ def _gauge(text: str) -> str:
 
 
 # "2,5" is a decimal comma and "1,234,567" thousands, but "1,200" could be either, so it is never guessed: the row is
-# refused until it is written with a point (the page's own number fields follow the same rule, lib/run.ts numberOf).
+# refused until it is written without the comma or with a point (the same comma rule as the page's own number fields,
+# lib/run.ts numberOf).
 _AMBIGUOUS = re.compile(r"^-?\d{1,3},\d{3}$")
 _DECIMAL_COMMA = re.compile(r"^-?\d+,\d+$")
 _THOUSANDS = re.compile(r",(?=\d{3}(\D|$))")
@@ -99,12 +118,12 @@ class NumberError(WireListError):
 
 
 def _number(text: str, column: str, row: int, *, negative: bool = True) -> float | None:
-    t = "".join(text.split())
+    t = text.strip()
     if t == "":
         return None
     if _AMBIGUOUS.match(t):
-        raise NumberError(f"Row {row}: {column} {text.strip()!r} could be thousands or a decimal comma; write it with a "
-                          f"point.", "ambiguous")
+        raise NumberError(f"Row {row}: {column} {t!r} could be thousands or a decimal: write {t.replace(',', '')} for "
+                          f"thousands or {t.replace(',', '.')} for a decimal.", "ambiguous")
     t = t.replace(",", ".") if _DECIMAL_COMMA.match(t) else _THOUSANDS.sub("", t)
     try:
         number = float(t)
@@ -156,15 +175,23 @@ def _lines(table: Iterable[Sequence]) -> tuple[Sequence, list[tuple[int, Sequenc
 
 
 def _index(header: Sequence) -> dict[str, int]:
-    """Each known column's place in the header: the first header that names it."""
+    """Each known column's place in the header: the first header that names it. The English names come first; only a
+    header that names no required column in English is read by the Spanish names too (ENGLISH_COLUMNS)."""
     names = [_norm(_cell(h)) for h in header]
-    index: dict[str, int] = {}
-    for key, accepted in COLUMNS.items():
-        for i, h in enumerate(names):
-            if h in accepted:
-                index[key] = i
-                break
-    return index
+
+    def found(columns: dict[str, tuple[str, ...]]) -> dict[str, int]:
+        index: dict[str, int] = {}
+        for key, accepted in columns.items():
+            for i, h in enumerate(names):
+                if h in accepted:
+                    index[key] = i
+                    break
+        return index
+
+    index = found(ENGLISH_COLUMNS)
+    if any(key in index for key in REQUIRED):
+        return index
+    return found(COLUMNS)
 
 
 REQUIRED = ("from_device", "to_device", "gauge", "qty", "route_inside")
@@ -256,7 +283,7 @@ def table_of(table: Iterable[Sequence]) -> dict:
     for n, cells in filled:
         rows.extend([] for _ in range(len(rows) + 1, n))
         rows.append(_trimmed(cells))
-        found: list[str] = []
+        found: list[tuple[str, str]] = []
         row = _row(n, cells, index, 1.0, bad=lambda key, error: found.append((key, error.problem)))
         marks.extend({"row": n, "column": key, "problem": problem} for key, problem in found)
         if missing:

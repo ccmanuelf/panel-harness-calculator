@@ -493,17 +493,22 @@ Each restates a spec rule in code terms, or settles a gap the spec left; none ch
 
 - D42 (Jan 1, 2027, the owner's "Act" on the audit's wire-list finding: a pasted "2,5" was read as 25 ft with no word,
   a route below zero was taken and subtracted wire, and the Spanish page refused a list headed in its own column
-  names, naming the missing ones in English) A number cell in the wire list follows the page's own number fields
-  (`lib/run.ts` numberOf): "2,5" reads 2.5, "1,234,567" and "1,250.5" read as thousands, and "1,200", which could be
-  either, stops the run naming its row and column until it is written with a point. A route inside or outside below
+  names, naming the missing ones in English) A number cell in the wire list takes the same comma rule as the page's
+  own number fields (`lib/run.ts` numberOf): "2,5" reads 2.5, "1,234,567" and "1,250.5" read as thousands, and
+  "1,200", which could be either, stops the run naming its row and column and both ways out ("write 1200 for
+  thousands or 1.200 for a decimal"). A route inside or outside below
   zero stops the run the same way; a Qty of 0 or less still leaves its row out, as before. The grid marks both cells
   ("ambiguous", "negative"). The headers the list takes add the Spanish page's column names and a few short forms
   (origen, destino, calibre, cantidad, cant, ruta dentro, ruta fuera, grupo, submazo, ramal, nivel and the rest), on
   both sides (`wirelist.COLUMNS`, `lib/wiregrid.ts` HEADERS, the fixture holding them equal), so a list headed in
   Spanish reads figure for figure as the same list headed in English; the messages that name a column name it in
-  the page's language. A list that read before with a point or no comma reads the same, so the sample, the guide's
-  examples and the private check give every figure they gave. The agent's choices, not the owner's: refusing the
-  ambiguous form rather than guessing thousands (the page's fields' rule), the short forms, the words.
+  the page's language. A header that names any required column in English is read by the English names alone, as
+  before, so an English list's extra column headed "Nivel" or "Destino" stays unread (`wirelist._index`). What reads
+  differently: a number written like "1,200" (a comma and exactly three digits after it), which read as thousands and
+  now stops the run, and a route below zero, which now stops it; a list with points or no commas, headed in English,
+  reads as before, so the sample, the guide's examples and the private check give every figure they gave. The
+  agent's choices, not the owner's: refusing the ambiguous form rather than guessing thousands (the page's fields'
+  rule), the English names first, the short forms, the words.
 
 ## Open questions
 
