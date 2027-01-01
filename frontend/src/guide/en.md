@@ -18,7 +18,7 @@ A Reader sees no inputs: a note says a Creator, PowerUser or Admin enters the jo
 
 ## This week's sample
 
-The sample comes first (1 unit, 3 people) on its own method, point-to-point, with a note on where it comes from, until anything changes; then the note reads "The system is configurable to be adapted to your custom requirements and shop conditions." **Start my own wire list** clears it; **Bring the sample back** returns it. A job of your own takes the method a PowerUser or Admin sets, like this example's formboard.
+The sample comes first (1 unit, 3 people) on its own method, point-to-point, and its own crew, experienced, with a note on where it comes from, until anything changes; then the note reads "The system is configurable to be adapted to your custom requirements and shop conditions." **Start my own wire list** clears it; **Bring the sample back** returns it. A job of your own takes the method a PowerUser or Admin sets, like this example's formboard, and the learning crew unless you pick another.
 
 ## This week's answer
 
@@ -120,7 +120,7 @@ Expect panel area minutes: 57.6591
 
 ## The crew and the units in a job
 
-The table minutes are set for a crew still learning the work. When the crew is experienced, pick Experienced: the per-wire handling steps (kit and cut, trim, fit and crimp, lacing and the buzz test on formboard; trim, fit and crimp and the buzz test on point-to-point) take (table minutes) × ((experienced crew pace) ÷ 100), 33 % by default. Other counted lines keep their minutes, percent lines such as inspection follow their base, and the allowance, target efficiency and ramp-up still apply once each.
+The table minutes are set for a crew still learning the work. When the crew is experienced, pick Experienced: the per-wire handling steps (kit and cut, trim, fit and crimp, lacing and the buzz test on formboard; wiring, trim, fit and crimp and the buzz test on point-to-point) take (table minutes) × ((experienced crew pace) ÷ 100), 33 % by default. Other counted lines keep their minutes, percent lines such as inspection follow their base, and the allowance, target efficiency and ramp-up still apply once each.
 
 Engineering is done once per job: its lines show (job minutes) ÷ (units in this job), marked "once per job", and the math shows the whole job's minutes. With one unit, that unit carries all of it.
 

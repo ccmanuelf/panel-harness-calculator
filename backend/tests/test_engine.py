@@ -265,6 +265,39 @@ def test_an_experienced_crew_works_the_cushioned_steps_at_its_pace():
     assert r["crew_percent"] == 33
 
 
+SAMPLE_CSV = Path(__file__).resolve().parents[2] / "examples" / "sample-control-cabinet.csv"
+
+
+def _sample(crew: str) -> dict:
+    s = settings(standard="point_to_point")
+    return calculate(parse_text(SAMPLE_CSV.read_text()), s, product_type="standard", demand=1, plan_year=2027,
+                     labeling="customer_file", cutting="manual", headcount={"Engineering": 1, "Panel area": 3},
+                     crew=crew)
+
+
+def test_an_experienced_crew_on_point_to_point_works_the_wiring_step_at_its_pace_too():
+    """The owner, Jan 1, 2027 ("Sample experienced"): the point-to-point wiring step joins the steps with a learning
+    cushion, since published figures now check it. Known answer, the sample cabinet (500 wires, 1,000 terminations):
+    per wire, labeling 0.03 + cutting 0.41 + wiring 2 × 6.18 × 0.33 + trim, fit and crimp 2 × 0.715 × 0.33 + connect and
+    torque 2 × 0.825 = 6.6407 min before allowance, within 11 % of a published estimating guide's 6 min a wire for the
+    same work (measure, cut, strip, label and terminate). Tolerance: exact to 1e-9 min."""
+    r = _sample("experienced")
+    paced = {line["step_id"]: line for line in r["lines"] if "crew_percent" in line}
+    assert set(paced) == {"wiring", "trim_fit_crimp", "buzz_test"}
+    assert paced["wiring"]["standard_minutes"] == pytest.approx(1000 * 6.18 * 0.33, abs=1e-9)
+    by = {line["step_id"]: line["standard_minutes"] for line in r["lines"]}
+    per_wire = sum(by[k] for k in ("wire_labeling", "wire_cutting", "wiring", "trim_fit_crimp", "connect_torque")) / 500
+    assert per_wire == pytest.approx(6.6407, abs=1e-9)
+    assert abs(per_wire / 6 - 1) < 0.11
+    # The Panel area, with the 15 % allowance and at the 85 % target: 80.91 h a unit, 1.71 units a week with 3
+    # people at 2027's 46 h (the learning crew: 191.61 h, 0.72 units a week). Tolerance ±0.005 h, ±0.0005 units.
+    panel = {a["area"]: a for a in r["areas"]}["Panel area"]
+    assert panel["hours_per_unit"] == pytest.approx(80.9118, abs=0.005)
+    assert panel["units_per_week"] == pytest.approx(1.7053, abs=0.0005)
+    learning = {a["area"]: a for a in _sample("learning")["areas"]}["Panel area"]
+    assert learning["hours_per_unit"] == pytest.approx(191.6103, abs=0.005)
+
+
 def test_an_experienced_crew_at_100_percent_is_the_learning_crew():
     assert _job("experienced", experienced_crew_percent=100)["total_minutes"] == pytest.approx(
         _job()["total_minutes"], rel=1e-12)

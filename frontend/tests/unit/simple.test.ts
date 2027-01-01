@@ -4,7 +4,7 @@ import { createApp, h, nextTick, ref } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n, language } from '@/i18n'
 import { asText } from '@/lib/formula'
-import { areasFor, blankFields, fromInputs, SAMPLE_METHOD, toInputs } from '@/lib/run'
+import { areasFor, blankFields, fromInputs, SAMPLE_CREW, SAMPLE_METHOD, toInputs } from '@/lib/run'
 import { blankOrder, gapFormula, SAMPLE_WEEK, sampleOrder, shopAreas, simpleBody, unreadableInputs, weekAnswer } from '@/lib/simple'
 import { useUndoNote } from '@/composables/useUndoNote'
 import RunScreen from '@/screens/RunScreen.vue'
@@ -130,6 +130,8 @@ describe('the simple first screen\'s request', () => {
 
   it('carries the sample\'s own method while it is untouched, on a fresh install too, and drops it on any change', () => {
     expect(SAMPLE_METHOD).toBe('point_to_point')
+    // Its crew too (the owner, Jan 1, 2027: "Sample experienced"); the body leaves the crew blank, the server sets it.
+    expect(SAMPLE_CREW).toBe('experienced')
     const fresh = settingsWith({ standard: null })
     const sample = simpleBody(sampleOrder('a,b\n1,2'), fresh, SAMPLE)
     expect(sample.sample).toBe(true)

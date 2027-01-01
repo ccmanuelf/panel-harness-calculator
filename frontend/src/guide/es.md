@@ -18,7 +18,7 @@ Un Lector no ve campos: una nota dice que un Creador, un Usuario avanzado o un A
 
 ## La muestra de Esta semana
 
-Primero sale la muestra (1 unidad, 3 personas) en punto a punto, su propio método, con una nota de dónde viene, hasta que algo cambie; luego la nota dice "El sistema se puede configurar para adaptarse a sus propios requisitos y a las condiciones de su taller." **Empezar mi propia lista** la limpia; **Volver a la muestra** la regresa. Un trabajo suyo usa el método que fija un Usuario avanzado o un Administrador, como este ejemplo en formboard.
+Primero sale la muestra (1 unidad, 3 personas) en punto a punto y con una cuadrilla con experiencia, los suyos propios, con una nota de dónde viene, hasta que algo cambie; luego la nota dice "El sistema se puede configurar para adaptarse a sus propios requisitos y a las condiciones de su taller." **Empezar mi propia lista** la limpia; **Volver a la muestra** la regresa. Un trabajo suyo usa el método que fija un Usuario avanzado o un Administrador, como este ejemplo en formboard, y la cuadrilla en aprendizaje salvo que elija otra.
 
 ## La respuesta de Esta semana
 
@@ -120,7 +120,7 @@ Esperado minutos del área de panel: 57.6591
 
 ## La cuadrilla y las unidades del trabajo
 
-Los minutos de la tabla están pensados para una cuadrilla que todavía aprende el trabajo. Si la cuadrilla tiene experiencia, elija Con experiencia: los pasos de manejo por cable (kit y corte, recorte, ajuste y engarce, amarre y prueba de continuidad en formboard; recorte, ajuste y engarce y prueba de continuidad en punto a punto) toman (minutos de la tabla) × ((ritmo de la cuadrilla con experiencia) ÷ 100), 33 % por defecto. Las demás líneas por conteo conservan sus minutos, las de porcentaje como la inspección siguen a su base, y la tolerancia, la eficiencia meta y el arranque se aplican una sola vez cada uno.
+Los minutos de la tabla están pensados para una cuadrilla que todavía aprende el trabajo. Si la cuadrilla tiene experiencia, elija Con experiencia: los pasos de manejo por cable (kit y corte, recorte, ajuste y engarce, amarre y prueba de continuidad en formboard; cableado, recorte, ajuste y engarce y prueba de continuidad en punto a punto) toman (minutos de la tabla) × ((ritmo de la cuadrilla con experiencia) ÷ 100), 33 % por defecto. Las demás líneas por conteo conservan sus minutos, las de porcentaje como la inspección siguen a su base, y la tolerancia, la eficiencia meta y el arranque se aplican una sola vez cada uno.
 
 La ingeniería se hace una vez por trabajo: sus líneas muestran (minutos del trabajo) ÷ (unidades en este trabajo), marcadas "una vez por trabajo", y el cálculo muestra los minutos de todo el trabajo. Con una unidad, esa unidad lleva todo.
 

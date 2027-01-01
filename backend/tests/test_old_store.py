@@ -65,6 +65,27 @@ def test_a_store_from_before_the_calculate_tab_wording_reads_in_todays_words():
     assert "Calculate screen" in today["unit"] and "Calculate screen" in today["note"]
 
 
+def test_a_store_holding_the_old_shipped_crew_steps_reads_the_new_ones():
+    """Until Jan 1, 2027 point-to-point's experienced steps left the wiring step out; a store that still holds that
+    shipped list, untouched, reads today's list and today's note, so its runs take the new default; a list a PowerUser
+    or Admin set stays as set."""
+    from app.api import RETIRED_VALUES, with_seed
+    shipped_before = {"formboard": ["kit_cut", "trim_excess", "fit_crimp", "lacing", "buzz_test"],
+                      "point_to_point": ["trim_fit_crimp", "buzz_test"]}
+    assert shipped_before in RETIRED_VALUES["experienced_crew_steps"]
+    old = seed_settings()
+    old["experienced_crew_steps"]["value"] = json.loads(json.dumps(shipped_before))
+    old["experienced_crew_steps"]["note"] = RETIRED_WORDS["experienced_crew_steps"]["note"][0]
+    today = seed_settings()["experienced_crew_steps"]
+    read = with_seed(old)["experienced_crew_steps"]
+    assert (read["value"], read["note"]) == (today["value"], today["note"])
+    assert "wiring" in read["value"]["point_to_point"]
+    assert differs_from_default(with_seed(old), {}) == []
+    mine = seed_settings()
+    mine["experienced_crew_steps"]["value"] = {"formboard": ["kit_cut"], "point_to_point": ["buzz_test"]}
+    assert with_seed(mine)["experienced_crew_steps"]["value"] == {"formboard": ["kit_cut"], "point_to_point": ["buzz_test"]}
+
+
 def test_a_note_someone_wrote_stays_as_written():
     from app.api import with_seed
     mine = seed_settings()

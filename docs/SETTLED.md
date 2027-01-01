@@ -3,7 +3,7 @@
 The decisions this calculator is built on, one line each: what was decided, why where it matters, and when. A review
 finding that conflicts with a line here is a settled choice, not a fault. Every rule is read by its purpose, not its
 exact words. No private values live here. Follows the calculator conventions note v1.4 (docs/CONVENTIONS.md). Updated
-Dec 31, 2026.
+Jan 1, 2027.
 
 ## Method and values
 
@@ -62,11 +62,15 @@ Dec 31, 2026.
    it reads "The system is configurable to be adapted to your custom requirements and shop conditions".
    Since Dec 21 the note follows the sibling calculators' style: "Based on a published industry study of control
    cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500
-   wires; the devices, gauges, lengths and terminals are made up." The study gives the cabinet's size; the device
+   wires; the devices, gauges, lengths and terminals are made up." Since Jan 1, 2027 it says the cabinet is "built by
+   an experienced crew" (below). The study gives the cabinet's size; the device
    list, gauges, lengths and terminals were generated for the sample. The check: on the formboard method table with
    the first labeling method, the sample's minutes to kit and cut, mark, trim, fit and crimp, and connect and torque a
    wire (two terminations) come to 5.97 before allowance, within 1% of a second published estimating guide's 6. That
-   guide counts direct wiring only, so it says nothing of formboard forming, engineering or the allowance.
+   guide counts direct wiring only, so it says nothing of formboard forming, engineering or the allowance. Since the
+   sample runs point-to-point (Dec 23) the check that stands is on that table, with the experienced crew the sample
+   carries since Jan 1, 2027: labeling, cutting, wiring, trim, fit and crimp, and connect and torque come to 6.64 min
+   a wire before allowance, 11 % over the same guide's 6.
 2. Only the wire list is required. A blank field takes the "Defaults for a run" setting (one unit a week, one person
    per area, the first product type and the first labeling and cutting methods; the plan year is the current year),
    and the result lists every value that came from there.
@@ -83,7 +87,8 @@ Dec 31, 2026.
 
 1. A crew setting per job, learning or experienced. Learning stays the default, since the Dec 16 reasoning chose
    minutes for people not yet fully proficient (rotation and turnover). Experienced works the per-wire handling steps
-   at a pace setting, 33 % of the table minutes by default, marked as an estimate. Why: the table minutes per wire run about 3 times what the published
+   at a pace setting, 33 % of the table minutes by default, marked as an estimate. Since Jan 1, 2027 the
+   point-to-point wiring step is one of them (below). Why: the table minutes per wire run about 3 times what the published
    study measured (Open, below), so a third is the starting estimate; replace it with your own measured pace.
 2. Engineering is done once per job and spread over the job's units, marked "once per job". Why: plotting, board
    setup and diagram reading happen once for a design, not for every unit.
@@ -140,7 +145,7 @@ His check on his own database found four gaps that a fresh database hides or the
    plies: a first visitor, the demo included, meets the sample's answer, not the method stop (the owner: "Sample
    carries method", "Point-to-point"). Point-to-point fits the direct-wiring study the sample was checked against. The
    result names it as the sample's own, for this run only. Any change makes the order the person's own, which takes
-   the method a configurator sets, or meets the method stop.
+   the method a configurator sets, or meets the method stop. Since Jan 1, 2027 it carries its own crew too (below).
 
 ## Settled Dec 24 (the owner's final sweep at phone width and in Spanish)
 
@@ -205,8 +210,22 @@ His check on his own database found four gaps that a fresh database hides or the
    the calculator's with variables or cases the calculator does not have; that does not make the calculator wrong
    (the owner, Dec 31). The core apps run without the calculators, which stay optional add-ons.
 
+## Settled Jan 1, 2027 (the sample's first answer, after the audit of that day)
+
+1. The point-to-point wiring step joins the steps with a learning cushion, so the experienced crew works it at its
+   pace. Why: it is 74 % of point-to-point's minutes a wire, and the Dec 22 list left it out only until a published
+   figure checked it; two now do (the sample's study and a published estimating guide). A store still holding the old
+   shipped list, unchanged, reads the new one; a list someone set stays (`SPEC.md` D41).
+2. The untouched sample carries its own crew, experienced, as it carries its own method, for its run only; the result,
+   the reports and the planner name it as the sample's own. An order of the person's own still takes the learning crew
+   by default (Dec 22, item 1 stands). The owner: "Sample experienced", his pick among three options. Why: the
+   sample opened on 191.6 paid hours for one 500-wire cabinet, about 5 times the study it is shaped like; it now opens
+   on 80.9 h, "Yes, 0.71 units a week to spare" in 2027, near both published figures.
+3. The sample note says the cabinet is "built by an experienced crew", so its "checked" claim is true of what it runs.
+
 ## Open, not faults yet
 
-- The default minutes per wire run about 3 times what the published study measured (the sample shows a little under
-  17). Since Dec 22 the experienced crew answers it for the per-wire steps; whether the learning crew's minutes also
-  overlap the target efficiency and ramp-up (both model people slower than the standard) is the owner's to decide.
+- The default minutes per wire run about 3 times what the published study measured (the learning crew; the sample
+  shows a little under 17 on formboard). Since Dec 22 the experienced crew answers it for the per-wire steps, and since
+  Jan 1, 2027 for the point-to-point wiring step too; whether the learning crew's minutes also overlap the target
+  efficiency and ramp-up (both model people slower than the standard) is the owner's to decide.

@@ -146,6 +146,13 @@ export function fromInputs(last: Partial<RunInputs>, listUnit: 'ft' | 'm'): RunF
  */
 export const SAMPLE_METHOD = 'point_to_point'
 
+/**
+ * The sample cabinet's own crew (the owner, Jan 1, 2027: "Sample experienced"): while the sample is untouched its run
+ * takes this crew as its default, as the server does (backend/app/sample.py, which a test holds equal). An order of the
+ * person's own takes the crew its run names, or the run default, learning as shipped.
+ */
+export const SAMPLE_CREW = 'experienced'
+
 /** The method a run takes: the sample's own while it is untouched, else the one set for the product type, if any. */
 export function methodFor(settings: Settings, productType: string, sample = false): string | null {
   return sample ? SAMPLE_METHOD : (settings.method_by_product?.value?.[productType] ?? null)
