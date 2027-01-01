@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import re
 import zipfile
 from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
@@ -13,8 +14,11 @@ from types import MappingProxyType
 
 FT_PER_M = 1 / 0.3048
 
-# Column keys and the headers accepted for each (case and spacing ignored).
-COLUMNS: dict[str, tuple[str, ...]] = {
+# Column keys and the headers accepted for each (case and spacing ignored), in English, then the Spanish the Spanish
+# page shows (and short forms). A header that names any required column in English is read by the English names alone,
+# as before the Spanish ones were added, so a column of an English list headed "Nivel" or "Destino" stays unread;
+# a header that names none in English is read by both (_index).
+ENGLISH_COLUMNS: dict[str, tuple[str, ...]] = {
     "from_device": ("from device", "from"),
     "from_point": ("from point",),
     "from_terminal": ("from terminal type", "from terminal"),
@@ -30,6 +34,22 @@ COLUMNS: dict[str, tuple[str, ...]] = {
     "sub_bundle": ("sub-bundle", "sub bundle", "subbundle"),
     "level": ("level",),
 }
+SPANISH_COLUMNS: dict[str, tuple[str, ...]] = {
+    "from_device": ("dispositivo de origen", "origen"),
+    "from_point": ("punto de origen",),
+    "from_terminal": ("terminal de origen", "tipo de terminal de origen"),
+    "to_device": ("dispositivo de destino", "destino"),
+    "to_point": ("punto de destino",),
+    "to_terminal": ("terminal de destino", "tipo de terminal de destino"),
+    "gauge": ("calibre",),
+    "qty": ("cantidad", "cant"),
+    "route_inside": ("ruta dentro", "ruta interior"),
+    "route_outside": ("ruta fuera", "ruta exterior"),
+    "group": ("grupo",),
+    "sub_bundle": ("submazo", "sub-mazo", "ramal"),
+    "level": ("nivel",),
+}
+COLUMNS: dict[str, tuple[str, ...]] = {k: v + SPANISH_COLUMNS.get(k, ()) for k, v in ENGLISH_COLUMNS.items()}
 TEXT_KEYS = ("from_device", "from_point", "from_terminal", "to_device", "to_point", "to_terminal", "gauge", "color",
              "group", "sub_bundle", "level")
 
@@ -81,16 +101,38 @@ def _gauge(text: str) -> str:
     return t
 
 
-def _number(text: str, column: str, row: int) -> float | None:
-    t = text.strip().replace(",", "")
+# "2,5" is a decimal comma and "1,234,567" thousands, but "1,200" could be either, so it is never guessed: the row is
+# refused until it is written without the comma or with a point (the same comma rule as the page's own number fields,
+# lib/run.ts numberOf).
+_AMBIGUOUS = re.compile(r"^-?\d{1,3},\d{3}$")
+_DECIMAL_COMMA = re.compile(r"^-?\d+,\d+$")
+_THOUSANDS = re.compile(r",(?=\d{3}(\D|$))")
+
+
+class NumberError(WireListError):
+    """A number cell the list can't be read with; ``problem`` says why: not_a_number, ambiguous or negative."""
+
+    def __init__(self, message: str, problem: str) -> None:
+        super().__init__(message)
+        self.problem = problem
+
+
+def _number(text: str, column: str, row: int, *, negative: bool = True) -> float | None:
+    t = text.strip()
     if t == "":
         return None
+    if _AMBIGUOUS.match(t):
+        raise NumberError(f"Row {row}: {column} {t!r} could be thousands or a decimal: write {t.replace(',', '')} for "
+                          f"thousands or {t.replace(',', '.')} for a decimal.", "ambiguous")
+    t = t.replace(",", ".") if _DECIMAL_COMMA.match(t) else _THOUSANDS.sub("", t)
     try:
         number = float(t)
     except ValueError:
         number = math.nan
     if not math.isfinite(number):  # "nan", "inf" and "infinity" read as floats, and no count or length is either
-        raise WireListError(f"Row {row}: {column} is not a number ({text.strip()!r}).")
+        raise NumberError(f"Row {row}: {column} is not a number ({text.strip()!r}).", "not_a_number")
+    if number < 0 and not negative:
+        raise NumberError(f"Row {row}: {column} is below zero ({text.strip()!r}).", "negative")
     return number
 
 
@@ -133,23 +175,32 @@ def _lines(table: Iterable[Sequence]) -> tuple[Sequence, list[tuple[int, Sequenc
 
 
 def _index(header: Sequence) -> dict[str, int]:
-    """Each known column's place in the header: the first header that names it."""
+    """Each known column's place in the header: the first header that names it. The English names come first; only a
+    header that names no required column in English is read by the Spanish names too (ENGLISH_COLUMNS)."""
     names = [_norm(_cell(h)) for h in header]
-    index: dict[str, int] = {}
-    for key, accepted in COLUMNS.items():
-        for i, h in enumerate(names):
-            if h in accepted:
-                index[key] = i
-                break
-    return index
+
+    def found(columns: dict[str, tuple[str, ...]]) -> dict[str, int]:
+        index: dict[str, int] = {}
+        for key, accepted in columns.items():
+            for i, h in enumerate(names):
+                if h in accepted:
+                    index[key] = i
+                    break
+        return index
+
+    index = found(ENGLISH_COLUMNS)
+    if any(key in index for key in REQUIRED):
+        return index
+    return found(COLUMNS)
 
 
 REQUIRED = ("from_device", "to_device", "gauge", "qty", "route_inside")
 
 
 def _row(n: int, cells: Sequence, index: dict[str, int], factor: float, bad=None) -> Row:
-    """One filled line as a row. A number cell that is not a number raises, or, with ``bad``, is passed to it
-    (``bad(key, error)``) and read as blank."""
+    """One filled line as a row. A number cell the list can't be read with (not a number, a comma that could be
+    thousands or a decimal mark, a route below zero) raises, or, with ``bad``, is passed to it (``bad(key, error)``) and
+    read as blank."""
     raw = {k: ("" if i >= len(cells) or cells[i] is None else str(cells[i])) for k, i in index.items()}
     row = Row(number=n, raw=raw)
     for key in TEXT_KEYS:
@@ -157,7 +208,8 @@ def _row(n: int, cells: Sequence, index: dict[str, int], factor: float, bad=None
     row.gauge = _gauge(row.gauge)
     for key, label in (("qty", "Qty"), ("route_inside", "Route inside"), ("route_outside", "Route outside")):
         try:
-            value = _number(raw.get(key, ""), label, n)
+            # A Qty of 0 or less leaves its row out (left_out); a route below zero would take wire away, so it stops.
+            value = _number(raw.get(key, ""), label, n, negative=key == "qty")
         except WireListError as error:
             if bad is None:
                 raise
@@ -219,7 +271,8 @@ def table_of(table: Iterable[Sequence]) -> dict:
     """The wire list as the grid on the page shows it, read the way rows_from_table reads it: the header's cells, each
     known column's place, every data line's cells as text (row n is line n under the header, a blank line inside the
     list as no cells, blank lines at the end left off), the required columns the header lacks, and the cells to mark:
-    a number cell that is not a number (the list can't be read until it is fixed), and the cell that leaves a row out
+    a number cell the list can't be read with (not a number, a comma that could be thousands or a decimal mark, a
+    route below zero: the list can't be read until it is fixed), and the cell that leaves a row out
     of the count (no gauge, no devices, a Qty of 0 or less). With a required column missing no row is counted, so only
     the missing columns are named. The line limits raise as rows_from_table's do."""
     header, filled = _lines(table)
@@ -230,9 +283,9 @@ def table_of(table: Iterable[Sequence]) -> dict:
     for n, cells in filled:
         rows.extend([] for _ in range(len(rows) + 1, n))
         rows.append(_trimmed(cells))
-        found: list[str] = []
-        row = _row(n, cells, index, 1.0, bad=lambda key, _error: found.append(key))
-        marks.extend({"row": n, "column": key, "problem": "not_a_number"} for key in found)
+        found: list[tuple[str, str]] = []
+        row = _row(n, cells, index, 1.0, bad=lambda key, error: found.append((key, error.problem)))
+        marks.extend({"row": n, "column": key, "problem": problem} for key, problem in found)
         if missing:
             continue
         reason = left_out(row)

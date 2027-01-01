@@ -99,5 +99,7 @@ describe('a paste', () => {
     expect(isWholeList('Gauge')).toBe(false)
     // A CSV header that quotes its names.
     expect(isWholeList('"From device","To device","Gauge","Qty","Route inside"\nTB1,K1,14,2,4')).toBe(true)
+    // A list headed in the Spanish page's own column names (the audit of Jan 1, 2027) is a whole list too.
+    expect(isWholeList('Dispositivo de origen\tDispositivo de destino\tCalibre\tCantidad\tRuta dentro\nTB1\tK1\t14\t2\t4')).toBe(true)
   })
 })

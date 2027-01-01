@@ -268,6 +268,11 @@ def _minutes(groups: dict) -> str:
     return "minuto" if groups["n"] == "1" else "minutos"
 
 
+# The wire list's columns as the Spanish page names them (frontend/src/locales/es.json wireGrid.columns, which a test
+# holds equal), for the messages that name a column.
+COLUMNS_ES = {"From device": "Dispositivo de origen", "To device": "Dispositivo de destino", "Gauge": "Calibre",
+              "Qty": "Cantidad", "Route inside": "Ruta dentro", "Route outside": "Ruta fuera"}
+
 # Messages with values, most specific first. A group named t_… is a setting, step, area, product type, method or
 # stage name and is translated too; every other group is copied as it is. A Spanish text may be a function of the
 # groups where a word depends on a value.
@@ -288,12 +293,20 @@ PATTERNS: list[tuple[re.Pattern, object]] = [(re.compile(p), es) for p, es in [
     (r"^The request is over (?P<n>[\d.]+) MB\.$", "La solicitud pasa de {n} MB."),
     # engine/wirelist.py
     (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) is not a number \((?P<v>.*)\)\.$",
-     "Fila {row}: la columna {c} no es un número ({v})."),
+     lambda g: f"Fila {g['row']}: la columna {COLUMNS_ES[g['c']]} no es un número ({g['v']})."),
+    (r"^Row (?P<row>\d+): (?P<c>Qty|Route inside|Route outside) (?P<v>'.*') could be thousands or a decimal: write "
+     r"(?P<a>\S+) for thousands or (?P<b>\S+) for a decimal\.$",
+     lambda g: f"Fila {g['row']}: en la columna {COLUMNS_ES[g['c']]}, {g['v']} puede ser separador de miles o coma "
+               f"decimal: escriba {g['a']} si son miles o {g['b']} si es decimal."),
+    (r"^Row (?P<row>\d+): (?P<c>Route inside|Route outside) is below zero \((?P<v>.*)\)\.$",
+     lambda g: f"Fila {g['row']}: la columna {COLUMNS_ES[g['c']]} es menor que cero ({g['v']})."),
     (rf"^Unknown length unit {_Q}: use ft or m\.$", "Unidad de longitud desconocida {v}: use ft o m."),
     (r"^The wire list has more than (?P<n>[\d,]+) lines\.$", "La lista de cables tiene más de {n} líneas."),
     (r"^The wire list has more than (?P<n>[\d,]+) lines, blank lines included\.$",
      "La lista de cables tiene más de {n} líneas, contando las líneas en blanco."),
-    (r"^The wire list has no column for: (?P<v>.+)\.$", "La lista de cables no tiene columna para: {v}."),
+    (r"^The wire list has no column for: (?P<v>.+)\.$",
+     lambda g: "La lista de cables no tiene columna para: "
+               + ", ".join(COLUMNS_ES.get(name, name) for name in g["v"].split(", ")) + "."),
     # engine/drivers.py
     (r"^Tie spacing for (?P<t_m>.+) is not set\.$", "Falta el espaciado de cinchos para {t_m}."),
     (r"^Rows (?P<a>\d+)–(?P<b>\d+) ignored as blank template rows\.$",

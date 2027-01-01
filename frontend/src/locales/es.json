@@ -603,6 +603,8 @@
     "moreMarks": "Y {n} más, marcadas en rojo en la tabla.",
     "problem": {
       "not_a_number": "no es un número, así que la lista no se puede leer hasta corregirla",
+      "ambiguous": "una coma que puede ser separador de miles o coma decimal, así que la lista no se puede leer hasta escribir el número sin ella (miles) o con punto (decimal)",
+      "negative": "una ruta menor que cero, así que la lista no se puede leer hasta corregirla",
       "no_gauge": "sin calibre, así que la fila queda fuera",
       "no_devices": "sin dispositivo en ningún extremo, así que la fila queda fuera",
       "qty_zero": "una cantidad de 0 o menos, así que la fila queda fuera"
