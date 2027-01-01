@@ -451,7 +451,7 @@
       "experienced_crew_steps": {
         "name": "Pasos con margen de aprendizaje",
         "unit": "ids de paso por método",
-        "note": "Los pasos que una cuadrilla con experiencia hace más rápido: los de manejo por cable y, en punto a punto, el paso de cableado, que cifras publicadas comprueban. La ingeniería y el montaje quedan fuera hasta que una cifra publicada o medida los compruebe. Para incluir un paso, agregue su id."
+        "note": "Los pasos que una cuadrilla con experiencia hace más rápido: los de manejo por cable y, en punto a punto, el paso de cableado, que una guía de estimación publicada comprueba. La ingeniería y el montaje quedan fuera hasta que una cifra publicada o medida los compruebe. Para incluir un paso, agregue su id."
       },
       "hours_per_week": {
         "name": "Horas por persona a la semana",

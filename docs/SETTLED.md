@@ -214,8 +214,9 @@ His check on his own database found four gaps that a fresh database hides or the
 
 1. The point-to-point wiring step joins the steps with a learning cushion, so the experienced crew works it at its
    pace. Why: it is 74 % of point-to-point's minutes a wire, and the Dec 22 list left it out only until a published
-   figure checked it; two now do (the sample's study and a published estimating guide). A store still holding the old
-   shipped list, unchanged, reads the new one; a list someone set stays (`SPEC.md` D41).
+   figure checked it; a published estimating guide now does, on the standard product type (11 % over). An experienced
+   order of the person's own on point-to-point paces it too, on every product type. A store still holding the old
+   shipped list, unchanged, reads the new one; a list someone saved stays, the old one included (`SPEC.md` D41).
 2. The untouched sample carries its own crew, experienced, as it carries its own method, for its run only; the result,
    the reports and the planner name it as the sample's own. An order of the person's own still takes the learning crew
    by default (Dec 22, item 1 stands). The owner: "Sample experienced", his pick among three options. Why: the

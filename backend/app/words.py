@@ -45,9 +45,9 @@ SETTINGS = {
                                  "tercio es el estimado inicial. Reemplácelo con el ritmo que usted mida."),
     "experienced_crew_steps": ("Pasos con margen de aprendizaje", "ids de paso por método",
                                "Los pasos que una cuadrilla con experiencia hace más rápido: los de manejo por cable "
-                               "y, en punto a punto, el paso de cableado, que cifras publicadas comprueban. La "
-                               "ingeniería y el montaje quedan fuera hasta que una cifra publicada o medida los "
-                               "compruebe. Para incluir un paso, agregue su id."),
+                               "y, en punto a punto, el paso de cableado, que una guía de estimación publicada "
+                               "comprueba. La ingeniería y el montaje quedan fuera hasta que una cifra publicada o "
+                               "medida los compruebe. Para incluir un paso, agregue su id."),
     "hours_per_week": ("Horas por persona a la semana", "h",
                        "En blanco = el máximo legal en México para el año del plan."),
     "legal_max_hours": ("Máximo legal de horas por semana, México", "h",

@@ -230,9 +230,10 @@ RETIRED_WORDS = {
                                         "figure checks them. Add a step's id to include it."]},
 }
 
-# Shipped values a later version replaced. A store that still holds one word for word (nobody changed it) reads the
-# current shipped value, so a run takes today's default; a value a PowerUser or Admin set stays as set. A saved result
-# keeps the settings its run took.
+# Shipped values a later version replaced. A store that still holds one word for word with its shipped source (nobody
+# changed it) reads the current shipped value, so a run takes today's default; a value a PowerUser or Admin saved,
+# the old one included, carries the source "entered" (or the one they picked) and stays as set. A saved result keeps
+# the settings its run took.
 RETIRED_VALUES = {
     # Jan 1, 2027 (the owner: "Sample experienced"): the point-to-point wiring step joined the experienced crew's steps.
     "experienced_crew_steps": [{"formboard": ["kit_cut", "trim_excess", "fit_crimp", "lacing", "buzz_test"],
@@ -259,8 +260,9 @@ def with_seed(settings: dict) -> dict:
             for entry in entries:
                 value.setdefault(entry, seed[key]["value"][entry])
     for key, old in RETIRED_VALUES.items():
-        if key in settings and settings[key].get("value") in old:
-            settings[key]["value"] = copy.deepcopy(seed[key]["value"])
+        entry = settings.get(key, {})
+        if entry.get("value") in old and entry.get("source") == seed[key].get("source"):
+            entry["value"] = copy.deepcopy(seed[key]["value"])
     for key, fields in RETIRED_WORDS.items():
         for field, old in fields.items():
             if key in settings and settings[key].get(field) in old:

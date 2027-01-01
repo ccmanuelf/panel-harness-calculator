@@ -86,6 +86,20 @@ def test_a_store_holding_the_old_shipped_crew_steps_reads_the_new_ones():
     assert with_seed(mine)["experienced_crew_steps"]["value"] == {"formboard": ["kit_cut"], "point_to_point": ["buzz_test"]}
 
 
+def test_the_old_crew_steps_saved_on_purpose_stay_as_saved(server):
+    """A PowerUser or Admin who saves the list from before on purpose, to keep the wiring step at the table minutes,
+    reads it back as saved: the move to the new list is only for a store nobody changed."""
+    old_list = {"formboard": ["kit_cut", "trim_excess", "fit_crimp", "lacing", "buzz_test"],
+                                     "point_to_point": ["trim_fit_crimp", "buzz_test"]}
+    status, _, _ = call(server, "PUT", "/api/settings", {"changes": {"experienced_crew_steps": {"value": old_list}},
+                                                        "note": "Keep wiring at the table minutes"})
+    assert status == 200
+    status, answer, _ = call(server, "GET", "/api/settings")
+    assert status == 200
+    assert answer["settings"]["experienced_crew_steps"]["value"] == old_list
+    assert [d["key"] for d in answer["differs_from_default"]] == ["experienced_crew_steps"]
+
+
 def test_a_note_someone_wrote_stays_as_written():
     from app.api import with_seed
     mine = seed_settings()

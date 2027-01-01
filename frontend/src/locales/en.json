@@ -451,7 +451,7 @@
       "experienced_crew_steps": {
         "name": "Steps with a learning cushion",
         "unit": "step ids per method",
-        "note": "The steps an experienced crew does faster: the per-wire handling steps and, on point-to-point, the wiring step, which published figures check. Engineering and mounting are left out until a published or measured figure checks them. Add a step's id to include it."
+        "note": "The steps an experienced crew does faster: the per-wire handling steps and, on point-to-point, the wiring step, which a published estimating guide checks. Engineering and mounting are left out until a published or measured figure checks them. Add a step's id to include it."
       },
       "hours_per_week": {
         "name": "Hours per headcount week",
