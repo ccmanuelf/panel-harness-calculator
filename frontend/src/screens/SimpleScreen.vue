@@ -224,7 +224,9 @@ const areaTiles = computed(() => (r.value?.areas ?? []).map(a => ({
 // ----------------------------------------------------------------- see how it's figured
 const open = ref(false)
 // The sample's own method, as the server recorded it for this run (a one-run change with the scope "sample").
-const sampleMethod = computed(() => (view.value?.differs_from_default ?? []).some(d => d.scope === 'sample'))
+const sampleMethod = computed(() => (view.value?.differs_from_default ?? []).some(d => d.scope === 'sample' && d.key === 'method_by_product'))
+// The sample's own crew, recorded the same way on the run defaults' crew.
+const sampleCrew = computed(() => (view.value?.differs_from_default ?? []).some(d => d.scope === 'sample' && d.key === 'run_defaults'))
 const uses = computed(() => {
   const res = r.value
   if (!res)
@@ -239,7 +241,7 @@ const uses = computed(() => {
       : res.areas.map(a => ({ key: `hours:${a.area}`, label: t('simple.uHoursArea', { area: areaName(a.area, language.value) }), value: `${plain(a.hours_per_week, language.value, 2)} h` }))),
     ...(eng ? [{ key: 'engineering', label: t('run.people', { area: areaName(eng.area, language.value) }), value: plain(eng.headcount, language.value, 2) }] : []),
     { key: 'target', label: t('simple.uTarget'), value: `${plain(res.ramp_settings.target_percent, language.value, 2)} %` },
-    ...(res.crew ? [{ key: 'crew', label: t('run.crew'), value: methodWord(res.crew) }] : []),
+    ...(res.crew ? [{ key: 'crew', label: t('run.crew'), value: `${methodWord(res.crew)}${sampleCrew.value ? ` ${t('simple.sampleMethod')}` : ''}` }] : []),
     { key: 'methods', label: `${t('run.labeling')} · ${t('run.cutting')}`, value: `${methodWord(res.labeling)} · ${methodWord(res.cutting)}` },
     ...(res.job_units != null ? [{ key: 'job', label: t('run.jobUnits'), value: plain(res.job_units, language.value, 0) }] : []),
   ]

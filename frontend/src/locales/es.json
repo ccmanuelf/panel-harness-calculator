@@ -70,6 +70,7 @@
     "jobUnitsHint": "La ingeniería se hace una vez por trabajo y se reparte entre sus unidades.",
     "defaultIs": "Por defecto: {value}",
     "useDefaultIs": "Por defecto ({value})",
+    "sampleIs": "El propio de la muestra ({value})",
     "methods": {
       "customer_file": "Archivo del cliente",
       "hand_file": "Archivo hecho a mano",
@@ -190,7 +191,7 @@
   },
   "sample": {
     "name": "Gabinete de control de muestra",
-    "source": "Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control, y comparada con otros ejemplos publicados. Con la forma de su gabinete promedio de unos 500 cables; los dispositivos, calibres, longitudes y terminales son inventados.",
+    "source": "Basada en un estudio industrial publicado sobre la fabricación de gabinetes de control, y comparada con otros ejemplos publicados. Con la forma de su gabinete promedio de unos 500 cables, armado por una cuadrilla con experiencia; los dispositivos, calibres, longitudes y terminales son inventados.",
     "product": "Gabinete de control, modelo CC-500",
     "description": "Producto inventado para el gabinete de muestra publicado"
   },
@@ -450,7 +451,7 @@
       "experienced_crew_steps": {
         "name": "Pasos con margen de aprendizaje",
         "unit": "ids de paso por método",
-        "note": "Los pasos de manejo por cable que una cuadrilla con experiencia hace más rápido. La ingeniería, el montaje y el paso de cableado quedan fuera hasta que una cifra publicada o medida los compruebe. Para incluir un paso, agregue su id."
+        "note": "Los pasos que una cuadrilla con experiencia hace más rápido: los de manejo por cable y, en punto a punto, el paso de cableado, que una guía de estimación publicada comprueba. La ingeniería y el montaje quedan fuera hasta que una cifra publicada o medida los compruebe. Para incluir un paso, agregue su id."
       },
       "hours_per_week": {
         "name": "Horas por persona a la semana",

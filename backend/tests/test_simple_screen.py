@@ -117,9 +117,10 @@ def gap(view: dict) -> Decimal:
 
 
 def test_on_a_fresh_install_the_untouched_sample_answers_on_its_own_method(server, in_2026):
-    """The owner, Dec 23, 2026: "Sample carries method", "Point-to-point". With no method set, the sample with the simple
-    screen's week (1 unit, 3 people in its shop area) answers instead of stopping: point-to-point, the Panel area the
-    limit, 0.25 units a week short; the change is recorded as the sample's, for this run only."""
+    """The owner, Dec 23, 2026: "Sample carries method", "Point-to-point"; Jan 1, 2027: "Sample experienced". With no
+    method set, the sample with the simple screen's week (1 unit, 3 people in its shop area) answers instead of
+    stopping: point-to-point with an experienced crew, the Panel area the limit, 0.78 units a week to spare (it was 0.25
+    short on the learning crew); both changes are recorded as the sample's, for this run only."""
     set_method(server, None)
     status, view = sample_answer(server, *sample_week())
     assert status == 200, view
@@ -127,19 +128,25 @@ def test_on_a_fresh_install_the_untouched_sample_answers_on_its_own_method(serve
     assert result["method"] == "point_to_point"
     assert result["limit_area"] == "Panel area"
     assert {a["area"]: a["headcount"] for a in result["areas"]} == {"Engineering": 1, "Panel area": 3}
-    assert gap(view) == Decimal("0.25")
+    assert result["crew"] == "experienced"
+    assert gap(view) == Decimal("-0.78")
     assert view["result"]["plan_year"] == 2026
     [change] = [d for d in view["differs_from_default"] if d["key"] == "method_by_product"]
     assert change["value"]["standard"] == "point_to_point"
     assert (change["one_run"], change["scope"], change["sample_key"]) == (True, "sample", "standard")
+    [crew] = [d for d in view["differs_from_default"] if d["key"] == "run_defaults"]
+    assert (crew["value"]["crew"], crew["default"]["crew"]) == ("experienced", "learning")
+    assert (crew["one_run"], crew["scope"], crew["sample_key"]) == (True, "sample", "crew")
     # The planner's own sample (its week blank) answers on the same method, its areas at the default of one person.
     status, planners = sample_answer(server)
     assert status == 200, planners
     assert planners["result"]["method"] == "point_to_point"
+    assert planners["result"]["crew"] == "experienced"
     assert {a["area"]: a["headcount"] for a in planners["result"]["areas"]} == {"Engineering": 1, "Panel area": 1}
-    # Nothing was saved: the site still sets no method.
+    # Nothing was saved: the site still sets no method, and its runs still default to the learning crew.
     status, s = call(server, "GET", "/api/settings")
     assert s["settings"]["method_by_product"]["value"]["standard"] is None
+    assert s["settings"]["run_defaults"]["value"]["crew"] == "learning"
 
 
 def test_where_the_site_set_formboard_the_untouched_sample_still_answers_on_its_own_method(server, in_2026):
@@ -150,7 +157,7 @@ def test_where_the_site_set_formboard_the_untouched_sample_still_answers_on_its_
     assert status == 200, view
     assert view["result"]["method"] == "point_to_point"
     assert view["result"]["limit_area"] == "Panel area"
-    assert gap(view) == Decimal("0.25")
+    assert gap(view) == Decimal("-0.78")
     [change] = [d for d in view["differs_from_default"] if d["key"] == "method_by_product"]
     assert (change["scope"], change["sample_key"], change["value"]["standard"]) == ("sample", "standard", "point_to_point")
     # The same order with the flag dropped (as after an edit) is the person's own: the site's formboard, 0.48 to spare.
@@ -159,6 +166,7 @@ def test_where_the_site_set_formboard_the_untouched_sample_still_answers_on_its_
     status, mine = call(server, "POST", "/api/preview", own)
     assert status == 200, mine
     assert mine["result"]["method"] == "formboard"
+    assert mine["result"]["crew"] == "learning"
     assert gap(mine) == Decimal("-0.48")
     assert all("scope" not in d for d in mine["differs_from_default"])
 
@@ -184,7 +192,8 @@ def test_on_a_fresh_install_an_edited_sample_meets_the_method_stop(server):
 
 def test_a_saved_sample_run_keeps_the_sample_and_marks_only_its_own_entry(server, in_2026):
     """Saved, the sample's run keeps its flag in its inputs and the method as the sample's; the reports mark only the
-    product type the sample set ("the sample's own, this run only"), not an entry the site set for another one."""
+    product type the sample set ("the sample's own, this run only"), not an entry the site set for another one, and
+    mark the sample's crew the same way."""
     status, s = call(server, "GET", "/api/settings")
     methods = {**s["settings"]["method_by_product"]["value"], "standard": None, "back": "formboard"}
     status, _ = call(server, "PUT", "/api/settings", {"changes": {"method_by_product": {"value": methods}},
@@ -204,14 +213,23 @@ def test_a_saved_sample_run_keeps_the_sample_and_marks_only_its_own_entry(server
         assert len(rows) == 2, rows  # the sample's product type, and the back panel the site set
         assert [own in line for line in rows] == [mark in line for line in rows], rows
         assert sum(mark in line for line in rows) == 1, rows
+    crew = {"en": ("Defaults for a run › Crew,Learning,Experienced,", "the sample's own, this run only"),
+            "es": ("Valores por defecto para una corrida › Cuadrilla,En aprendizaje (minutos de la tabla),Con experiencia,",
+                   "propio de la muestra, solo esta corrida")}
+    for lang, (row, mark) in crew.items():
+        status, csv = call(server, "GET", f"/api/results/{saved['id']}/export/csv?lang={lang}")
+        [line] = [line for line in csv.decode().splitlines() if line.startswith(row)]
+        assert mark in line, line
     set_method(server, None)
 
 
 def test_the_samples_method_week_and_list_are_the_pages():
-    """The server's sample (app/sample.py) is the page's: its method (lib/run.ts SAMPLE_METHOD), its week (lib/simple.ts
-    SAMPLE_WEEK) and the shipped wire list the page carries."""
+    """The server's sample (app/sample.py) is the page's: its method (lib/run.ts SAMPLE_METHOD), its crew (SAMPLE_CREW),
+    its week (lib/simple.ts SAMPLE_WEEK) and the shipped wire list the page carries."""
     found = re.search(r"export const SAMPLE_METHOD = '(\w+)'", RUN_TS.read_text())
     assert found and found[1] == sample.SAMPLE_METHOD == "point_to_point"
+    found = re.search(r"export const SAMPLE_CREW = '(\w+)'", RUN_TS.read_text())
+    assert found and found[1] == sample.SAMPLE_CREW == "experienced"
     assert sample_week() == (sample.SAMPLE_WEEK["demand"], sample.SAMPLE_WEEK["people"])
     for path in (LISTS["sample"], ROOT / "frontend" / "src" / "sample" / "sample-control-cabinet.csv"):
         assert sample.list_digest(path.read_bytes().decode()) == sample.SAMPLE_LIST_SHA256

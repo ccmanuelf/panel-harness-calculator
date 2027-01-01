@@ -224,6 +224,20 @@ RETIRED_WORDS = {
                               "first product type, the first labeling and cutting methods, a learning crew and one "
                               "unit in the job. The result lists every value that came from here."],
                      "unit": ["used when the Run screen leaves a field blank"]},
+    # Jan 1, 2027: the point-to-point wiring step joined the steps an experienced crew does faster.
+    "experienced_crew_steps": {"note": ["The per-wire handling steps an experienced crew does faster. Engineering, "
+                                        "mounting and the wiring step are left out until a published or measured "
+                                        "figure checks them. Add a step's id to include it."]},
+}
+
+# Shipped values a later version replaced. A store that still holds one word for word with its shipped source (nobody
+# changed it) reads the current shipped value, so a run takes today's default; a value a PowerUser or Admin saved,
+# the old one included, carries the source "entered" (or the one they picked) and stays as set. A saved result keeps
+# the settings its run took.
+RETIRED_VALUES = {
+    # Jan 1, 2027 (the owner: "Sample experienced"): the point-to-point wiring step joined the experienced crew's steps.
+    "experienced_crew_steps": [{"formboard": ["kit_cut", "trim_excess", "fit_crimp", "lacing", "buzz_test"],
+                                "point_to_point": ["trim_fit_crimp", "buzz_test"]}],
 }
 
 # Entries a later version added inside a setting's value, each with the value a run takes while the entry is missing
@@ -234,8 +248,9 @@ GROWN_VALUES = {"run_defaults": {"crew": "learning", "job_units": 1}}
 
 def with_seed(settings: dict) -> dict:
     """A store made before a setting was added gets that setting's shipped default, so a run never meets a missing
-    setting; an entry a later version added inside a value gets its shipped value; a shipped name, unit or note a
-    later version reworded reads in its current wording."""
+    setting; an entry a later version added inside a value gets its shipped value; a shipped value a later version
+    replaced, still held unchanged, reads as the current one; a shipped name, unit or note a later version reworded
+    reads in its current wording."""
     seed = seed_settings()
     for key, entry in seed.items():
         settings.setdefault(key, entry)
@@ -244,6 +259,10 @@ def with_seed(settings: dict) -> dict:
         if isinstance(value, dict):
             for entry in entries:
                 value.setdefault(entry, seed[key]["value"][entry])
+    for key, old in RETIRED_VALUES.items():
+        entry = settings.get(key, {})
+        if entry.get("value") in old and entry.get("source") == seed[key].get("source"):
+            entry["value"] = copy.deepcopy(seed[key]["value"])
     for key, fields in RETIRED_WORDS.items():
         for field, old in fields.items():
             if key in settings and settings[key].get(field) in old:

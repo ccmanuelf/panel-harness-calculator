@@ -70,6 +70,7 @@
     "jobUnitsHint": "Engineering is done once per job and shared across its units.",
     "defaultIs": "Default: {value}",
     "useDefaultIs": "Default ({value})",
+    "sampleIs": "The sample's own ({value})",
     "methods": {
       "customer_file": "Customer file",
       "hand_file": "Hand-written file",
@@ -190,7 +191,7 @@
   },
   "sample": {
     "name": "Sample control cabinet",
-    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires; the devices, gauges, lengths and terminals are made up.",
+    "source": "Based on a published industry study of control cabinet manufacturing, and checked against other published examples. Shaped like its average cabinet of about 500 wires, built by an experienced crew; the devices, gauges, lengths and terminals are made up.",
     "product": "Control cabinet, model CC-500",
     "description": "Made-up product for the published sample cabinet"
   },
@@ -450,7 +451,7 @@
       "experienced_crew_steps": {
         "name": "Steps with a learning cushion",
         "unit": "step ids per method",
-        "note": "The per-wire handling steps an experienced crew does faster. Engineering, mounting and the wiring step are left out until a published or measured figure checks them. Add a step's id to include it."
+        "note": "The steps an experienced crew does faster: the per-wire handling steps and, on point-to-point, the wiring step, which a published estimating guide checks. Engineering and mounting are left out until a published or measured figure checks them. Add a step's id to include it."
       },
       "hours_per_week": {
         "name": "Hours per headcount week",

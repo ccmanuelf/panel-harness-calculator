@@ -1,6 +1,8 @@
-"""The sample cabinet a new person meets carries its own method, point-to-point wiring, for its run only and only while
-it is untouched (the owner, Dec 23, 2026: "Sample carries method", "Point-to-point"), the way the cutting room's sample
-carries its own plies. A fresh install sets no method (settled decision 1), so without this a first visitor met the
+"""The sample cabinet a new person meets carries its own method, point-to-point wiring, and its own crew, experienced,
+for its run only and only while it is untouched (the owner, Dec 23, 2026: "Sample carries method", "Point-to-point";
+Jan 1, 2027: "Sample experienced"), the way the cutting room's sample carries its own plies. The crew makes the sample
+answer near the published figures it is checked against; an order of the person's own still takes the learning crew
+by default (docs/SETTLED.md, Dec 22). A fresh install sets no method (settled decision 1), so without this a first visitor met the
 method stop instead of the sample's answer. Point-to-point fits the direct-wiring study the sample was checked against
 (docs/SETTLED.md, Dec 19 rebuild, item 1). An order of the person's own still takes the method a configurator sets.
 
@@ -16,6 +18,7 @@ import hashlib
 from fastapi import HTTPException
 
 SAMPLE_METHOD = "point_to_point"
+SAMPLE_CREW = "experienced"
 SAMPLE_LIST_SHA256 = "7faaff37b964eb71fcad666cb66f6e6508dbb969127a55e41b079949cf1212f8"  # its text with each line ending as "\n"
 # The week the simple first screen's sample comes with (the page's lib/simple.ts SAMPLE_WEEK, which a test holds equal);
 # the planner's own sample leaves both blank.
@@ -52,9 +55,9 @@ def is_sample(body, settings: dict) -> bool:
 
 def apply_sample(body, settings: dict) -> str:
     """The sample's own method for the product type the run takes (the run default, since the sample leaves the product
-    type blank), for this run only. The setting's entry is marked with the source "sample" and the product type it set,
-    so the result records it as a one-run change of the sample's (api.differs_from_default). Returns that product
-    type."""
+    type blank), and its own crew as the run's default crew (the sample leaves the crew blank), for this run only. Each
+    setting's entry is marked with the source "sample" and the key it set, so the result records each as a one-run
+    change of the sample's (api.differs_from_default). Returns that product type."""
     if not is_sample(body, settings):
         raise HTTPException(422, "The run is no longer the sample: send it without the sample choice.")
     product_type = settings["run_defaults"]["value"].get("product_type")
@@ -62,4 +65,8 @@ def apply_sample(body, settings: dict) -> str:
     entry["value"] = {**(entry["value"] or {}), product_type: SAMPLE_METHOD}
     entry["source"] = "sample"
     entry["sample_key"] = product_type
+    defaults = settings["run_defaults"]
+    defaults["value"] = {**(defaults["value"] or {}), "crew": SAMPLE_CREW}
+    defaults["source"] = "sample"
+    defaults["sample_key"] = "crew"
     return product_type

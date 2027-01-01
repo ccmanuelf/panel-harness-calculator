@@ -12,15 +12,17 @@ test('on a fresh install, "This week" opens on the sample\'s answer, the planner
   await page.goto('/')
   const s = page.getByTestId('simple-screen')
   // The sample carries its own method, point-to-point (the owner, Dec 23: "Sample carries method", "Point-to-point"),
-  // so a first visitor meets its answer, not the method stop: its week (1 unit, 3 people) comes up short.
+  // and its own crew, experienced (Jan 1, 2027: "Sample experienced"), so a first visitor meets its answer, not the
+  // method stop: its week (1 unit, 3 people) has units to spare.
   await expect(s.getByTestId('simple-people')).toHaveValue('3')
   await expect(s.getByTestId('answer-second')).toContainText('for 1 unit a week.')
-  await expect(s.getByTestId('simple-verdict')).toContainText(/^No: [\d.]+ units? a week short\./)
+  await expect(s.getByTestId('simple-verdict')).toContainText(/^Yes: [\d.]+ units? a week to spare\./)
   await expect(s.getByTestId('simple-condition')).toContainText('With 3 people in each shop area, Engineering at its setting')
   await expect(s.getByTestId('simple-method-stop')).toHaveCount(0)
   const sampleValue = await s.getByTestId('answer-value').innerText()
   await s.getByTestId('simple-how-toggle').click()
   await expect(s.getByTestId('simple-uses').locator('[data-use="product"]')).toHaveText('Standard panel · Point-to-point wiring (the sample\'s own)')
+  await expect(s.getByTestId('simple-uses').locator('[data-use="crew"]')).toHaveText('Experienced (the sample\'s own)')
   await s.getByTestId('simple-open-planner').click()
   await expect(page.getByRole('tab', { name: 'Calculate', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByLabel('People, Panel area')).toHaveValue('3')

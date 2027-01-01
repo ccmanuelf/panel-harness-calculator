@@ -30,7 +30,7 @@ import { useUndoNote } from '@/composables/useUndoNote'
 import { units } from '@/composables/useUnits'
 import { language } from '@/i18n'
 import { areaName, productNames } from '@/lib/names'
-import { areasFor, blankFields, dropSampleWords, fromInputs, hasList, toInputs, unreadable } from '@/lib/run'
+import { areasFor, blankFields, dropSampleWords, fromInputs, hasList, SAMPLE_CREW, toInputs, unreadable } from '@/lib/run'
 import { shopAreas } from '@/lib/simple'
 import { lengthUnit } from '@/lib/units'
 import { words } from '@/lib/words'
@@ -65,7 +65,10 @@ const productChoices = computed(() => [defaultChoice(productTypes.value[runDefau
   ...Object.entries(productTypes.value).map(([value, label]) => ({ value, label }))])
 const labelingChoices = computed(() => methodChoices(labelings.value, runDefaults.value.labeling))
 const cuttingChoices = computed(() => methodChoices(cuttings.value, runDefaults.value.cutting))
-const crewChoices = computed(() => methodChoices(crews, runDefaults.value.crew ?? 'learning'))
+// The untouched sample carries its own crew (lib/run.ts SAMPLE_CREW), so its blank choice names that crew as the sample's.
+const crewChoices = computed(() => sample.value
+  ? [{ value: '', label: t('run.sampleIs', { value: methodWord(SAMPLE_CREW) }) }, ...methodChoices(crews, '').slice(1)]
+  : methodChoices(crews, runDefaults.value.crew ?? 'learning'))
 const chosen = (choices: Choice[], value: string) => choices.find(c => c.value === value)?.label ?? ''
 
 // ----------------------------------------------------------------- the inputs
