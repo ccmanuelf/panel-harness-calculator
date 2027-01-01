@@ -519,7 +519,7 @@ def test_engine_part_names_and_sources_read_in_spanish_in_the_reports():
     """A part the catalog lacks is named by the engine; its name, and every source tag, read in Spanish in a Spanish
     report; a shipped catalog name does too, while a name that is not word for word a shipped one stays as typed."""
     assert words.part_name("Wire, 10 AWG (not in the wire master)", "es") == \
-        "Cable, 10 AWG (no está en el maestro de cables)"
+        "Cable, 10 AWG (no está en el catálogo de cables)"
     assert words.part_name("Terminal X-9 (not in the lookup)", "es") == "Terminal X-9 (no está en la tabla de terminales)"
     assert words.part_name("Terminal X-9 (not in the lookup)", "en") == "Terminal X-9 (not in the lookup)"
     assert words.part_name("Wire, 10 AWG", "es") == "Cable, 10 AWG"

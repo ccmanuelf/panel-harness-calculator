@@ -297,7 +297,7 @@
     "estimated_count": "conteo estimado",
     "level_column": "columna de nivel",
     "mounting_layout": "distribución de montaje",
-    "derived_legacy": "derivado (legado)",
+    "derived_legacy": "derivado (reglas anteriores)",
     "none": "ninguna"
   },
   "saved": {
